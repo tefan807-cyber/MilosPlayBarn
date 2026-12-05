@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 27
+  productGUID: 2a2a1213b1d9425d8ac2fe0704a296ce
+  companyName: County Road Studio
+  productName: Milo's Play Barn
+  defaultScreenWidth: 1600
+  defaultScreenHeight: 900
+  defaultScreenWidthWeb: 1280
+  defaultScreenHeightWeb: 720
+  m_StereoRenderingPath: 0
+  m_ActiveColorSpace: 1
+  runInBackground: 0
+  resizableWindow: 1
+  fullscreenMode: 3
+  allowFullscreenSwitch: 1
+  usePlayerLog: 1
+  applicationIdentifier:
+    Standalone: com.countyroad.milosplaybarn
+  scriptingBackend:
+    Standalone: 0
+  activeInputHandler: 0

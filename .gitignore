@@ -1,0 +1,15 @@
+/Library/
+/Temp/
+/Obj/
+/Builds/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/.vs/
+/.idea/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.pdb
+.DS_Store

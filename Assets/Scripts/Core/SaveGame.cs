@@ -1,0 +1,97 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace PlayBarn
+{
+    [Serializable]
+    public sealed class BarnSettings
+    {
+        public float master = 0.82f;
+        public float music = 0.66f;
+        public float effects = 0.9f;
+        public float sensitivity = 1f;
+        public bool invertY;
+        public bool fullscreen;
+    }
+
+    [Serializable]
+    public sealed class SaveGame
+    {
+        public int unlockedNight = 1;
+        public int testimonies;
+        public int tapes;
+        public int tapesUnlocked;
+        public int clearedNights;
+        public int endings;
+        public BarnSettings settings = new BarnSettings();
+
+        private static string SavePath => Path.Combine(Application.persistentDataPath, "watchman.json");
+
+        public bool HasTestimony(int night) => (testimonies & Bit(night)) != 0;
+        public bool HasTape(int night) => (tapes & Bit(night)) != 0;
+        public void UnlockTape(int night) => tapesUnlocked |= Bit(night);
+        public bool TapeUnlocked(int night) => (tapesUnlocked & Bit(night)) != 0;
+        public void WatchTape(int night)
+        {
+            UnlockTape(night);
+            tapes |= Bit(night);
+        }
+        public void ClearNight(int night, int maximum)
+        {
+            clearedNights |= Bit(night);
+            unlockedNight = Mathf.Max(unlockedNight, Mathf.Min(night + 1, maximum));
+        }
+
+        private static int Bit(int night) => 1 << (night - 1);
+
+        public static SaveGame Load(string file = null)
+        {
+            file ??= SavePath;
+            foreach (string candidate in new[] { file, file + ".bak" })
+            {
+                try
+                {
+                    if (!File.Exists(candidate))
+                        continue;
+                    var save = new SaveGame();
+                    JsonUtility.FromJsonOverwrite(File.ReadAllText(candidate), save);
+                    save.settings ??= new BarnSettings();
+                    save.tapesUnlocked |= save.tapes;
+                    save.unlockedNight = Mathf.Clamp(save.unlockedNight, 1, 6);
+                    save.settings.master = Mathf.Clamp01(save.settings.master);
+                    save.settings.music = Mathf.Clamp01(save.settings.music);
+                    save.settings.effects = Mathf.Clamp01(save.settings.effects);
+                    save.settings.sensitivity = Mathf.Clamp(save.settings.sensitivity, 0.25f, 2.5f);
+                    return save;
+                }
+                catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException ||
+                    exception is ArgumentException)
+                {
+                    Debug.LogWarning(exception.Message);
+                }
+            }
+
+            return new SaveGame();
+        }
+
+        public void Write(string file = null)
+        {
+            file ??= SavePath;
+            string temporary = file + ".tmp";
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(file));
+                File.WriteAllText(temporary, JsonUtility.ToJson(this, true));
+                if (File.Exists(file))
+                    File.Replace(temporary, file, file + ".bak");
+                else
+                    File.Move(temporary, file);
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+                Debug.LogWarning(exception.Message);
+            }
+        }
+    }
+}

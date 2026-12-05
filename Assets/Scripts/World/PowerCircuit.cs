@@ -1,0 +1,88 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PlayBarn
+{
+    public sealed class PowerCircuit
+    {
+        private sealed class Speaker
+        {
+            public AudioSource Source;
+            public float Gain;
+        }
+
+        private readonly BarnAudio audio;
+        private readonly BarnSettings settings;
+        private readonly BakedPools pools;
+        private readonly List<GameObject> lights = new List<GameObject>();
+        private readonly List<Speaker> speakers = new List<Speaker>();
+        private readonly int wing;
+        public bool On { get; private set; } = true;
+
+        public PowerCircuit(BarnAudio audio, BarnSettings settings, BakedPools pools, int wing)
+        {
+            this.audio = audio;
+            this.settings = settings;
+            this.pools = pools;
+            this.wing = wing;
+        }
+
+        public void Register(GameObject light)
+        {
+            light.AddComponent<SwitchableFixture>();
+            lights.Add(light);
+        }
+
+        public void Register(AudioSource speaker, float gain)
+        {
+            audio.Configure(speaker, "showloop", gain, true, true);
+            speakers.Add(new Speaker { Source = speaker, Gain = gain });
+        }
+
+        public void StartSpeakers()
+        {
+            if (!On)
+                return;
+            foreach (Speaker speaker in speakers)
+                speaker.Source.Play();
+        }
+
+        public void Refresh()
+        {
+            foreach (Speaker speaker in speakers)
+                speaker.Source.volume = settings.music * speaker.Gain;
+        }
+
+        public void Cut()
+        {
+            if (!On)
+                return;
+
+            On = false;
+            pools.Blackout(wing);
+            foreach (GameObject light in lights)
+                light.SetActive(false);
+            foreach (Speaker speaker in speakers)
+                speaker.Source.Stop();
+        }
+    }
+
+    public sealed class BreakerBox : Interactable
+    {
+        public PowerCircuit Circuit;
+        public string Location;
+        public override string Prompt => Circuit.On ? Words.Format("breaker.cut", Words.Get(Location)) :
+            Words.Get("breaker.spent");
+
+        public override void Use(FirstPerson player)
+        {
+            if (!Circuit.On)
+                return;
+
+            Circuit.Cut();
+            player.Game.Audio.Play("switch", transform.position, 0.82f);
+            player.Game.Noise.Emit(transform.position, 10);
+            player.Game.Say("tool.blackout", 3.6f);
+        }
+    }
+}

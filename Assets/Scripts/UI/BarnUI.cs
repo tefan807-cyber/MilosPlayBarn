@@ -1,0 +1,481 @@
+using UnityEngine;
+
+namespace PlayBarn
+{
+    public sealed class BarnUI : MonoBehaviour
+    {
+        private enum Page { None, Settings, Testimony, Credits }
+
+        private static readonly Color Ivory = BarnArt.Color(0xeadcc5);
+        private static readonly Color Brass = BarnArt.Color(0xd1a572);
+        private static readonly Color Dim = BarnArt.Color(0xa3a397);
+        private static readonly Color Ink = BarnArt.Color(0x191d19);
+        private static readonly Color Green = BarnArt.Color(0xa5bc9d);
+        private static readonly Color Alarm = BarnArt.Color(0xc07663);
+
+        private BarnGame game;
+        private BarnArt art;
+        private Page page;
+        private bool clipboard;
+        private GUIStyle headline;
+        private GUIStyle display;
+        private GUIStyle mono;
+        private GUIStyle center;
+        private GUIStyle paragraph;
+        private GUIStyle right;
+        private GUIStyle emptyButton;
+        private GUIStyle slider;
+        private GUIStyle sliderHandle;
+        private Texture2D leftShade;
+        private Texture2D lowerShade;
+        private float width;
+        private float height;
+
+        public bool SubpageOpen => page != Page.None;
+
+        public void Install(BarnGame owner, BarnArt assets)
+        {
+            game = owner;
+            art = assets;
+            leftShade = Gradient(false);
+            lowerShade = Gradient(true);
+        }
+
+        public void ToggleClipboard() => clipboard = !clipboard;
+
+        public void ResetPages()
+        {
+            page = Page.None;
+            clipboard = false;
+        }
+
+        public bool GoBack()
+        {
+            if (page == Page.None)
+                return false;
+            page = Page.None;
+            return true;
+        }
+
+        private static Texture2D Gradient(bool vertical)
+        {
+            const int length = 96;
+            var texture = new Texture2D(vertical ? 1 : length, vertical ? length : 1,
+                TextureFormat.RGBA32, false, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int index = 0; index < length; index++)
+            {
+                float t = index / (length - 1f);
+                float alpha = vertical ? Mathf.Pow(1 - t, 1.5f) : Mathf.Pow(1 - t, 1.75f);
+                texture.SetPixel(vertical ? 0 : index, vertical ? index : 0,
+                    new Color(0.019f, 0.025f, 0.019f, alpha * 0.96f));
+            }
+            texture.Apply(false, true);
+            return texture;
+        }
+
+        private void InitializeStyles()
+        {
+            headline = Style(art.Display, 126, TextAnchor.MiddleLeft);
+            display = Style(art.Display, 62, TextAnchor.MiddleLeft);
+            mono = Style(art.Mono, 16, TextAnchor.MiddleLeft);
+            center = Style(art.Mono, 16, TextAnchor.MiddleCenter);
+            paragraph = Style(art.Mono, 17, TextAnchor.UpperLeft);
+            paragraph.wordWrap = true;
+            right = Style(art.Mono, 16, TextAnchor.MiddleRight);
+            emptyButton = new GUIStyle();
+
+            slider = new GUIStyle
+            {
+                fixedHeight = 4,
+                normal = { background = Texture2D.whiteTexture }
+            };
+            sliderHandle = new GUIStyle
+            {
+                fixedWidth = 12,
+                fixedHeight = 18,
+                normal = { background = Texture2D.whiteTexture }
+            };
+        }
+
+        private static GUIStyle Style(Font font, int size, TextAnchor alignment) => new GUIStyle
+        {
+            font = font,
+            fontSize = size,
+            alignment = alignment,
+            richText = false
+        };
+
+        private void OnGUI()
+        {
+            if (headline == null)
+                InitializeStyles();
+
+            Matrix4x4 oldMatrix = GUI.matrix;
+            Color oldColor = GUI.color;
+            int oldDepth = GUI.depth;
+            float scale = Mathf.Min(Screen.width / 1440f, Screen.height / 900f);
+            width = Screen.width / scale;
+            height = Screen.height / scale;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+            GUI.depth = 1;
+            GUI.color = Color.white;
+
+            if (page != Page.None)
+                DrawPage();
+            else
+            {
+                switch (game.Mode)
+                {
+                    case GameMode.Title:
+                        Title();
+                        break;
+                    case GameMode.Playing:
+                        Hud();
+                        break;
+                    case GameMode.Paused:
+                        PauseCard();
+                        break;
+                    case GameMode.Caught:
+                        Scare();
+                        break;
+                    case GameMode.Dead:
+                        Report("report.dead", "report.dead.label", "report.dead.note", Alarm);
+                        break;
+                    case GameMode.ShiftClear:
+                        Report("report.clear", "report.clear.label", null, Green);
+                        break;
+                    case GameMode.ShiftEnded:
+                        Report("report.ended", "report.ended.label", "report.ended.note", Brass);
+                        break;
+                }
+            }
+
+            GUI.depth = oldDepth;
+            GUI.matrix = oldMatrix;
+            GUI.color = oldColor;
+        }
+
+        private void Title()
+        {
+            Texture(new Rect(0, 0, width * 0.79f, height), leftShade, Color.white);
+            Texture(new Rect(0, height - 205, width, 205), lowerShade, Color.white);
+            float x = width * 0.065f;
+            float y = height * 0.15f;
+            Copy(x + 4, y, 500, 27, "title.eyebrow", mono, Brass);
+            Type(new Rect(x - 4, y + 40, 725, 124), Words.Get("title.first"), headline, Ivory);
+            Type(new Rect(x - 4, y + 144, 725, 124), Words.Get("title.second"), headline, Ivory);
+            Fill(new Rect(x + 4, y + 278, 396, 1), WithAlpha(Ivory, 0.29f));
+
+            if (Button(new Rect(x + 4, y + 316, 305, 58), Words.Format("menu.start", game.Save.unlockedNight),
+                true))
+                game.StartNight(game.Save.unlockedNight);
+            if (Button(new Rect(x + 4, y + 388, 305, 47), Words.Get("menu.settings")))
+                page = Page.Settings;
+            if (Button(new Rect(x + 4, y + 441, 305, 47), Words.Get("menu.credits")))
+                page = Page.Credits;
+            if (Button(new Rect(x + 4, y + 494, 305, 47), Words.Get("menu.quit")))
+                game.Quit();
+
+            Copy(x + 4, height - 68, 475, 31, "title.location", mono, Dim);
+            Copy(width - 370, height - 68, 312, 31, "title.camera", right, Ivory);
+            Marks(new Rect(35, 30, width - 70, height - 60), 16, WithAlpha(Ivory, 0.27f));
+        }
+
+        private void Hud()
+        {
+            float x = 43;
+            Type(new Rect(x, 35, 370, 29), Words.Format("hud.shift", game.Night), mono, Ivory);
+            Type(new Rect(x, 62, 370, 22), Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total),
+                mono, Brass);
+            if (clipboard)
+                Clipboard(new Rect(width - 454, 65, 408, 493));
+
+            float y = height - 67;
+            Type(new Rect(x, y, 330, 24), Words.Get("hud.clipboard"), mono, Dim);
+            Type(new Rect(width - 356, y - 25, 314, 25), Words.Format("hud.throws", game.Tools.Remaining, game.Tools.Bars),
+                right, game.Tools.Remaining == 0 ? Dim : Ivory);
+            Type(new Rect(width - 356, y, 314, 25), Words.Format("hud.torch", Mathf.CeilToInt(game.Player.Torch.Charge * 100)),
+                right, game.Player.Torch.Charge < 0.18f ? Alarm : Ivory);
+            if (game.Player.Stamina < 0.99f)
+            {
+                Fill(new Rect(x, y - 12, 137, 3), WithAlpha(Ivory, 0.20f));
+                Fill(new Rect(x, y - 12, 137 * game.Player.Stamina, 3), WithAlpha(Brass, 0.85f));
+            }
+
+            if (game.Player.IsHidden)
+            {
+                Prompt(Words.Get("hide.exit"), height * 0.57f, Green);
+                Prompt(Words.Get("hide.still"), height * 0.57f + 32, Dim);
+            }
+            else
+            {
+                Fill(new Rect(width / 2 - 1.4f, height / 2 - 1.4f, 2.8f, 2.8f), WithAlpha(Ivory, 0.79f));
+                Interactable target = game.Player.Target;
+                if (target != null && target.isActiveAndEnabled)
+                {
+                    Prompt(Words.Format("interact", target.Prompt), height * 0.545f, Ivory);
+                    if (!string.IsNullOrEmpty(target.AlternatePrompt))
+                        Prompt(Words.Format("alternate", target.AlternatePrompt), height * 0.545f + 33, Brass);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(game.Message))
+            {
+                var subtitle = new Rect(width / 2 - 416, height - 149, 832, 62);
+                Fill(subtitle, WithAlpha(Ink, 0.91f));
+                Fill(new Rect(subtitle.x, subtitle.y + 13, 2, 36), Brass);
+                center.wordWrap = true;
+                Type(new Rect(subtitle.x + 23, subtitle.y + 2, subtitle.width - 46, subtitle.height - 4),
+                    game.Message, center, Ivory);
+                center.wordWrap = false;
+            }
+        }
+
+        private void Clipboard(Rect frame)
+        {
+            Fill(new Rect(frame.x + 7, frame.y + 8, frame.width, frame.height), new Color(0, 0, 0, 0.5f));
+            Fill(frame, BarnArt.Color(0xb49b74));
+            Fill(new Rect(frame.x + 10, frame.y + 10, frame.width - 20, frame.height - 20), BarnArt.Color(0xe2d0a9));
+            Fill(new Rect(frame.center.x - 62, frame.y - 4, 124, 20), BarnArt.Color(0x5a5650));
+            Copy(frame.x + 25, frame.y + 31, frame.width - 50, 47, "clipboard.title", display, Ink, 40);
+            Type(new Rect(frame.x + 27, frame.y + 85, 348, 24), Words.Format("clipboard.serial", game.Night),
+                mono, BarnArt.Color(0x605641));
+            for (int index = 0; index < ObjectiveTracker.Total; index++)
+            {
+                var evidence = (Evidence)index;
+                float y = frame.y + 122 + index * 64;
+                float x = frame.x + 28;
+                Fill(new Rect(x, y, frame.width - 58, 1), WithAlpha(Ink, 0.24f));
+                string state = Words.Get(game.Objectives.Has(evidence) ? "clipboard.checked" : "clipboard.blank");
+                Type(new Rect(x, y + 7, 354, 27), state + "  " + Words.Get("item." + evidence), mono, Ink);
+                Copy(x + 47, y + 33, 308, 24, "where." + game.Night + "." + evidence, mono,
+                    BarnArt.Color(0x635844), 13);
+            }
+
+            Copy(frame.x + 28, frame.yMax - 45, frame.width - 58, 29, "clipboard.footer", mono, Ink, 13);
+        }
+
+        private void Prompt(string value, float y, Color color)
+        {
+            Vector2 size = center.CalcSize(new GUIContent(value));
+            Rect box = new Rect(width / 2 - size.x / 2 - 13, y, size.x + 26, 27);
+            Fill(box, new Color(0.015f, 0.021f, 0.015f, 0.83f));
+            Type(box, value, center, color);
+        }
+
+        private void PauseCard()
+        {
+            Rect panel = Panel(536, 534);
+            float x = panel.x + 38;
+            float y = panel.y + 36;
+            Copy(x, y, 459, 24, "pause.label", mono, Brass);
+            Copy(x, y + 32, 459, 72, "pause.title", display, Ivory);
+
+            if (Button(new Rect(x, y + 131, 460, 51), Words.Get("pause.resume"), true))
+                game.Resume();
+            if (Button(new Rect(x, y + 193, 460, 49), Words.Get("menu.testimony")))
+                page = Page.Testimony;
+            if (Button(new Rect(x, y + 252, 460, 49), Words.Get("menu.settings")))
+                page = Page.Settings;
+            if (Button(new Rect(x, y + 311, 460, 49), Words.Get("report.quit")))
+                game.ReturnToTitle();
+
+            Copy(x, y + 397, 459, 45, "pause.help", paragraph, Dim, 15);
+        }
+
+        private void DrawPage()
+        {
+            switch (page)
+            {
+                case Page.Settings:
+                    Settings();
+                    break;
+                case Page.Testimony:
+                    Testimony();
+                    break;
+                case Page.Credits:
+                    Credits();
+                    break;
+            }
+        }
+
+        private void Settings()
+        {
+            Rect panel = Panel(640, 610);
+            float x = panel.x + 42;
+            float top = panel.y + 34;
+            Copy(x, top, 560, 27, "settings.label", mono, Brass);
+            Copy(x, top + 31, 560, 72, "menu.settings", display, Ivory);
+
+            BarnSettings settings = game.Save.settings;
+            SettingsChange change = new SettingsChange();
+            settings.master = Slider("settings.master", x, top + 126, settings.master, 0, 1, ref change);
+            settings.music = Slider("settings.music", x, top + 178, settings.music, 0, 1, ref change);
+            settings.effects = Slider("settings.sfx", x, top + 230, settings.effects, 0, 1, ref change);
+            settings.sensitivity = Slider("settings.sensitivity", x, top + 282, settings.sensitivity, 0.25f, 2.5f, ref change);
+            settings.fullscreen = Toggle("settings.fullscreen", x, top + 333, settings.fullscreen, ref change);
+            settings.invertY = Toggle("settings.invert", x, top + 385, settings.invertY, ref change);
+            if (change.Value)
+                game.ApplySettings();
+            if (Button(new Rect(x, top + 468, 250, 48), Words.Get("menu.back"), true))
+            {
+                game.Store();
+                page = Page.None;
+            }
+            if (Event.current.type == EventType.MouseUp)
+                game.Store();
+        }
+
+        private struct SettingsChange { public bool Value; }
+
+        private float Slider(string key, float x, float y, float value, float min, float max, ref SettingsChange change)
+        {
+            Copy(x, y, 235, 31, key, mono, Ivory);
+            Fill(new Rect(x + 240, y + 14, 239, 4), WithAlpha(Ivory, 0.17f));
+            Fill(new Rect(x + 240, y + 14, 239 * Mathf.InverseLerp(min, max, value), 4), Brass);
+            GUI.color = new Color(Ivory.r, Ivory.g, Ivory.b, 0.66f);
+            float next = GUI.HorizontalSlider(new Rect(x + 236, y + 13, 248, 20), value, min, max, slider, sliderHandle);
+            GUI.color = Color.white;
+            Type(new Rect(x + 476, y, 79, 31), value.ToString(max == 1 ? "P0" : "0.00"), right, Dim);
+            change.Value |= !Mathf.Approximately(value, next);
+            return next;
+        }
+
+        private bool Toggle(string key, float x, float y, bool value, ref SettingsChange change)
+        {
+            Copy(x, y, 325, 35, key, mono, Ivory);
+            if (Button(new Rect(x + 414, y, 141, 35), Words.Get(value ? "settings.on" : "settings.off")))
+            {
+                change.Value = true;
+                return !value;
+            }
+            return value;
+        }
+
+        private void Testimony()
+        {
+            Rect panel = Panel(705, 441);
+            float x = panel.x + 40;
+            float y = panel.y + 38;
+            Copy(x, y, 624, 28, "testimony.label", mono, Brass);
+            Copy(x, y + 30, 624, 81, "menu.testimony", display, Ivory);
+            Copy(x, y + 124, 620, 70, "testimony.empty", paragraph, Dim);
+            string tape = game.Save.HasTape(game.Night) ? "testimony.tape.watched" :
+                game.Save.TapeUnlocked(game.Night) ? "testimony.tape.unfiled" : "testimony.tape.missing";
+            Copy(x, y + 221, 623, 27, tape, mono, Green);
+            if (Button(new Rect(x, y + 306, 240, 50), Words.Get("menu.back"), true))
+                page = Page.None;
+        }
+
+        private void Credits()
+        {
+            Rect panel = Panel(680, 495);
+            float x = panel.x + 40;
+            float y = panel.y + 38;
+            Copy(x, y, 599, 26, "title.eyebrow", mono, Brass);
+            Copy(x, y + 31, 599, 80, "menu.credits", display, Ivory);
+            Copy(x, y + 138, 595, 180, "credits.copy", paragraph, Ivory);
+            if (Button(new Rect(x, y + 352, 244, 49), Words.Get("menu.back"), true))
+                page = Page.None;
+        }
+
+        private void Report(string title, string eyebrow, string note, Color color)
+        {
+            Rect panel = Panel(736, 454);
+            float x = panel.x + 42;
+            float y = panel.y + 38;
+            Copy(x, y, 650, 29, eyebrow, mono, color);
+            Copy(x, y + 30, 650, 87, title, display, Ivory);
+            string detail = note == null ? game.ReportLine : Words.Get(note);
+            Type(new Rect(x, y + 132, 641, 79), detail, paragraph, Dim);
+            Type(new Rect(x, y + 220, 642, 29), Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total),
+                mono, color);
+
+            bool clear = game.Mode == GameMode.ShiftClear;
+            if (Button(new Rect(x, y + 285, 300, 52), Words.Get(clear ? "report.file" : "report.retry"), true))
+            {
+                if (clear)
+                    game.ReturnToTitle();
+                else
+                    game.StartNight(game.Night);
+            }
+            if (!clear && Button(new Rect(x + 318, y + 285, 300, 52), Words.Get("report.quit")))
+                game.ReturnToTitle();
+        }
+
+        private void Scare()
+        {
+            float amount = game.ScareProgress;
+            if (amount > 0.66f)
+                Fill(new Rect(0, 0, width, height), WithAlpha(Ink, Mathf.InverseLerp(0.66f, 0.98f, amount) * 0.93f));
+            Fill(new Rect(0, height * 0.086f, width, 3), WithAlpha(Ivory, 0.19f * (1 - amount)));
+            Fill(new Rect(0, height * 0.919f, width, 4), WithAlpha(Ivory, 0.23f * (1 - amount)));
+        }
+
+        private Rect Panel(float wide, float tall)
+        {
+            Fill(new Rect(0, 0, width, height), new Color(0.02f, 0.025f, 0.02f, 0.71f));
+            var panel = new Rect((width - wide) / 2, (height - tall) / 2, wide, tall);
+            Fill(panel, new Color(0.066f, 0.082f, 0.068f, 0.98f));
+            Fill(new Rect(panel.x, panel.y, panel.width, 2), Brass);
+            Marks(new Rect(panel.x + 12, panel.y + 12, panel.width - 24, panel.height - 24),
+                9, WithAlpha(Brass, 0.46f));
+            return panel;
+        }
+
+        private bool Button(Rect box, string label, bool primary = false)
+        {
+            bool hover = box.Contains(Event.current.mousePosition);
+            Color face = primary ? (hover ? Ivory : Brass) :
+                (hover ? new Color(0.19f, 0.22f, 0.18f, 0.98f) : new Color(0.07f, 0.09f, 0.075f, 0.91f));
+            Fill(box, face);
+            if (!primary)
+                Fill(new Rect(box.x, box.y, 2, box.height), WithAlpha(Brass, hover ? 0.93f : 0.34f));
+            Type(new Rect(box.x + 17, box.y, box.width - 34, box.height), label,
+                mono, primary ? Ink : Ivory);
+            return GUI.Button(box, GUIContent.none, emptyButton);
+        }
+
+        private static void Marks(Rect box, float size, Color shade)
+        {
+            Fill(new Rect(box.x, box.y, size, 1), shade);
+            Fill(new Rect(box.x, box.y, 1, size), shade);
+            Fill(new Rect(box.xMax - size, box.y, size, 1), shade);
+            Fill(new Rect(box.xMax, box.y, 1, size), shade);
+            Fill(new Rect(box.x, box.yMax, size, 1), shade);
+            Fill(new Rect(box.x, box.yMax - size, 1, size), shade);
+            Fill(new Rect(box.xMax - size, box.yMax, size, 1), shade);
+            Fill(new Rect(box.xMax, box.yMax - size, 1, size), shade);
+        }
+
+        private static void Copy(float x, float y, float w, float h, string key, GUIStyle style, Color tint,
+            int size = 0) => Type(new Rect(x, y, w, h), Words.Get(key), style, tint, size);
+
+        private static void Type(Rect box, string value, GUIStyle style, Color tint, int size = 0)
+        {
+            int previous = style.fontSize;
+            if (size > 0)
+                style.fontSize = size;
+            style.normal.textColor = tint;
+            GUI.Label(box, value, style);
+            style.fontSize = previous;
+        }
+
+        private static void Fill(Rect box, Color tint) => Texture(box, Texture2D.whiteTexture, tint);
+
+        private static void Texture(Rect box, Texture texture, Color tint)
+        {
+            GUI.color = tint;
+            GUI.DrawTexture(box, texture);
+            GUI.color = Color.white;
+        }
+
+        private static Color WithAlpha(Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
+
+        private void OnDestroy()
+        {
+            Destroy(leftShade);
+            Destroy(lowerShade);
+        }
+    }
+}

@@ -1,0 +1,488 @@
+{
+  "text": [
+    {
+      "key": "title.first",
+      "value": "MILO’S"
+    },
+    {
+      "key": "title.second",
+      "value": "PLAY BARN"
+    },
+    {
+      "key": "title.eyebrow",
+      "value": "OVERNIGHT SECURITY  /  1986"
+    },
+    {
+      "key": "title.location",
+      "value": "COUNTY ROAD 9   •   AFTER CLOSING"
+    },
+    {
+      "key": "title.camera",
+      "value": "CCTV 01  /  SHOW FLOOR"
+    },
+    {
+      "key": "menu.start",
+      "value": "BEGIN NIGHT {0:00}"
+    },
+    {
+      "key": "menu.settings",
+      "value": "SETTINGS"
+    },
+    {
+      "key": "menu.credits",
+      "value": "CREDITS"
+    },
+    {
+      "key": "menu.quit",
+      "value": "QUIT"
+    },
+    {
+      "key": "menu.back",
+      "value": "BACK"
+    },
+    {
+      "key": "menu.testimony",
+      "value": "TESTIMONY"
+    },
+    {
+      "key": "pause.title",
+      "value": "SHIFT ON HOLD"
+    },
+    {
+      "key": "pause.label",
+      "value": "WATCHMAN’S OFFICE  /  PAUSE"
+    },
+    {
+      "key": "pause.resume",
+      "value": "RESUME SHIFT"
+    },
+    {
+      "key": "pause.help",
+      "value": "WASD move  ·  Shift sprint  ·  C crouch\nQ/X lean  ·  E interact  ·  F torch  ·  R throw"
+    },
+    {
+      "key": "settings.label",
+      "value": "WATCHMAN’S OFFICE  /  PREFERENCES"
+    },
+    {
+      "key": "settings.master",
+      "value": "Master volume"
+    },
+    {
+      "key": "settings.music",
+      "value": "Music volume"
+    },
+    {
+      "key": "settings.sfx",
+      "value": "SFX volume"
+    },
+    {
+      "key": "settings.sensitivity",
+      "value": "Mouse sensitivity"
+    },
+    {
+      "key": "settings.fullscreen",
+      "value": "Fullscreen"
+    },
+    {
+      "key": "settings.invert",
+      "value": "Invert mouse Y"
+    },
+    {
+      "key": "settings.on",
+      "value": "ON"
+    },
+    {
+      "key": "settings.off",
+      "value": "OFF"
+    },
+    {
+      "key": "testimony.label",
+      "value": "WATCHMAN’S OFFICE  /  SPEAKER LOG"
+    },
+    {
+      "key": "testimony.empty",
+      "value": "There are no signed speaker statements in the log."
+    },
+    {
+      "key": "testimony.tape.watched",
+      "value": "SHIFT TAPE   /   VIEWED"
+    },
+    {
+      "key": "testimony.tape.unfiled",
+      "value": "SHIFT TAPE   /   IN THE VHS FILE"
+    },
+    {
+      "key": "testimony.tape.missing",
+      "value": "SHIFT TAPE   /   MISSING"
+    },
+    {
+      "key": "credits.copy",
+      "value": "Milo’s Play Barn\n\nBuilding, mascot models, animation, illustration and sound design were made for the game.\n\nBarlow Condensed by Jeremy Tribby. IBM Plex Mono by IBM and Bold Monday."
+    },
+    {
+      "key": "hud.shift",
+      "value": "NIGHT {0:00}  /  AFTER HOURS"
+    },
+    {
+      "key": "hud.inventory",
+      "value": "INVENTORY  {0:00}/{1:00}"
+    },
+    {
+      "key": "hud.clipboard",
+      "value": "TAB  /  CLIPBOARD"
+    },
+    {
+      "key": "hud.torch",
+      "value": "F  /  TORCH  {0:000}%"
+    },
+    {
+      "key": "hud.throws",
+      "value": "R  /  THROWS {0}   G  /  BRACES {1}"
+    },
+    {
+      "key": "clipboard.title",
+      "value": "PROPERTY CHECK"
+    },
+    {
+      "key": "clipboard.serial",
+      "value": "NIGHT {0:00}   /   WATCHMAN COPY"
+    },
+    {
+      "key": "clipboard.checked",
+      "value": "[X]"
+    },
+    {
+      "key": "clipboard.blank",
+      "value": "[ ]"
+    },
+    {
+      "key": "clipboard.footer",
+      "value": "File when all five items are accounted for."
+    },
+    {
+      "key": "item.Tape",
+      "value": "VHS tape"
+    },
+    {
+      "key": "item.Fuse",
+      "value": "Ceramic fuse"
+    },
+    {
+      "key": "item.Doll",
+      "value": "Cloth doll"
+    },
+    {
+      "key": "item.Drawing",
+      "value": "Child’s drawing"
+    },
+    {
+      "key": "item.Key",
+      "value": "Service key"
+    },
+    {
+      "key": "where.1.Tape",
+      "value": "Watch desk drawer"
+    },
+    {
+      "key": "where.1.Fuse",
+      "value": "Token service shelves"
+    },
+    {
+      "key": "where.1.Doll",
+      "value": "Behind the prize counter"
+    },
+    {
+      "key": "where.1.Drawing",
+      "value": "Along the west wall"
+    },
+    {
+      "key": "where.1.Key",
+      "value": "On the show stage"
+    },
+    {
+      "key": "interact",
+      "value": "E   {0}"
+    },
+    {
+      "key": "alternate",
+      "value": "G   {0}"
+    },
+    {
+      "key": "take",
+      "value": "Take"
+    },
+    {
+      "key": "battery.empty",
+      "value": "The torch battery is dead."
+    },
+    {
+      "key": "hide.locker",
+      "value": "Hide in locker"
+    },
+    {
+      "key": "hide.table",
+      "value": "Get under the table"
+    },
+    {
+      "key": "hide.curtain",
+      "value": "Hide behind the curtain"
+    },
+    {
+      "key": "hide.exit",
+      "value": "E   Come out"
+    },
+    {
+      "key": "hide.still",
+      "value": "Keep still."
+    },
+    {
+      "key": "door.barred",
+      "value": "Door braced from this shift"
+    },
+    {
+      "key": "door.close",
+      "value": "Close door"
+    },
+    {
+      "key": "door.open",
+      "value": "Open door"
+    },
+    {
+      "key": "door.bar",
+      "value": "Close and brace"
+    },
+    {
+      "key": "drawer.open",
+      "value": "Open drawer"
+    },
+    {
+      "key": "drawer.close",
+      "value": "Close drawer"
+    },
+    {
+      "key": "tool.braced",
+      "value": "The brace will hold for a few seconds."
+    },
+    {
+      "key": "tool.nobars",
+      "value": "No door braces left."
+    },
+    {
+      "key": "tool.empty",
+      "value": "No throwables left."
+    },
+    {
+      "key": "tool.noroom",
+      "value": "There’s no room to throw."
+    },
+    {
+      "key": "tool.blackout",
+      "value": "The speakers cut out mid-note."
+    },
+    {
+      "key": "breaker.cut",
+      "value": "Cut power to {0}"
+    },
+    {
+      "key": "breaker.spent",
+      "value": "Breaker off"
+    },
+    {
+      "key": "wing.arcade",
+      "value": "the arcade"
+    },
+    {
+      "key": "read.prompt",
+      "value": "Read memo"
+    },
+    {
+      "key": "exit.prompt",
+      "value": "End shift"
+    },
+    {
+      "key": "report.dead",
+      "value": "SIGNAL LOST"
+    },
+    {
+      "key": "report.dead.label",
+      "value": "INCIDENT REPORT  /  WATCHMAN MISSING"
+    },
+    {
+      "key": "report.dead.note",
+      "value": "The recorder kept running after the sound stopped."
+    },
+    {
+      "key": "report.clear",
+      "value": "SHIFT FILED"
+    },
+    {
+      "key": "report.clear.label",
+      "value": "PROPERTY REPORT  /  ALL ITEMS FOUND"
+    },
+    {
+      "key": "report.ended",
+      "value": "SHIFT ENDED"
+    },
+    {
+      "key": "report.ended.label",
+      "value": "PROPERTY REPORT  /  INCOMPLETE"
+    },
+    {
+      "key": "report.ended.note",
+      "value": "The remaining items are still inside. The report stays open."
+    },
+    {
+      "key": "report.file",
+      "value": "BACK TO TITLE"
+    },
+    {
+      "key": "report.retry",
+      "value": "RETRY"
+    },
+    {
+      "key": "report.quit",
+      "value": "QUIT TO TITLE"
+    },
+    {
+      "key": "shift.intro",
+      "value": "Check the clipboard with Tab. The office noticeboard has the last watchman’s notes."
+    },
+    {
+      "key": "sign.stage",
+      "value": "MILO’S BARN SHOW"
+    },
+    {
+      "key": "sign.floor",
+      "value": "ARCADE FLOOR"
+    },
+    {
+      "key": "sign.prizes",
+      "value": "PRIZE EXCHANGE"
+    },
+    {
+      "key": "sign.service",
+      "value": "TOKEN SERVICE"
+    },
+    {
+      "key": "sign.party",
+      "value": "PARTY ROOMS"
+    },
+    {
+      "key": "sign.maintenance",
+      "value": "MAINTENANCE"
+    },
+    {
+      "key": "sign.ballpit",
+      "value": "BALL PIT"
+    },
+    {
+      "key": "sign.breaker",
+      "value": "LIGHTING"
+    },
+    {
+      "key": "sign.exit",
+      "value": "EXIT"
+    },
+    {
+      "key": "sign.staff",
+      "value": "STAFF NOTICEBOARD"
+    },
+    {
+      "key": "sign.memo",
+      "value": "STAFF MEMO"
+    },
+    {
+      "key": "cabinet.orbit",
+      "value": "ORBIT RIDER"
+    },
+    {
+      "key": "cabinet.moon",
+      "value": "MOON MAZE"
+    },
+    {
+      "key": "cabinet.depth",
+      "value": "LOW TIDE"
+    },
+    {
+      "key": "gate.party",
+      "value": "The party wing shutter is locked from the service office."
+    },
+    {
+      "key": "gate.maintenance",
+      "value": "An inspection tag hangs from the maintenance lock."
+    },
+    {
+      "key": "gate.ballpit",
+      "value": "The enclosure is sealed. The emergency latch was painted over."
+    },
+    {
+      "key": "memo.rules",
+      "value": "Quiet feet. Avoid broken glass. If a torch turns toward you, break its line. Barnaby has been opening the coat lockers."
+    },
+    {
+      "key": "memo.show",
+      "value": "Leave the show circuit on unless you need the dark. If you trip the breaker, it stays down until morning."
+    },
+    {
+      "key": "beat.1.Tape",
+      "value": "The cassette label reads CAMERA 01. Someone has crossed out BIRTHDAY."
+    },
+    {
+      "key": "beat.1.Fuse",
+      "value": "The fuse is warm. The paper sleeve reads DO NOT TAKE THE SHOW OFFLINE."
+    },
+    {
+      "key": "beat.1.Doll",
+      "value": "The doll’s left mitten has been mended with copper wire."
+    },
+    {
+      "key": "beat.1.Drawing",
+      "value": "One figure waits outside the barn. The rabbit is drawn on the other side of the door."
+    },
+    {
+      "key": "beat.1.Key",
+      "value": "The key is stamped SERVICE. A child’s ribbon is tied through the bow."
+    },
+    {
+      "key": "tape.logged",
+      "value": "Tape viewed and filed."
+    },
+    {
+      "key": "tape.playing",
+      "value": "Watch the tape"
+    },
+    {
+      "key": "tape.insert",
+      "value": "Play the shift tape"
+    },
+    {
+      "key": "tape.no_media",
+      "value": "No cassette in the deck."
+    },
+    {
+      "key": "tape.tracking",
+      "value": "TRACKING"
+    },
+    {
+      "key": "tape.deck",
+      "value": "VHS  /  STOP"
+    },
+    {
+      "key": "tape.finished",
+      "value": "END OF TAPE"
+    },
+    {
+      "key": "archive.1.0",
+      "value": "01  /  ARCADE TEST"
+    },
+    {
+      "key": "archive.1.1",
+      "value": "AFTER THE LAST PARTY"
+    },
+    {
+      "key": "archive.1.2",
+      "value": "SHOW SOUND LEFT ON"
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace PlayBarn
+{
+    public sealed class ShiftVerification : MonoBehaviour
+    {
+        private IEnumerator scenario;
+
+        public void Install(BarnGame game) => scenario = Run(game);
+
+        private void Update()
+        {
+            if (scenario == null)
+                return;
+
+            // Driving the enumerator explicitly reports assertion failures to the calling build process.
+            try
+            {
+                if (scenario.MoveNext())
+                    return;
+
+                Debug.Log("PLAY_BARN_SMOKE_OK");
+                Exit(0);
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+                Exit(1);
+            }
+        }
+
+        private void Exit(int status)
+        {
+            scenario = null;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.Exit(status);
+#else
+            Application.Quit(status);
+#endif
+        }
+
+        private static IEnumerator Run(BarnGame game)
+        {
+            Require(game.Mode == GameMode.Title, "The title screen did not initialize.");
+            game.StartNight(1);
+            yield return null;
+
+            Require(game.IsPlaying && game.Objectives.Count == 0, "The night did not start clean.");
+            var crew = game.World.Root.GetComponentsInChildren<Animatronic>();
+            Require(crew.Length == 4, "The arcade must have four mascots.");
+            var names = new HashSet<Mascot>();
+            foreach (Animatronic mascot in crew)
+            {
+                Require(names.Add(mascot.Id) && mascot.GetComponent<NavMeshAgent>().isOnNavMesh,
+                    "A mascot is duplicated or unable to navigate.");
+            }
+
+            Require(NavMesh.SamplePosition(ArcadeFloor.Start, out NavMeshHit office, 1, NavMesh.AllAreas),
+                "No navigable floor in the office.");
+            Require(NavMesh.SamplePosition(new Vector3(3.93f, 0, 5.89f), out NavMeshHit hall, 1, NavMesh.AllAreas),
+                "No navigable floor in the arcade entry.");
+            var path = new NavMeshPath();
+            Require(NavMesh.CalculatePath(office.position, hall.position, NavMesh.AllAreas, path) &&
+                    path.status == NavMeshPathStatus.PathComplete, "The office and arcade must connect.");
+            foreach (EvidencePickup item in game.World.Evidence)
+            {
+                Vector3 floor = item.transform.position;
+                floor.y = 0;
+                Require(NavMesh.SamplePosition(floor, out NavMeshHit nearItem, 1.45f, NavMesh.AllAreas) &&
+                        NavMesh.CalculatePath(office.position, nearItem.position, NavMesh.AllAreas, path) &&
+                        path.status == NavMeshPathStatus.PathComplete, "No reachable approach for " + item.Kind);
+            }
+
+            bool impact = false;
+            game.Noise.Heard += sound => impact |= sound.Radius >= 18;
+            game.Tools.Throw(game.Player);
+            float throwDeadline = Time.realtimeSinceStartup + 3;
+            while (!impact && Time.realtimeSinceStartup < throwDeadline)
+                yield return null;
+            Require(game.Tools.Remaining == 2 && impact, "A thrown prop did not consume stock and emit impact noise.");
+
+            Drawer drawer = game.World.Root.GetComponentInChildren<Drawer>();
+            Require(!drawer.Contents.gameObject.activeSelf, "The tape starts inside a closed drawer.");
+            drawer.Use(game.Player);
+            Require(drawer.Contents.gameObject.activeSelf, "Opening the drawer did not expose its tape.");
+            float drawerDeadline = Time.time + 0.25f;
+            while (Time.time < drawerDeadline)
+                yield return null;
+            Physics.SyncTransforms();
+            foreach (EvidencePickup item in game.World.Evidence)
+                Require(HasClearRay(item), "No unobstructed interaction ray to " + item.Kind);
+
+            HideSpot spot = game.World.Hides[0];
+            spot.Use(game.Player);
+            Require(game.Player.IsHidden && !game.Player.GetComponent<CharacterController>().enabled,
+                "Hiding did not lock movement.");
+            spot.Leave(game.Player);
+            Require(!game.Player.IsHidden && game.Player.GetComponent<CharacterController>().enabled,
+                "Leaving cover did not restore movement.");
+
+            // Use the physical door and breaker entry points. A restart must undo both.
+            WingDoor door = game.World.Doors[0];
+            door.Alternate(game.Player);
+            Require(door.IsBarred && !door.IsOpen && game.Tools.Bars == 0, "Bracing did not close the door.");
+            game.World.Root.GetComponentInChildren<BreakerBox>().Use(game.Player);
+            Require(!game.World.Power[0].On, "The arcade circuit is still powered.");
+
+            Animatronic target = crew[0];
+            game.Noise.Emit(target.transform.position + Vector3.up, 16);
+            Require(target.State == MascotState.Investigate, "A nearby noise did not trigger investigation.");
+
+            game.Player.Torch.Toggle();
+            float initial = game.Player.Torch.Charge;
+            for (int frame = 0; frame < 4; frame++)
+                yield return null;
+            Require(game.Player.Torch.Charge < initial, "The torch did not spend battery.");
+            game.Pause();
+            float pausedCharge = game.Player.Torch.Charge;
+            yield return null;
+            Require(game.Mode == GameMode.Paused && game.Player.Torch.Charge == pausedCharge,
+                "Pause did not freeze the shift.");
+            game.Resume();
+
+            game.Caught(target);
+            float until = Time.realtimeSinceStartup + 5;
+            while (game.Mode == GameMode.Caught && Time.realtimeSinceStartup < until)
+                yield return null;
+            Require(game.Mode == GameMode.Dead, "The scare never advanced to the death screen.");
+
+            game.StartNight(1);
+            Require(game.IsPlaying && game.Objectives.Count == 0 && game.Tools.Bars == 1 &&
+                    game.Tools.Remaining == 3 && game.World.Power[0].On && game.Player.Torch.Charge == 1,
+                "Retry carried transient state into the fresh night.");
+            game.EndFromExit();
+            Require(game.Mode == GameMode.ShiftEnded && game.Save.clearedNights == 0,
+                "Early exit should file an incomplete inventory.");
+
+            game.StartNight(1);
+            drawer = game.World.Root.GetComponentInChildren<Drawer>();
+            drawer.Use(game.Player);
+            foreach (EvidencePickup item in game.World.Evidence)
+                item.Use(game.Player);
+            Require(game.Mode == GameMode.ShiftClear && game.Objectives.Count == 5 &&
+                    game.Save.clearedNights == 1 && game.Save.TapeUnlocked(1),
+                "Collecting the complete inventory did not clear and persist the shift.");
+
+            string saveFile = Path.Combine(Path.GetTempPath(), "milos-play-barn-smoke-" + Guid.NewGuid() + ".json");
+            try
+            {
+                game.Save.settings.invertY = true;
+                game.Save.Write(saveFile);
+                SaveGame fromDisk = SaveGame.Load(saveFile);
+                Require(fromDisk.clearedNights == game.Save.clearedNights && fromDisk.settings.invertY &&
+                        fromDisk.TapeUnlocked(1), "Saving and reloading changed recorded progress.");
+            }
+            finally
+            {
+                File.Delete(saveFile);
+            }
+        }
+
+        private static bool HasClearRay(EvidencePickup item)
+        {
+            Vector3 target = item.transform.position;
+            for (int step = 0; step < 24; step++)
+            {
+                float angle = step * Mathf.PI / 12f;
+                Vector3 offset = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+                for (int radius = 1; radius <= 2; radius++)
+                {
+                    Vector3 origin = target + offset * (radius * 0.78f);
+                    if (!NavMesh.SamplePosition(origin, out NavMeshHit floor, 1.9f, NavMesh.AllAreas) ||
+                        Vector3.ProjectOnPlane(floor.position - origin, Vector3.up).sqrMagnitude > 0.20f)
+                        continue;
+
+                    Vector3 eyes = floor.position + Vector3.up * 1.63f;
+                    if ((target - eyes).sqrMagnitude <= 2.25f * 2.25f &&
+                        Physics.Linecast(eyes, target, out RaycastHit hit, BarnLayers.Occlusion,
+                            QueryTriggerInteraction.Ignore) && hit.collider.GetComponentInParent<EvidencePickup>() == item)
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void Require(bool condition, string reason)
+        {
+            if (!condition)
+                throw new InvalidOperationException(reason);
+        }
+    }
+}
