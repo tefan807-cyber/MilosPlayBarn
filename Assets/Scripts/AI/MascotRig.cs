@@ -10,6 +10,7 @@ namespace PlayBarn
         public Transform Head { get; }
         public Transform Spotlight { get; }
         public Vector3 Face => Head.TransformPoint(new Vector3(0, 0.06f, 0.31f));
+        internal Material EyeMaterial { get; }
 
         private readonly BarnArt art;
         private readonly Mascot mascot;
@@ -21,14 +22,13 @@ namespace PlayBarn
         private readonly Transform[] elbows = new Transform[2];
         private readonly Material skin;
         private readonly Material inset;
-        private readonly Material eye;
         private readonly Material pupil;
         private readonly float bulk;
         private readonly float height;
         private float gait;
         private float stance;
 
-        public MascotRig(BarnArt art, Transform root, Mascot mascot)
+        public MascotRig(BarnArt art, Transform root, Mascot mascot, bool instanceEyes = false)
         {
             this.art = art;
             this.mascot = mascot;
@@ -37,7 +37,8 @@ namespace PlayBarn
             height = mascot == Mascot.Hollow ? 0.98f : 1f;
             skin = art.Material("Fabric", SkinColor(mascot), 0.9f, shine: 0.11f);
             inset = art.Material("Fabric", MuzzleColor(mascot), 0.95f);
-            eye = art.Material(null, mascot == Mascot.Pip ? 0xdabc79u : 0xdad3b1u, 0, 0.26f);
+            Material sharedEye = art.Material(null, mascot == Mascot.Pip ? 0xdabc79u : 0xdad3b1u, 0, 0.26f);
+            EyeMaterial = instanceEyes ? new Material(sharedEye) : sharedEye;
             pupil = art.Material(null, 0x0d1210, 0);
             body = BarnArt.Node("Mascot body", root, Vector3.zero);
             Orb("Torso shell", body, V(0, 1.36f, 0), V(0.79f * bulk, 0.92f, 0.53f * bulk), skin);
@@ -105,7 +106,7 @@ namespace PlayBarn
             {
                 float x = side * 0.154f * bulk;
                 Orb("Eye socket", Head, V(x, 0.084f, 0.265f), V(0.22f, 0.206f, 0.128f), art.Trim);
-                Orb("Glass eye", Head, V(x, 0.084f, 0.306f), V(0.141f, 0.133f, 0.086f), eye);
+                Orb("Glass eye", Head, V(x, 0.084f, 0.306f), V(0.141f, 0.133f, 0.086f), EyeMaterial);
                 Orb("Black lens", Head, V(x + side * 0.012f, 0.082f, 0.349f),
                     V(0.065f, 0.084f, 0.026f), pupil);
                 Orb("Catchlight", Head, V(x + 0.012f, 0.106f, 0.365f), V(0.021f, 0.018f, 0.012f), art.Mint);
@@ -214,15 +215,17 @@ namespace PlayBarn
 
         public void Lunge(float progress)
         {
-            body.localRotation = Quaternion.Euler(14 * progress, 0, -4 * progress);
-            Head.localRotation = Quaternion.Euler(-14 * progress, 7 * (1 - progress), 0);
-            jaw.localRotation = Quaternion.Euler(29 * progress, 0, 0);
+            // The closer staging needs a shallower lean to keep the muzzle in front of the lens.
+            body.localRotation = Quaternion.Euler(6 * progress, 0, 0);
+            Head.localRotation = Quaternion.Euler(-6 * progress, 7 * (1 - progress), 0);
             for (int index = 0; index < 2; index++)
             {
                 arms[index].localRotation = Quaternion.Euler(-48 * progress, 0, index == 0 ? -11 : 11);
                 elbows[index].localRotation = Quaternion.Euler(-19 * progress, 0, 0);
             }
         }
+
+        internal void SetJaw(float degrees) => jaw.localRotation = Quaternion.Euler(degrees, 0, 0);
 
         private Transform Orb(string name, Transform node, Vector3 at, Vector3 size, Material material) =>
             art.Shape(name, node, PrimitiveType.Sphere, at, size, material);

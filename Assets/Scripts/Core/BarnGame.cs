@@ -20,7 +20,8 @@ namespace PlayBarn
         public Throwables Tools { get; private set; }
         public ObjectiveTracker Objectives { get; private set; }
         public string Message => Time.unscaledTime < messageUntil ? message : string.Empty;
-        public float ScareProgress => Mathf.Clamp01((Time.unscaledTime - scareStart) / 1.12f);
+        public float ScareProgress => scare?.Progress ?? 0;
+        public float ScareFade { get; internal set; }
         public string ReportLine { get; private set; }
         public Mascot? LastMascot { get; private set; }
         public bool IsSmokeTest { get; private set; }
@@ -28,11 +29,9 @@ namespace PlayBarn
         private BarnArt art;
         private BarnUI ui;
         private AudioSource roomtone;
-        private Transform scareRoot;
-        private MascotRig scareRig;
+        private ScareSequence scare;
         private string message;
         private float messageUntil;
-        private float scareStart;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
@@ -67,7 +66,8 @@ namespace PlayBarn
         {
             if (Mode == GameMode.Caught)
             {
-                AdvanceScare();
+                if (scare.Tick(Time.unscaledTime))
+                    SetMode(GameMode.Dead);
                 return;
             }
 
@@ -131,10 +131,9 @@ namespace PlayBarn
             var shiftTimer = System.Diagnostics.Stopwatch.StartNew();
             if (World != null)
                 World.Dispose();
-            if (scareRoot != null)
-                Destroy(scareRoot.gameObject);
-            scareRoot = null;
-            scareRig = null;
+            scare?.Dispose();
+            scare = null;
+            ScareFade = 0;
             Audio.StopEffects();
             if (!roomtone.isPlaying)
                 roomtone.Play();
@@ -197,25 +196,7 @@ namespace PlayBarn
             LastMascot = mascot.Id;
             Player.Torch.Extinguish();
             SetMode(GameMode.Caught);
-            scareStart = Time.unscaledTime;
-            scareRoot = BarnArt.Node("Scare insert", transform, new Vector3(76, 12, -22));
-            Transform camera = Player.View.transform;
-            camera.SetPositionAndRotation(scareRoot.position + Vector3.up * 2.12f, Quaternion.identity);
-            Transform figure = BarnArt.Node("Close view", scareRoot, Vector3.forward * 2.8f, 180);
-            scareRig = new MascotRig(art, figure, mascot.Id);
-            CameraPractical(camera, scareRoot, BarnArt.Color(0xeccab6), 5, 6.25f, 66);
-            Audio.StopEffects();
-            Audio.Play("stinger", camera.position, 0.86f, 1, false);
-        }
-
-        private void AdvanceScare()
-        {
-            float at = ScareProgress;
-            float reach = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.10f, 0.57f, at));
-            scareRig.Root.localPosition = new Vector3(Mathf.Sin(at * 41) * 0.027f, 0, Mathf.Lerp(2.82f, 0.97f, reach));
-            scareRig.Lunge(reach);
-            if (at >= 1)
-                SetMode(GameMode.Dead);
+            scare = ScareSequence.Begin(this, mascot.Id);
         }
 
         private static void CameraPractical(Transform camera, Transform parent, Color color,
@@ -305,6 +286,7 @@ namespace PlayBarn
         {
             if (World != null)
                 World.Dispose();
+            scare?.Dispose();
             art?.Dispose();
             Time.timeScale = 1;
             AudioListener.pause = false;

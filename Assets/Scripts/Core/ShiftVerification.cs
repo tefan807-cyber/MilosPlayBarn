@@ -136,6 +136,9 @@ namespace PlayBarn
             Require(game.IsPlaying && game.Objectives.Count == 0 && game.Tools.Bars == 1 &&
                     game.Tools.Remaining == 3 && game.World.Power[0].On && game.Player.Torch.Charge == 1,
                 "Retry carried transient state into the fresh night.");
+            Require(Mathf.Approximately(game.Player.View.fieldOfView, 71) &&
+                    (game.Player.transform.position - ArcadeFloor.Start).sqrMagnitude < 0.0001f,
+                "Retry did not restore the regular camera and starting position.");
             game.EndFromExit();
             Require(game.Mode == GameMode.ShiftEnded && game.Save.clearedNights == 0,
                 "Early exit should file an incomplete inventory.");

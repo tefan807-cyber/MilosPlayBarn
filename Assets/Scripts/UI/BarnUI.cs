@@ -139,6 +139,7 @@ namespace PlayBarn
                         Scare();
                         break;
                     case GameMode.Dead:
+                        Fill(new Rect(0, 0, width, height), Color.black);
                         Report("report.dead", "report.dead.label", "report.dead.note", Alarm);
                         break;
                     case GameMode.ShiftClear:
@@ -405,11 +406,10 @@ namespace PlayBarn
 
         private void Scare()
         {
-            float amount = game.ScareProgress;
-            if (amount > 0.66f)
-                Fill(new Rect(0, 0, width, height), WithAlpha(Ink, Mathf.InverseLerp(0.66f, 0.98f, amount) * 0.93f));
-            Fill(new Rect(0, height * 0.086f, width, 3), WithAlpha(Ivory, 0.19f * (1 - amount)));
-            Fill(new Rect(0, height * 0.919f, width, 4), WithAlpha(Ivory, 0.23f * (1 - amount)));
+            Fill(new Rect(0, 0, width, height), WithAlpha(Color.black, game.ScareFade));
+            float bars = 1 - Mathf.Clamp01(game.ScareProgress * ScareSequence.Duration / 0.8f);
+            Fill(new Rect(0, height * 0.086f, width, 3), WithAlpha(Ivory, 0.19f * bars));
+            Fill(new Rect(0, height * 0.919f, width, 4), WithAlpha(Ivory, 0.23f * bars));
         }
 
         private Rect Panel(float wide, float tall)

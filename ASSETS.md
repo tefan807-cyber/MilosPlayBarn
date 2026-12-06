@@ -5,7 +5,7 @@ Original art and sound made for Milo’s Play Barn are dedicated to the public d
 | Asset | Source URL or repository source | Licence |
 | --- | --- | --- |
 | Arcade, office, and show-stage geometry, signs, VHS prop, lockers, curtains, tables, crates, shutters, drawer, breaker, arcade machines, and evidence items | [ArcadeFloor.cs](Assets/Scripts/World/ArcadeFloor.cs), [Building.cs](Assets/Scripts/World/Building.cs), [BarnProps.cs](Assets/Scripts/World/BarnProps.cs), [VhsDeck.cs](Assets/Scripts/World/VhsDeck.cs) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Barnaby, Pip, Hollow, and Milo models, joints, face poses, gait, and scare motion | [MascotRig.cs](Assets/Scripts/AI/MascotRig.cs) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Barnaby, Pip, Hollow, and Milo models, joints, face poses, gait, and scare motion | [MascotRig.cs](Assets/Scripts/AI/MascotRig.cs), [ScareSequence.cs](Assets/Scripts/AI/ScareSequence.cs) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Plaster, terrazzo, carpet, wood, steel, fabric, rubber, paper, and CRT static textures | [Runtime texture recipes](Assets/Scripts/World/BarnTextures.cs) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `BarnabyPoster.png`, `ChildDrawing.png`, `ArchiveFrame01.png` | [Original illustrations](Tools/make_assets.py) and [Art](Assets/Resources/Art) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Two footsteps per surface in `foot_Tile{0,1}.ogg`, `foot_Carpet{0,1}.ogg`, `foot_Steel{0,1}.ogg`, `foot_Wood{0,1}.ogg`, and `foot_Glass{0,1}.ogg` | [Original sound recipes](Tools/make_assets.py) and [Audio](Assets/Resources/Audio) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
