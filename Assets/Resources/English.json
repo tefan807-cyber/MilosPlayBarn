@@ -586,15 +586,59 @@
     },
     {
       "key": "report.tip.Pip",
-      "value": "Break line of sight for four seconds. Close a door between you and Pip, and switch off your torch."
+      "value": "Aim the torch at Pip to make her visible and stop her wheels from moving. Listen for the wheels when the beam points away."
     },
     {
       "key": "report.tip.Hollow",
-      "value": "Break line of sight for four seconds. A braced door buys six seconds. Get out of his view before hiding."
+      "value": "Hollow follows footsteps and doors. Stop moving and let him search the last noise. A braced door buys six seconds."
     },
     {
       "key": "report.tip.Milo",
       "value": "When his eyes turn red, break line of sight for four seconds. Watch him and use the torch between chases."
+    },
+    {
+      "key": "arcade.label.barn_arcade",
+      "value": "BARN ARCADE"
+    },
+    {
+      "key": "arcade.label.prize_corner",
+      "value": "PRIZE CORNER"
+    },
+    {
+      "key": "arcade.label.photo_booths",
+      "value": "PHOTO BOOTHS"
+    },
+    {
+      "key": "arcade.label.security",
+      "value": "SECURITY"
+    },
+    {
+      "key": "arcade.label.electrical",
+      "value": "ELECTRICAL"
+    },
+    {
+      "key": "arcade.label.restrooms",
+      "value": "RESTROOMS"
+    },
+    {
+      "key": "arcade.label.storage",
+      "value": "STORAGE"
+    },
+    {
+      "key": "arcade.label.workshop",
+      "value": "WORKSHOP"
+    },
+    {
+      "key": "arcade.label.tractor_bay",
+      "value": "TRACTOR BAY"
+    },
+    {
+      "key": "arcade.label.backstage",
+      "value": "BACKSTAGE"
+    },
+    {
+      "key": "arcade.label.hayloft",
+      "value": "HAYLOFT"
     }
   ]
 }

@@ -53,6 +53,8 @@ namespace PlayBarn
             var materials = new Dictionary<string, Material>();
             foreach (MaterialDef surface in palette.materials)
             {
+                if (surface.name.StartsWith("sign_", StringComparison.Ordinal))
+                    continue;
                 var tint = new Color32((byte)surface.rgb[0], (byte)surface.rgb[1], (byte)surface.rgb[2], 255);
                 materials[surface.name] = Art.BarnArcadeSurface(surface.name, tint);
             }
@@ -64,6 +66,14 @@ namespace PlayBarn
             {
                 if (!groups.TryGetValue(box.group, out Transform group))
                     groups.Add(box.group, group = BarnArt.Node(box.group, Root, Vector3.zero));
+                if (box.material.StartsWith("sign_", StringComparison.Ordinal))
+                {
+                    // Render one face per authored board. Exit checkpoints supply the exit lettering.
+                    if (box.material != "sign_exit")
+                        InstallSign(box, group);
+                    continue;
+                }
+
                 Transform shape = Art.Box(box.name, group, V(box.position), V(box.size), materials[box.material], box.collider);
                 shape.localRotation = Quaternion.Euler(V(box.rotation));
                 shape.GetComponent<MeshRenderer>().enabled = box.visible;
@@ -188,12 +198,24 @@ namespace PlayBarn
             }
         }
 
+        private void InstallSign(BoxDef box, Transform parent)
+        {
+            Vector3 position = V(box.position);
+            float yaw = box.rotation[1] + 180;
+            if (box.material == "sign_barn_arcade")
+            {
+                // The main title greets players from the lobby side of the entrance lintel.
+                position.z -= 0.32f;
+            }
+            world.Sign(parent, "arcade.label." + box.material.Substring(5), position, yaw, box.size[0], box.size[1]);
+        }
+
         private void InstallExit(Vector3 point, float yaw)
         {
             Transform exit = BarnArt.Node("Exit checkpoint", Root, point, yaw);
-            Transform sign = Art.Box("Exit marker", exit, new Vector3(1.1f, 1.15f, 0),
+            Art.Box("Exit marker", exit, new Vector3(1.1f, 1.15f, 0),
                 new Vector3(0.55f, 0.68f, 0.14f), Art.Brass, true);
-            world.Sign(sign, "sign.exit", new Vector3(0, 0.85f, -0.55f), 0, 1, 0.28f);
+            world.Sign(exit, "sign.exit", new Vector3(0, 3.50f, 2.17f), 180, 2.3f, 0.36f);
             exit.gameObject.AddComponent<ExitDoor>();
         }
 

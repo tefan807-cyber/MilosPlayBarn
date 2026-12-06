@@ -220,7 +220,10 @@ namespace PlayBarn
             LastMascot = mascot.Id;
             Player.Torch.Extinguish();
             SetMode(GameMode.Caught);
-            scare = ScareSequence.Begin(this, mascot.Id);
+            foreach (Animatronic actor in World.Root.GetComponentsInChildren<Animatronic>(true))
+                if (actor != mascot)
+                    actor.Voice?.Silence();
+            scare = ScareSequence.Begin(this, mascot);
         }
 
         public void Pause()

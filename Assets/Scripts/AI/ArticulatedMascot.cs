@@ -11,6 +11,8 @@ namespace PlayBarn
         public Transform Spotlight { get; }
         public Vector3 Face => Spotlight.position;
         internal MeshRenderer Eyes { get; }
+        private readonly MeshRenderer[] renderers;
+        private bool visible = true;
 
         private static readonly int AlertEmission = Shader.PropertyToID("_AlertEmission");
         private static readonly Vector4 RedAlert = new Vector4(1.45f, 0.005f, 0.008f, 0.96f);
@@ -24,6 +26,7 @@ namespace PlayBarn
             var model = UnityEngine.Object.Instantiate(prefab, root, false);
             Parts = model.GetComponent<MascotParts>();
             Parts.Root = root;
+            renderers = model.GetComponentsInChildren<MeshRenderer>();
             string eyeMesh = mascot switch
             {
                 Mascot.Pip => "Head__chrome",
@@ -37,6 +40,15 @@ namespace PlayBarn
                 ? new Vector3(0, 0.20f, 0.30f)
                 : new Vector3(0, 0.20f, 0.24f);
             Spotlight = BarnArt.Node("Mascot torch", Parts.Head, faceOffset);
+        }
+
+        internal void SetModelVisible(bool value)
+        {
+            if (value == visible)
+                return;
+            visible = value;
+            foreach (MeshRenderer renderer in renderers)
+                renderer.enabled = value;
         }
 
         internal void SetAlertEyes(bool alert)

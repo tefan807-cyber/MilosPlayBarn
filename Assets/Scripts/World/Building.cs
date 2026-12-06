@@ -104,10 +104,10 @@ namespace PlayBarn
         public void Sign(Transform parent, string key, Vector3 at, float yaw, float width, float height)
         {
             Transform node = BarnArt.Node(key, parent, at, yaw);
-            Art.Box("Sign Housing", node, Vector3.zero, new Vector3(width, height, 0.055f), Art.Trim);
-            Art.Box("Painted enamel", node, Vector3.back * 0.032f,
-                new Vector3(width - 0.045f, height - 0.045f, 0.014f), Art.Brass);
-            Art.Type(node, key, Vector3.back * 0.048f, 0, height * 0.62f, BarnArt.Color(0x292720));
+            Art.Box("Sign housing", node, Vector3.zero, new Vector3(width, height, 0.055f), Art.Trim);
+            Art.Type(node, key, Vector3.back * 0.037f, 0, height * 0.64f, BarnArt.Color(0xd7c29b), width - 0.13f);
+            Pools.Add(node.TransformPoint(new Vector3(0, 0.14f, -0.18f)),
+                new Color(0.12f, 0.084f, 0.041f), 1.65f);
         }
 
         public void LockedGate(Transform parent, Vector3 at, float yaw, float width, string label, string memo)

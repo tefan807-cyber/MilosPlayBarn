@@ -14,11 +14,11 @@ namespace PlayBarn
         public Mascot Id => tuning.Id;
         public ArticulatedMascot Rig { get; private set; }
         public MascotBrain Brain { get; private set; }
+        internal MascotVoice Voice { get; private set; }
 
         private const float SightRange = 15f;
         private const float SightHalfAngleDot = 0.70710678f;
         private const float SightMemory = 4f;
-        private const float ScreamCooldown = 8f;
 
         private readonly HashSet<HideSpot> inspected = new HashSet<HideSpot>();
         private Building building;
@@ -27,7 +27,6 @@ namespace PlayBarn
         private NavMeshAgent agent;
         private Light beam;
         private HideSpot inspection;
-        private HideSpot lastSeenHide;
         private NavMeshPath repositionPath;
         private Vector3 memory;
         private Vector3 destination;
@@ -37,7 +36,8 @@ namespace PlayBarn
         private float stateUntil;
         private float pauseUntil;
         private float lastSight;
-        private float nextScream;
+        private float lastHeard = float.NegativeInfinity;
+        private bool pipLit;
         private float inspectAt;
         private float inspectUntil;
         private int waypoint;
@@ -88,6 +88,11 @@ namespace PlayBarn
             agent.enabled = true;
             Rig = new ArticulatedMascot(transform, patrol.Id);
             Brain = MascotBrain.Install(this, game, patrol.Id);
+            var mouth = BarnArt.Node("Mascot voice", Rig.Spotlight, Vector3.zero);
+            Voice = mouth.gameObject.AddComponent<MascotVoice>();
+            Voice.Install(game, Id);
+            if (Id == Mascot.Pip)
+                Rig.SetModelVisible(false);
             beam = Rig.Spotlight.gameObject.AddComponent<Light>();
             beam.type = LightType.Spot;
             beam.range = Brain.TorchRange;
@@ -109,7 +114,7 @@ namespace PlayBarn
         public void EnableTorch(bool on)
         {
             if (beam != null)
-                beam.enabled = on;
+                beam.enabled = on && Id != Mascot.Pip;
         }
 
         private void OnDisable()
@@ -123,6 +128,14 @@ namespace PlayBarn
             if (!game.IsPlaying || !agent.isOnNavMesh)
                 return;
 
+            if (Id == Mascot.Pip)
+            {
+                pipLit = LitByTorch(game.Player);
+                Rig.SetModelVisible(pipLit);
+                if (agent.isStopped != pipLit)
+                    agent.isStopped = pipLit;
+            }
+
             if (Time.time >= nextThink)
             {
                 nextThink = Time.time + 0.13f + (int)Id * 0.011f;
@@ -134,10 +147,23 @@ namespace PlayBarn
             float speed = agent.velocity.magnitude;
             float scan = State == MascotState.Search && speed < 0.22f
                 ? Mathf.Sin(Time.time * 1.49f + (int)Id) * 29f : 0f;
-            Face(inspection != null && inspectAt > 0 ? inspection.ViewPoint.position - transform.position :
-                agent.desiredVelocity, Time.deltaTime);
-            Rig.Look(scan);
+            if (!pipLit)
+            {
+                Face(inspection != null && inspectAt > 0 ? inspection.ViewPoint.position - transform.position :
+                    agent.desiredVelocity, Time.deltaTime);
+                Rig.Look(scan);
+            }
             Brain.Cue(speed, agent.desiredVelocity);
+        }
+
+        private bool LitByTorch(FirstPerson player)
+        {
+            if (player.IsHidden || !player.Torch.On)
+                return false;
+            Vector3 light = player.Torch.transform.position;
+            Vector3 wheelCabinet = transform.position + Vector3.up * 0.52f;
+            return player.Torch.Covers(Rig.Face) && MascotBrain.Clear(light, Rig.Face) ||
+                   player.Torch.Covers(wheelCabinet) && MascotBrain.Clear(light, wheelCabinet);
         }
 
         private void Face(Vector3 direction, float delta)
@@ -155,6 +181,10 @@ namespace PlayBarn
 
             if (!Brain.Hears(sound))
                 return;
+
+            lastHeard = Time.time;
+            if (Id == Mascot.Hollow && State != MascotState.Investigate && State != MascotState.Search)
+                Voice.BeginEncounter();
 
             if ((State == MascotState.Investigate || State == MascotState.Search)
                 && (memory - sound.Position).sqrMagnitude < 0.44f)
@@ -187,7 +217,7 @@ namespace PlayBarn
                 return;
             }
 
-            if (agent.isStopped)
+            if (agent.isStopped && !pipLit)
                 agent.isStopped = false;
 
             bool checkDoor = Time.time >= nextDoorCheck;
@@ -209,7 +239,11 @@ namespace PlayBarn
                 return;
             }
 
-            if (Brain.CanCatch(player, false, false))
+            bool tracksSound = Id == Mascot.Hollow &&
+                (State == MascotState.Investigate || State == MascotState.Search) &&
+                Time.time - lastHeard < 0.95f &&
+                (player.transform.position - memory).sqrMagnitude < 4f;
+            if (!pipLit && Brain.CanCatch(player, false, tracksSound))
             {
                 game.Caught(this);
                 return;
@@ -218,12 +252,6 @@ namespace PlayBarn
             if (inspection != null)
             {
                 Inspect();
-                return;
-            }
-
-            if (Brain.LuredByTorch(player))
-            {
-                Investigate(player.transform.position, Brain.Walk);
                 return;
             }
 
@@ -254,7 +282,7 @@ namespace PlayBarn
 
         internal bool CanSee(FirstPerson player)
         {
-            if (player.IsHidden)
+            if (Id == Mascot.Hollow || player.IsHidden)
                 return false;
 
             Vector3 origin = Rig.Face;
@@ -282,9 +310,8 @@ namespace PlayBarn
                     Enter(MascotState.Chase, 0);
                 }
                 lastSight = Time.time;
-                lastSeenHide = null;
                 memory = player.transform.position;
-                if (Brain.CanCatch(player, true, false))
+                if (!pipLit && Brain.CanCatch(player, true, false))
                     game.Caught(this);
                 else
                     MoveTo(memory);
@@ -296,28 +323,17 @@ namespace PlayBarn
             {
                 inspection = null;
                 inspectAt = 0;
-                lastSeenHide = null;
                 pauseUntil = 0;
                 GoHome(MascotState.Patrol);
                 return;
             }
 
             bool recentSight = sinceSight < 0.82f;
-            if (Brain.CanCatch(player, false, recentSight))
+            if (!pipLit && Brain.CanCatch(player, false, recentSight))
             {
                 game.Caught(this);
                 return;
             }
-
-            if (Brain.RemembersHides && recentSight && player.IsHidden &&
-                (player.Hiding.SearchPoint - memory).sqrMagnitude < 2.5f * 2.5f &&
-                MascotBrain.Clear(Rig.Face, player.Hiding.SearchPoint + Vector3.up))
-                lastSeenHide = player.Hiding;
-
-            if (inspection != null)
-                Inspect();
-            else if (lastSeenHide != null && Arrived())
-                QueueInspection(false);
         }
 
         private void Patrol()
@@ -387,7 +403,7 @@ namespace PlayBarn
             segment = Vector3.ClampMagnitude(segment, 4.8f);
             foreach (HideSpot spot in building.Hides)
             {
-                if (inspected.Contains(spot) || !Brain.CanInspect(spot, lastSeenHide))
+                if (inspected.Contains(spot) || !Brain.CanInspect(spot))
                     continue;
 
                 Vector3 origin = memory;
@@ -491,11 +507,8 @@ namespace PlayBarn
                 Rig.SetAlertEyes(chasing);
                 if (!chasing)
                     Brain.EndVisualChase();
-                else if (Time.time >= nextScream)
-                {
-                    nextScream = Time.time + ScreamCooldown;
-                    game.Audio.Play(BarnCues.Scream, Rig.Face, 0.85f, 1f - 0.08f * (int)Id);
-                }
+                else
+                    Voice.BeginEncounter();
             }
 
             State = state;

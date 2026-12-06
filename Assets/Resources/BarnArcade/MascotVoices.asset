@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cda97bdf94357362a16f3d2480358ca, type: 3}
+  m_Name: MascotVoices
+  m_EditorClassIdentifier:
+  speech:
+  - {fileID: 8300000, guid: 6a8fe6a313317a4228ad61db04ad856a, type: 3}
+  - {fileID: 8300000, guid: a28bbd5a593e557a994797b19159dd92, type: 3}
+  - {fileID: 8300000, guid: 5edaebbe8351c97f383055cf39c4fbc9, type: 3}
+  - {fileID: 8300000, guid: 46b007287cbf25595bbbf41cb9ca2f7a, type: 3}
+  screams:
+  - {fileID: 8300000, guid: 0e26fb1590a6ef9539003f98969334c4, type: 3}
+  - {fileID: 8300000, guid: 752e431dea85918e4a27af38ca22db69, type: 3}
+  - {fileID: 8300000, guid: 36af146e08a654c438807ad5f2afa780, type: 3}
+  - {fileID: 8300000, guid: 1ab8101eb6ce77686bf01f3e5ea358c3, type: 3}

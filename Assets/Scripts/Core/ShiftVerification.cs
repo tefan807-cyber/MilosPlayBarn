@@ -238,18 +238,70 @@ namespace PlayBarn
         {
             game.StartBarnArcade();
             FirstPerson player = game.Player;
-            var crew = game.World.Root.GetComponentsInChildren<Animatronic>();
+            var actors = game.World.Root.GetComponentsInChildren<Animatronic>();
+            var crew = Array.FindAll(actors, actor => actor.Id != Mascot.Hollow);
+            var hollow = Array.Find(actors, actor => actor.Id == Mascot.Hollow);
+            var pip = Array.Find(actors, actor => actor.Id == Mascot.Pip);
             Require(NavMesh.SamplePosition(new Vector3(-7, 0, -25), out NavMeshHit floor, 0.6f, NavMesh.AllAreas),
                 "Cannot stage a sight test in the clear front lobby.");
 
-            foreach (Animatronic actor in crew)
+            foreach (Animatronic actor in actors)
             {
                 var agent = actor.GetComponent<NavMeshAgent>();
                 Require(agent.Warp(floor.position), "Cannot move the sight test actor to the lobby.");
                 agent.updatePosition = false;
                 agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
-                actor.transform.rotation = Quaternion.Euler(0, 90, 0);
+                actor.transform.rotation = Quaternion.Euler(0, 270, 0);
             }
+
+            player.Unhide(floor.position + Vector3.right * 27, 270);
+            yield return null;
+            yield return null;
+            foreach (Animatronic actor in actors)
+            {
+                AudioSource source = actor.Voice.Source;
+                Require(source.spatialBlend == 1 && source.rolloffMode == AudioRolloffMode.Logarithmic &&
+                        source.minDistance == 2 && source.maxDistance == 25 && source.mute,
+                    actor.Id + " did not enforce the three-dimensional twenty-five-metre audio limit.");
+            }
+            var pipBody = pip.Rig.Parts.GetComponentInChildren<MeshRenderer>();
+            Require(!pipBody.enabled && IsClipPlaying(pip, BarnCues.Wheels),
+                "Pip should be invisible in the dark with audible wheels.");
+            player.Unhide(floor.position + Vector3.right * 13, 270);
+            player.Torch.Toggle();
+            yield return null;
+            yield return null;
+            Require(pipBody.enabled && pip.GetComponent<NavMeshAgent>().isStopped && IsClipPlaying(pip, BarnCues.Wheels),
+                "The flashlight did not reveal and stop Pip while keeping her wheel cue.");
+            player.Torch.Extinguish();
+            yield return null;
+            yield return null;
+            Require(!pipBody.enabled && !pip.GetComponent<NavMeshAgent>().isStopped,
+                "Pip did not disappear and resume motion after the beam moved away.");
+            Require(!hollow.CanSee(player) && hollow.State == MascotState.Patrol,
+                "Hollow reacted to a stationary player in his line of sight.");
+            game.Noise.Emit(floor.position + Vector3.right * 5, 20);
+            Require(hollow.State == MascotState.Patrol, "Hollow reacted to a non-footstep, non-door sound.");
+            game.Noise.Emit(floor.position + Vector3.right * 5, 20, NoiseKind.Door);
+            Require(hollow.State == MascotState.Investigate &&
+                    Mathf.Approximately(hollow.GetComponent<NavMeshAgent>().speed, hollow.Brain.Walk * hollow.Difficulty) &&
+                    IsClipPlaying(hollow, "hollow"),
+                "Hollow did not investigate a door at walking speed with his own voice.");
+            game.Noise.Emit(floor.position, 20, NoiseKind.Footstep);
+            float searchDeadline = Time.time + 1f;
+            while (hollow.State != MascotState.Search && Time.time < searchDeadline)
+                yield return null;
+            Require(hollow.State == MascotState.Search, "Hollow did not search around the last footstep.");
+            Debug.Log("HOLLOW_SOUND_OK");
+            Debug.Log("PIP_TORCH_WHEELS_OK");
+            Debug.Log("MASCOT_AUDIO_RANGE_OK");
+
+            var worldText = game.World.Root.GetComponentsInChildren<TMPro.TextMeshPro>();
+            Require(Array.FindAll(worldText, sign => sign.text == Words.Get("arcade.label.barn_arcade")).Length == 1 &&
+                    Array.TrueForAll(worldText, sign => sign.font.name == "MetalMania-SDF") &&
+                    game.World.Root.GetComponentsInChildren<TextMesh>().Length == 0,
+                "The arcade signage did not use the expected single TMP front title and Metal Mania font.");
+            Debug.Log("TMP_SIGNAGE_OK");
 
             player.Unhide(floor.position + Vector3.right * 16, 270);
             Physics.SyncTransforms();
@@ -280,7 +332,8 @@ namespace PlayBarn
             foreach (object frame in WaitForChase(crew))
                 yield return frame;
             float began = Time.time;
-            Require(ActiveScreams(game) == crew.Length, "The first sightings did not each start one scream.");
+            Require(Array.TrueForAll(crew, actor => IsClipPlaying(actor, actor.Id.ToString().ToLowerInvariant())),
+                "The first sightings did not each start the corresponding spoken line.");
             foreach (Animatronic actor in crew)
             {
                 var agent = actor.GetComponent<NavMeshAgent>();
@@ -293,21 +346,37 @@ namespace PlayBarn
             float persistUntil = began + 0.24f;
             while (Time.time < persistUntil)
                 yield return null;
-            Require(ActiveScreams(game) == crew.Length, "The scream fired again while sight was continuous.");
+            Require(Array.TrueForAll(crew, actor => IsClipPlaying(actor, actor.Id.ToString().ToLowerInvariant())),
+                "The scream interrupted the spoken line while sight was continuous.");
+            // Simulate completion of the full-length real clips to verify ordering without waiting for playback.
+            foreach (Animatronic actor in crew)
+                actor.Voice.Source.Stop();
+            yield return null;
+            yield return null;
+            Require(Array.TrueForAll(crew, actor => IsClipPlaying(actor, "sc_" + actor.Id.ToString().ToLowerInvariant())),
+                "The spoken lines did not advance to the corresponding screams.");
+            float screamed = Time.time;
+            foreach (Animatronic actor in crew)
+                actor.Voice.Source.Stop();
 
             foreach (object frame in LoseSight(crew, wall))
                 yield return frame;
-            Require(Time.time - began < 8, "The cooldown test missed its first re-entry window.");
+            Require(Time.time - screamed < 8, "The cooldown test missed its first re-entry window.");
             foreach (object frame in Reacquire(crew, wall))
                 yield return frame;
-            Require(ActiveScreams(game) == 0, "A reacquisition under eight seconds played another scream.");
+            Require(Array.TrueForAll(crew, actor => !IsClipPlaying(actor, actor.Id.ToString().ToLowerInvariant()) &&
+                    !IsClipPlaying(actor, "sc_" + actor.Id.ToString().ToLowerInvariant())),
+                "A reacquisition under eight seconds started another voice sequence.");
 
             foreach (object frame in LoseSight(crew, wall))
                 yield return frame;
-            Require(Time.time - began >= 8, "The second escape did not cross the cooldown.");
+            while (Time.time - screamed < 8.1f)
+                yield return null;
             foreach (object frame in Reacquire(crew, wall))
                 yield return frame;
-            Require(ActiveScreams(game) == crew.Length, "After the cooldown a new chase should play its scream.");
+            Require(Array.TrueForAll(crew, actor => IsClipPlaying(actor, actor.Id.ToString().ToLowerInvariant())),
+                "A new chase after the cooldown did not play its spoken line.");
+            Debug.Log("MASCOT_VOICE_SEQUENCE_OK");
             Debug.Log("VISION_CHASE_SMOKE_OK");
         }
 
@@ -352,14 +421,8 @@ namespace PlayBarn
             return properties.GetVector("_AlertEmission").x > 1;
         }
 
-        private static int ActiveScreams(BarnGame game)
-        {
-            int count = 0;
-            foreach (AudioSource source in game.GetComponentsInChildren<AudioSource>())
-                if (source.isPlaying && source.clip != null && source.clip.name == BarnCues.Scream)
-                    count++;
-            return count;
-        }
+        private static bool IsClipPlaying(Animatronic actor, string clip) =>
+            actor.Voice.Source.isPlaying && actor.Voice.Source.clip != null && actor.Voice.Source.clip.name == clip;
 
         private static IEnumerable VerifyScare(BarnGame game, Animatronic actor)
         {
@@ -388,6 +451,9 @@ namespace PlayBarn
                 "The imported face is out of frame for " + actor.Id);
             Require(Quaternion.Angle(restingJaw, model.jaw.localRotation) > 5,
                 "The imported scare jaw did not move for " + actor.Id);
+            Require(IsClipPlaying(actor, "sc_" + actor.Id.ToString().ToLowerInvariant()) &&
+                    actor.Voice.Source.transform.IsChildOf(model.transform.parent),
+                "The attack did not play the assigned scream from the articulated scare model for " + actor.Id);
             Debug.Log("SCARE_MODEL_OK " + actor.Id);
 
             while (game.Mode == GameMode.Caught && Time.realtimeSinceStartup < deadline)

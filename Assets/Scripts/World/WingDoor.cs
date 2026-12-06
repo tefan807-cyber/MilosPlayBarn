@@ -39,7 +39,7 @@ namespace PlayBarn
         public override void Use(FirstPerson player)
         {
             if (!IsBarred)
-                SetOpen(!IsOpen, false);
+                SetOpen(!IsOpen, false, NoiseKind.Door);
         }
 
         public override void Alternate(FirstPerson player)
@@ -52,7 +52,7 @@ namespace PlayBarn
             SetOpen(false, true);
             brace.gameObject.SetActive(true);
             game.Audio.Play("bar", transform.position, 0.96f);
-            game.Noise.Emit(transform.position + Vector3.up, 20);
+            game.Noise.Emit(transform.position + Vector3.up, 20, NoiseKind.Door);
             game.Say("tool.braced", 2.4f);
         }
 
@@ -98,7 +98,7 @@ namespace PlayBarn
             brace.gameObject.SetActive(false);
         }
 
-        private void SetOpen(bool open, bool instant)
+        private void SetOpen(bool open, bool instant, NoiseKind noise = NoiseKind.Other)
         {
             IsOpen = open;
             yaw = open ? 100 : 0;
@@ -108,7 +108,7 @@ namespace PlayBarn
             else
             {
                 game.Audio.Play("door", transform.position, 0.58f);
-                game.Noise.Emit(transform.position + Vector3.up, 6.6f);
+                game.Noise.Emit(transform.position + Vector3.up, 6.6f, noise);
             }
         }
     }

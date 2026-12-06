@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 namespace PlayBarn
@@ -8,7 +9,7 @@ namespace PlayBarn
         private BarnGame game;
         private AudioSource motor;
         private Transform image;
-        private TextMesh display;
+        private TextMeshPro display;
         private float progress;
         private bool started;
         private bool watched;
@@ -50,13 +51,13 @@ namespace PlayBarn
             Vector3 direction = transform.position - game.Player.Eyes;
             if (direction.sqrMagnitude > 17f || Vector3.Dot(direction.normalized, game.Player.View.transform.forward) < 0.21f)
             {
-                display.text = Words.Get("tape.tracking");
+                SetCaption(Words.Get("tape.tracking"));
                 return;
             }
 
             progress += Time.deltaTime;
             int segment = Mathf.Min(2, Mathf.FloorToInt(progress / (Runtime / 3f)));
-            display.text = Words.Get("archive.1." + segment);
+            SetCaption(Words.Get("archive.1." + segment));
             if (progress >= Runtime)
             {
                 watched = true;
@@ -64,9 +65,17 @@ namespace PlayBarn
                 game.Store();
                 motor.Stop();
                 image.gameObject.SetActive(false);
-                display.text = Words.Get("tape.finished");
+                SetCaption(Words.Get("tape.finished"));
                 game.Say("tape.logged", 3.5f);
             }
+        }
+
+        private void SetCaption(string value)
+        {
+            if (display.text == value)
+                return;
+            display.text = value;
+            BarnArt.FitText(display, 0.058f, 0.46f);
         }
 
         public void Refresh() => motor.volume = game.Save.settings.effects * 0.27f;
@@ -89,7 +98,7 @@ namespace PlayBarn
             deck.image = art.Box("Archive image", root, face + new Vector3(0, 0.025f, -0.015f),
                 new Vector3(0.497f, 0.335f, 0.009f), art.Archive);
             deck.display = art.Type(root, "tape.deck", new Vector3(0, 0.204f, -0.257f), 0, 0.058f,
-                BarnArt.Color(0xaabf9b));
+                BarnArt.Color(0xaabf9b), 0.46f);
             deck.image.gameObject.SetActive(false);
             deck.motor = BarnAudio.CreateSource("VHS transport", root, root.position, true);
             building.Game.Audio.Configure(deck.motor, "roomtone", 0.27f, true, false);

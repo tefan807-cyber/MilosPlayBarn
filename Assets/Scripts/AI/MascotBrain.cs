@@ -16,7 +16,6 @@ namespace PlayBarn
         internal virtual float BraceDelay => 16;
         internal virtual bool OpensDoors => true;
         internal virtual bool ChecksHiding => false;
-        internal virtual bool RemembersHides => false;
         protected virtual float ZoneLead => 0;
         private int zone = -1;
         private int announced = -1;
@@ -45,21 +44,20 @@ namespace PlayBarn
 
         internal virtual bool Hears(NoiseEvent sound) => false;
         internal virtual float NoiseSpeed(NoiseEvent sound) => Walk;
-        internal virtual bool LuredByTorch(FirstPerson player) => false;
         internal virtual void EndVisualChase() { }
         internal virtual float PatrolPause(int stop) => 0.85f;
-        internal virtual bool CanInspect(HideSpot spot, HideSpot lastSeen) => false;
+        internal virtual bool CanInspect(HideSpot spot) => false;
         internal virtual bool Control(FirstPerson player, out bool caught)
         {
             caught = false;
             return false;
         }
 
-        internal virtual bool CanCatch(FirstPerson player, bool visible, bool recentSight)
+        internal virtual bool CanCatch(FirstPerson player, bool visible, bool recentContact)
         {
             if (player.IsHidden || !WithinReach(player))
                 return false;
-            return visible || recentSight &&
+            return visible || recentContact &&
                 Clear(Owner.transform.position + Vector3.up * 0.75f, player.Eyes);
         }
 
@@ -102,8 +100,7 @@ namespace PlayBarn
             if (speed < 0.33f || Time.time < nextTell)
                 return;
             bool chasing = Owner.State == MascotState.Chase;
-            Game.Audio.Play("tell_" + Owner.Id, Owner.transform.position + Vector3.up * 1.27f,
-                chasing ? 0.68f : 0.52f, chasing ? 1.13f : 1);
+            Owner.Voice.Cue("tell_" + Owner.Id, chasing ? 0.68f : 0.52f, chasing ? 1.13f : 1);
             nextTell = Time.time + interval * (chasing ? 0.51f : 1);
         }
     }
@@ -123,58 +120,21 @@ namespace PlayBarn
 
         internal override float NoiseSpeed(NoiseEvent sound) => sound.Radius >= 11 ? Run : Walk;
         internal override float PatrolPause(int stop) => stop % 3 == 0 ? 3.15f : 0.85f;
-        internal override bool CanInspect(HideSpot spot, HideSpot lastSeen) => spot.Kind == "locker";
-        internal override bool CanCatch(FirstPerson player, bool visible, bool recentSight) =>
+        internal override bool CanInspect(HideSpot spot) => spot.Kind == "locker";
+        internal override bool CanCatch(FirstPerson player, bool visible, bool recentContact) =>
             !player.IsHidden && WithinReach(player) &&
             Clear(Owner.transform.position + Vector3.up * 0.75f, player.transform.position + Vector3.up * 0.75f);
 
-        protected override void EnteredZone() => Game.Audio.Play(BarnCues.Knock, Owner.Rig.Face, 0.42f);
+        protected override void EnteredZone() => Owner.Voice.Cue(BarnCues.Knock, 0.42f);
     }
 
     internal sealed class PipBrain : MascotBrain
     {
-        private int zoneClicks;
-        private float nextZoneClick;
-        private float nextChaseClick;
-
         public PipBrain(Animatronic owner, BarnGame game) : base(owner, game, 1.70f, 4.10f, 1.05f, 8.9f, 13) { }
 
         internal override bool OpensDoors => false;
         internal override float SpotAngle => 64;
         internal override float PatrolPause(int stop) => 0;
-
-        internal override bool LuredByTorch(FirstPerson player)
-        {
-            if (player.IsHidden || !player.Torch.On)
-                return false;
-            Vector3 light = player.Torch.transform.position;
-            return (light - Owner.Rig.Face).sqrMagnitude <= 18 * 18 && Clear(Owner.Rig.Face, light);
-        }
-
-        protected override void EnteredZone()
-        {
-            zoneClicks = 8;
-            nextZoneClick = Time.time;
-        }
-
-        protected override void Ambient(float speed)
-        {
-            while (zoneClicks > 0 && Time.time >= nextZoneClick)
-            {
-                Game.Audio.Play(BarnCues.Click, Owner.Rig.Face, 0.38f);
-                zoneClicks--;
-                nextZoneClick += 0.075f;
-                nextChaseClick = Time.time + 0.5f;
-            }
-
-            if (Owner.State == MascotState.Chase && Time.time >= nextChaseClick)
-            {
-                Game.Audio.Play(BarnCues.Click, Owner.Rig.Face, 0.42f);
-                nextChaseClick = Time.time + 0.5f;
-            }
-
-            LegacyTell(speed, 1.85f);
-        }
     }
 
     internal sealed class HollowBrain : MascotBrain
@@ -185,8 +145,14 @@ namespace PlayBarn
         public HollowBrain(Animatronic owner, BarnGame game) : base(owner, game, 0.95f, 2.60f, 1.25f, 30, 9.7f) { }
 
         internal override float BraceDelay => 6;
-        internal override bool RemembersHides => true;
-        internal override bool CanInspect(HideSpot spot, HideSpot lastSeen) => spot == lastSeen;
+
+        internal override bool Hears(NoiseEvent sound)
+        {
+            if (sound.Kind != NoiseKind.Footstep && sound.Kind != NoiseKind.Door)
+                return false;
+            Vector3 ear = Owner.Rig.Face;
+            return NoiseSystem.IsAudible(sound, ear, 23, 1.35f, Clear(ear, sound.Position) ? 1f : 0.57f);
+        }
 
         protected override void Ambient(float speed)
         {
@@ -194,12 +160,12 @@ namespace PlayBarn
                 return;
             if (Time.time >= nextDrag)
             {
-                Game.Audio.Play(BarnCues.Drag, Owner.transform.position + Vector3.up * 0.20f, 0.40f, maxDistance: 40);
+                Owner.Voice.Cue(BarnCues.Drag, 0.40f);
                 nextDrag = Time.time + 1.6f;
             }
             if (Time.time >= nextFoot)
             {
-                Game.Audio.Play("foot_Steel1", Owner.transform.position + Vector3.up * 0.14f, 0.45f, 0.56f, maxDistance: 40);
+                Owner.Voice.Cue("foot_Steel1", 0.45f, 0.56f);
                 nextFoot = Time.time + 0.9f;
             }
         }
@@ -347,7 +313,7 @@ namespace PlayBarn
         {
             if (Time.time >= nextMusic)
             {
-                Game.Audio.Play(BarnCues.Music, Owner.Rig.Face, 0.33f);
+                Owner.Voice.Cue(BarnCues.Music, 0.33f);
                 nextMusic = Time.time + 5;
             }
             LegacyTell(moved ? 1 : speed, 2.75f);

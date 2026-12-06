@@ -41,7 +41,6 @@ namespace PlayBarn
             building.CrossWall(arcade, 8.30f, 2.15f, 5.1f, Art.Green);
             building.CrossWall(arcade, 8.30f, 7.22f, 9.3f, Art.Green);
             building.DoorFrame(arcade, V(8.30f, 0, 6.16f), 90, 2.12f);
-            building.Sign(arcade, "sign.floor", V(8.47f, 2.68f, 6.16f), 90, 2.04f, 0.26f);
             building.Sign(arcade, "sign.floor", V(4.48f, 2.68f, -0.15f), 0, 2.19f, 0.29f);
 
             Art.Box("Entry carpet", arcade, V(4.50f, 0.006f, 2.50f), V(3.8f, 0.012f, 5f), Art.Carpet, true)

@@ -28,15 +28,15 @@ namespace PlayBarn
         private readonly float started;
         private readonly Mascot mascot;
         private float elapsed;
-        private int stingerFrame = -1;
-        private bool layeredStinger;
+        private readonly MascotVoice voice;
 
-        public static ScareSequence Begin(BarnGame game, Mascot mascot) => new ScareSequence(game, mascot);
+        public static ScareSequence Begin(BarnGame game, Animatronic attacker) => new ScareSequence(game, attacker);
 
-        private ScareSequence(BarnGame game, Mascot mascot)
+        private ScareSequence(BarnGame game, Animatronic attacker)
         {
             this.game = game;
-            this.mascot = mascot;
+            mascot = attacker.Id;
+            voice = attacker.Voice;
             game.Audio.StopEffects();
             game.ScareFade = 0.85f;
             camera = game.Player.View;
@@ -50,6 +50,7 @@ namespace PlayBarn
             parts.enabled = false;
             parts.Head.localRotation = Quaternion.Euler(0, 0, HeadTilt(0));
             eyes = rig.Eyes;
+            voice.MountForScare(rig.Spotlight);
 
             // The imported figures have different head heights, especially Pip.
             float height = parts.Head.position.y + (mascot == Mascot.Hollow ? 0.16f : 0.18f);
@@ -66,7 +67,6 @@ namespace PlayBarn
             rim = Spot("Back rim", new Vector3(0.10f, 0.65f, -1.22f), 0x6e8a7a, 4, 50);
 
             started = Time.unscaledTime;
-            game.Audio.Play("stinger", cameraPosition, 0.40f, 0.62f, false);
         }
 
         private Light Spot(string name, Vector3 position, uint color, float range, float angle)
@@ -103,7 +103,8 @@ namespace PlayBarn
                 parts.Head.localRotation = Quaternion.Euler(0, 0, HeadTilt(Span(ApproachStart, 0.95f)));
             }
 
-            PlayCues(previous);
+            if (previous < LungeStart && elapsed >= LungeStart)
+                voice.Attack();
             return elapsed >= Duration;
         }
 
@@ -141,24 +142,6 @@ namespace PlayBarn
             Mascot.Milo => 12,
             _ => 8 * amount
         };
-
-        private void PlayCues(float previous)
-        {
-            if (mascot != Mascot.Milo && previous < 0.62f && elapsed >= 0.62f)
-                game.Audio.Play("foot_Wood0", figure.position, 0.55f);
-            if (mascot != Mascot.Milo && previous < 1.02f && elapsed >= 1.02f)
-                game.Audio.Play("foot_Wood1", figure.position, 0.55f);
-            if (stingerFrame < 0 && elapsed >= 1.35f)
-            {
-                stingerFrame = Time.frameCount;
-                game.Audio.Play("stinger", camera.transform.position, 0.90f, 0.92f, false);
-            }
-            else if (stingerFrame >= 0 && !layeredStinger && Time.frameCount > stingerFrame)
-            {
-                layeredStinger = true;
-                game.Audio.Play("stinger", camera.transform.position, 0.80f, 0.70f, false);
-            }
-        }
 
         private float Overlay()
         {

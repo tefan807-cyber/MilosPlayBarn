@@ -188,7 +188,7 @@ namespace PlayBarn
             var point = transform.position + Vector3.up * 0.19f;
             float multiplier = surface == Surface.Glass ? 1.52f : surface == Surface.Steel ? 1.22f :
                 surface == Surface.Carpet ? 0.67f : 1f;
-            Game.Noise.Emit(point, (sprint ? 16.5f : crouch ? 1.45f : 5.8f) * multiplier);
+            Game.Noise.Emit(point, (sprint ? 16.5f : crouch ? 1.45f : 5.8f) * multiplier, NoiseKind.Footstep);
             Game.Audio.Play("foot_" + surface + (foot++ & 1), point, sprint ? 0.75f : crouch ? 0.23f : 0.49f);
         }
 

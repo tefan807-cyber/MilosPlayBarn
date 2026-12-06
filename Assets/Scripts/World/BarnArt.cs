@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -19,7 +20,7 @@ namespace PlayBarn
             0xb98351, 0xc2a166, 0x9b6760, 0x9bc6a2, 0xffffff
         }, Color);
         private readonly Shader interior;
-        private readonly Material letters;
+        private readonly TMP_FontAsset signFont;
         public readonly Font Display;
         public readonly Font Mono;
 
@@ -48,10 +49,9 @@ namespace PlayBarn
             interior = Resources.Load<Shader>("Shaders/Interior");
             Display = Resources.Load<Font>("Fonts/BarlowCondensed-Bold");
             Mono = Resources.Load<Font>("Fonts/IBMPlexMono-Regular");
-            letters = new Material(Resources.Load<Shader>("Shaders/WorldType"));
-            Mono.RequestCharactersInTexture("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .':/-!+?");
-            letters.mainTexture = Mono.material.mainTexture;
-            Font.textureRebuilt += FontRebuilt;
+            signFont = Resources.Load<TMP_FontAsset>("Fonts/MetalMania-SDF");
+            if (signFont == null)
+                throw new InvalidOperationException("Missing Metal Mania TMP font asset.");
 
             Wall = Material("Plaster", 0xb4ae99, 0.82f);
             Charcoal = Material("Rubber", 0x777975, 0.75f);
@@ -146,20 +146,12 @@ namespace PlayBarn
             return nearest;
         }
 
-        private void FontRebuilt(Font font)
-        {
-            if (font == Mono)
-                letters.mainTexture = Mono.material.mainTexture;
-        }
-
         public void Dispose()
         {
-            Font.textureRebuilt -= FontRebuilt;
             foreach (Material material in materials.Values)
                 UnityEngine.Object.Destroy(material);
             foreach (Material material in arcadeMaterials.Values)
                 UnityEngine.Object.Destroy(material);
-            UnityEngine.Object.Destroy(letters);
             textures.Dispose();
         }
 
@@ -204,20 +196,31 @@ namespace PlayBarn
             return node;
         }
 
-        public TextMesh Type(Transform parent, string key, Vector3 position, float yaw, float height, Color color,
-            TextAnchor anchor = TextAnchor.MiddleCenter)
+        public TextMeshPro Type(Transform parent, string key, Vector3 position, float yaw, float height, Color color,
+            float width = float.PositiveInfinity)
         {
             Transform node = Node(key, parent, position, yaw);
-            var text = node.gameObject.AddComponent<TextMesh>();
-            text.font = Mono;
-            text.fontSize = 52;
-            text.characterSize = height;
-            text.text = Words.Get(key);
+            var text = node.gameObject.AddComponent<TextMeshPro>();
+            text.font = signFont;
+            text.fontSize = 10;
+            text.richText = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.alignment = TextAlignmentOptions.Center;
             text.color = color;
-            text.anchor = anchor;
-            text.alignment = anchor == TextAnchor.MiddleLeft ? TextAlignment.Left : TextAlignment.Center;
-            node.GetComponent<MeshRenderer>().sharedMaterial = letters;
+            text.text = Words.Get(key);
+            FitText(text, height, width);
+            var renderer = text.GetComponent<MeshRenderer>();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
             return text;
+        }
+
+        internal static void FitText(TMP_Text text, float height, float width)
+        {
+            text.ForceMeshUpdate();
+            Vector3 size = text.textBounds.size;
+            text.transform.localScale = Vector3.one * Mathf.Min(height / Mathf.Max(0.001f, size.y),
+                width / Mathf.Max(0.001f, size.x));
         }
     }
 }

@@ -11,9 +11,11 @@ Original art and sound made for Milo’s Play Barn are dedicated to the public d
 | Two footsteps per surface in `foot_Tile{0,1}.ogg`, `foot_Carpet{0,1}.ogg`, `foot_Steel{0,1}.ogg`, `foot_Wood{0,1}.ogg`, and `foot_Glass{0,1}.ogg` | [Original sound recipes](Tools/make_assets.py) and [Audio](Assets/Resources/Audio) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `drawer.ogg`, `door.ogg`, `bar.ogg`, `can.ogg`, `plate.ogg`, `pickup.ogg`, `switch.ogg`, `fabric.ogg`, `stinger.ogg`, `static.ogg` | [Original sound recipes](Tools/make_assets.py) and [Audio](Assets/Resources/Audio) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `tell_Barnaby.ogg`, `tell_Pip.ogg`, `tell_Hollow.ogg`, `tell_Milo.ogg`, `roomtone.ogg`, `showloop.ogg` | [Original sound and music recipes](Tools/make_assets.py) and [Audio](Assets/Resources/Audio) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Barnaby’s knocks, Pip’s clicks, Hollow’s drag, Milo’s music box, and the procedural chase scream | [Runtime audio recipes](Assets/Scripts/Core/BarnCues.cs) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Barnaby’s knocks, Pip’s wheel loop, Hollow’s drag, and Milo’s music box | [Runtime audio recipes](Assets/Scripts/Core/BarnCues.cs) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `BarlowCondensed-Bold.ttf`, by Jeremy Tribby | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | [SIL OFL 1.1](Assets/Resources/Fonts/BarlowCondensed-OFL.txt) |
 | `IBMPlexMono-Regular.ttf`, by IBM and Bold Monday | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/ibmplexmono) | [SIL OFL 1.1](Assets/Resources/Fonts/IBMPlexMono-OFL.txt) |
+| `MetalMania-Regular.ttf` and its TextMeshPro SDF atlas, by the Metal Mania Project Authors | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/metalmania) | [SIL OFL 1.1](Assets/Resources/Fonts/MetalMania-OFL.txt) |
+| TextMeshPro mobile SDF shader and settings resources | Unity UI 2.0.0, TextMeshPro Essential Resources | [Unity Companion License](https://unity.com/legal/licenses/unity-companion-license) |
 | Renderer data, URP post-processing resources, Unity primitive meshes | [Unity Graphics source](https://github.com/Unity-Technologies/Graphics/tree/6000.0/staging/Packages/com.unity.render-pipelines.universal) and [Unity Editor runtime](https://unity.com/releases/editor/whats-new/6000.0.85f2) | [Unity Companion License for URP](https://github.com/Unity-Technologies/Graphics/blob/6000.0/staging/Packages/com.unity.render-pipelines.universal/LICENSE.md) and [Unity Software Terms for the editor](https://unity.com/legal/editor-terms-of-service/software) |
 
 `Tools/make_assets.py` generates the illustrated PNGs and Ogg assets with Python, Pillow, NumPy, and FFmpeg.
@@ -24,3 +26,4 @@ Original art and sound made for Milo’s Play Barn are dedicated to the public d
 | --- | --- | --- |
 | Barnaby, Pip, Hollow, and Milo articulated GLBs and `MascotParts.cs` | User attachment `Barn_Arcade_Articulated_Mascots (1).zip` | Unspecified |
 | Barn Arcade layout, palette, base-color and normal textures, sliding-door audio, and `BarnManualDoor.cs` | User attachment `Barn_Arcade_Unity_Environment.zip` | Unspecified |
+| Eight spoken and scream recordings in [Assets/BarnArcade/Audio](Assets/BarnArcade/Audio) | User attachment `mascot_voices.zip`, transcoded from Opus to Vorbis for Unity import | Unspecified |

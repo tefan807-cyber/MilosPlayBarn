@@ -57,7 +57,6 @@ namespace PlayBarn
             props.CrateHide(wing, V(-30.1f, 0, 14.5f), -90);
             props.Curtain(wing, V(-33.15f, 0, 18.60f), -90);
             props.Pickup(wing, Evidence.Drawing, V(-33.81f, 1.48f, 4.53f), -90);
-            building.Sign(wing, "sign.ballpit", V(-13.98f, 2.56f, 9), -90, 2.9f, 0.30f);
             building.Breaker(wing, V(-4.0f, 1.45f, 15.63f), 0, BallPitCircuit, "wing.ballpit");
             building.Speaker(wing, V(-33.72f, 2.63f, 19.1f), BallPitCircuit, 0.16f);
 
