@@ -25,6 +25,7 @@ namespace PlayBarn
         public int camcorderClues;
         public int clearedNights;
         public int endings;
+        public int filedEvidence;
         public BarnSettings settings = new BarnSettings();
 
         private static string SavePath => Path.Combine(Application.persistentDataPath, "watchman.json");
@@ -38,6 +39,15 @@ namespace PlayBarn
             UnlockTape(night);
             tapes |= Bit(night);
         }
+        internal void FileEvidence(int slot, Evidence item) => filedEvidence |= EvidenceBit(slot, item);
+
+        internal bool HasFiledEvidence(int slot, Evidence item) =>
+            (filedEvidence & EvidenceBit(slot, item)) != 0 || (clearedNights & Bit(slot)) != 0 ||
+            item == Evidence.Tape && TapeUnlocked(slot);
+
+        private static int EvidenceBit(int slot, Evidence item) =>
+            1 << ((slot - 1) * ObjectiveTracker.Total + (int)item);
+
         internal bool HasRecording(int shift, int index) => (camcorderClues & RecordingBit(shift, index)) != 0;
 
         internal void RecordClue(int shift, int index) => camcorderClues |= RecordingBit(shift, index);

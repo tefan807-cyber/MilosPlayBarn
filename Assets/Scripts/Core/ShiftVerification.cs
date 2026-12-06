@@ -46,6 +46,12 @@ namespace PlayBarn
 
         private static IEnumerator Run(BarnGame game)
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnMuseSmoke=1") >= 0)
+            {
+                VerifySpeakerLog(game);
+                yield break;
+            }
+
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnVhsSmoke") >= 0)
             {
                 VerifyCamcorder(game);
@@ -276,6 +282,35 @@ namespace PlayBarn
                 controls.Reset();
             }
             Debug.Log("CONTROLS_BINDINGS_OK");
+        }
+
+        private static void VerifySpeakerLog(BarnGame game)
+        {
+            game.StartNight(1);
+            Require(!game.Save.HasFiledEvidence(1, Evidence.Doll), "An uncollected item showed in the archive.");
+            var item = game.World.Evidence.Find(evidence => evidence.Kind == Evidence.Doll);
+            item.Use(game.Player);
+            Require(game.Save.HasFiledEvidence(1, Evidence.Doll) &&
+                    !game.Save.HasFiledEvidence(2, Evidence.Doll) &&
+                    Words.Get("beat.1.Doll").Length > 10,
+                "Collected evidence did not produce its speaker log entry in the correct shift.");
+            game.Retry();
+            Require(!game.Objectives.Has(Evidence.Doll) && game.Save.HasFiledEvidence(1, Evidence.Doll),
+                "Retry lost the evidence archive or skipped the collectible.");
+            string file = Path.Combine(Path.GetTempPath(), "barn-speaker-" + Guid.NewGuid() + ".json");
+            try
+            {
+                game.Save.Write(file);
+                Require(SaveGame.Load(file).HasFiledEvidence(1, Evidence.Doll), "The speaker log did not survive save/load.");
+            }
+            finally
+            {
+                File.Delete(file);
+            }
+            var olderSave = new SaveGame { clearedNights = 1 };
+            Require(olderSave.HasFiledEvidence(1, Evidence.Key) && !olderSave.HasFiledEvidence(2, Evidence.Key),
+                "A previously completed shift did not backfill its evidence log.");
+            Debug.Log("MUSE_SPEAKER_LOG_OK");
         }
 
         private static void VerifyAmbience(BarnGame game)

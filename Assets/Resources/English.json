@@ -102,7 +102,7 @@
     },
     {
       "key": "testimony.empty",
-      "value": "There are no signed speaker statements in the log."
+      "value": "Evidence you collect appears here. Archived recordings are listed below."
     },
     {
       "key": "testimony.tape.watched",
@@ -684,6 +684,7 @@
     {"key": "lore.8", "value": "The ball pit opened the summer after the first birthday show."},
     {"key": "lore.9", "value": "Pip was listed as off-site while her voice still played on the stage."},
     {"key": "lore.10", "value": "The staff clock was seven minutes slow on closing night."},
-    {"key": "lore.11", "value": "Hollow says the voice in his speaker came from someone else."}
+    {"key": "lore.11", "value": "Hollow says the voice in his speaker came from someone else."},
+    { "key": "testimony.video", "value": "CAMCORDER FOOTAGE   /   {0}/3 RECORDED" }
   ]
 }

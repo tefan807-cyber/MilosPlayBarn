@@ -210,21 +210,20 @@ namespace PlayBarn
         private void OnEvidence(Evidence found)
         {
             string beat = "beat." + EvidenceSlot + "." + found;
+            Save.FileEvidence(EvidenceSlot, found);
             if (found == Evidence.Tape)
-            {
                 Save.UnlockTape(EvidenceSlot);
-                Store();
-            }
 
             if (Objectives.Complete)
             {
                 ReportLine = Words.Get(beat);
                 Save.ClearNight(EvidenceSlot, LastNight);
-                Store();
                 FinishShift(true);
             }
             else
                 Say(beat, 4.8f);
+
+            Store();
         }
 
         public void EndFromExit()

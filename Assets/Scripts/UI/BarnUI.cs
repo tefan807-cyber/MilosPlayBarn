@@ -451,16 +451,32 @@ namespace PlayBarn
 
         private void Testimony()
         {
-            Rect panel = Panel(705, 441);
+            Rect panel = Panel(760, 705);
             float x = panel.x + 40;
-            float y = panel.y + 38;
-            Copy(x, y, 624, 28, "testimony.label", mono, Brass);
-            Copy(x, y + 30, 624, 81, "menu.testimony", display, Ivory);
-            Copy(x, y + 124, 620, 70, "testimony.empty", paragraph, Dim);
-            string tape = game.Save.HasTape(game.EvidenceSlot) ? "testimony.tape.watched" :
-                game.Save.TapeUnlocked(game.EvidenceSlot) ? "testimony.tape.unfiled" : "testimony.tape.missing";
-            Copy(x, y + 221, 623, 27, tape, mono, Green);
-            if (Button(new Rect(x, y + 306, 240, 50), Words.Get("menu.back"), true))
+            float y = panel.y + 35;
+            int slot = game.EvidenceSlot;
+            Copy(x, y, 680, 28, "testimony.label", mono, Brass);
+            Copy(x, y + 30, 680, 81, "menu.testimony", display, Ivory);
+            float row = y + 122;
+            for (int index = 0; index < ObjectiveTracker.Total; index++)
+            {
+                var item = (Evidence)index;
+                if (!game.Save.HasFiledEvidence(slot, item))
+                    continue;
+                Fill(new Rect(x, row, 680, 1), WithAlpha(Ivory, 0.25f));
+                Type(new Rect(x, row + 5, 680, 23), Words.Get("item." + item), mono, Brass);
+                Type(new Rect(x, row + 29, 676, 45), Words.Get($"beat.{slot}.{item}"), paragraph, Ivory, 16);
+                row += 80;
+            }
+            if (row == y + 122)
+                Copy(x, row, 680, 60, "testimony.empty", paragraph, Dim);
+
+            string tape = game.Save.HasTape(slot) ? "testimony.tape.watched" :
+                game.Save.TapeUnlocked(slot) ? "testimony.tape.unfiled" : "testimony.tape.missing";
+            Copy(x, y + 533, 680, 28, tape, mono, Green);
+            Type(new Rect(x, y + 562, 680, 26), Words.Format("testimony.video", game.Save.RecordingCount(slot)),
+                mono, Dim);
+            if (Button(new Rect(x, y + 605, 240, 45), Words.Get("menu.back"), true))
                 page = Page.None;
         }
 
