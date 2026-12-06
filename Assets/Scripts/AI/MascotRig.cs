@@ -54,7 +54,7 @@ namespace PlayBarn
             Orb("Lower jaw", jaw, V(0, -0.062f, 0.118f), V(0.46f * bulk, 0.19f, 0.29f), inset);
             Orb("Mouth recess", Head, V(0, -0.169f, 0.235f), V(0.44f * bulk, 0.092f, 0.202f), art.Trim);
             Orb("Muzzle", Head, V(0, -0.080f, 0.228f), V(0.49f * bulk, 0.172f, 0.266f), inset);
-            BuildFace();
+            BuildFace(instanceEyes);
             BuildSilhouette();
             Spotlight = BarnArt.Node("Torch gimbal", Head, V(0, -0.085f, 0.38f));
             Spotlight.localRotation = Quaternion.Euler(12, 0, 0);
@@ -100,16 +100,17 @@ namespace PlayBarn
             }
         }
 
-        private void BuildFace()
+        private void BuildFace(bool scare)
         {
             for (int side = -1; side <= 1; side += 2)
             {
                 float x = side * 0.154f * bulk;
+                bool darkEye = scare && mascot == Mascot.Milo && side > 0;
                 Orb("Eye socket", Head, V(x, 0.084f, 0.265f), V(0.22f, 0.206f, 0.128f), art.Trim);
-                Orb("Glass eye", Head, V(x, 0.084f, 0.306f), V(0.141f, 0.133f, 0.086f), EyeMaterial);
+                Orb("Glass eye", Head, V(x, 0.084f, 0.306f), V(0.141f, 0.133f, 0.086f), darkEye ? pupil : EyeMaterial);
                 Orb("Black lens", Head, V(x + side * 0.012f, 0.082f, 0.349f),
                     V(0.065f, 0.084f, 0.026f), pupil);
-                Orb("Catchlight", Head, V(x + 0.012f, 0.106f, 0.365f), V(0.021f, 0.018f, 0.012f), art.Mint);
+                Orb("Catchlight", Head, V(x + 0.012f, 0.106f, 0.365f), V(0.021f, 0.018f, 0.012f), darkEye ? pupil : art.Mint);
                 Transform brow = art.Box("Brow seam", Head, V(x, 0.206f, 0.247f),
                     V(0.187f, 0.042f, 0.066f), art.Trim);
                 brow.localRotation = Quaternion.Euler(0, 0, side * (mascot == Mascot.Barnaby ? 16 : -7));
@@ -148,9 +149,9 @@ namespace PlayBarn
                 case Mascot.Hollow:
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        Orb("Bear ear", Head, V(side * 0.33f, 0.28f, -0.049f),
-                            V(0.28f, 0.285f, 0.17f), side == 1 ? art.Metal : skin);
-                        Orb("Ear lining", Head, V(side * 0.33f, 0.28f, 0.019f),
+                        Orb("Bear ear", Head, V(side * 0.33f * bulk, 0.28f, -0.049f),
+                            V(0.28f * bulk, 0.285f, 0.17f), side == 1 ? art.Metal : skin);
+                        Orb("Ear lining", Head, V(side * 0.33f * bulk, 0.28f, 0.019f),
                             V(0.15f, 0.156f, 0.081f), inset);
                     }
                     art.Box("Reused shoulder shell", arms[0], V(0, -0.129f, 0.095f), V(0.18f, 0.31f, 0.12f), art.Metal);

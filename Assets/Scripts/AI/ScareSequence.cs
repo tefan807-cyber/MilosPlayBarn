@@ -23,6 +23,7 @@ namespace PlayBarn
         private readonly Light fill;
         private readonly Light rim;
         private readonly float started;
+        private readonly Mascot mascot;
         private float elapsed;
         private int stingerFrame = -1;
         private bool layeredStinger;
@@ -32,21 +33,26 @@ namespace PlayBarn
         private ScareSequence(BarnGame game, Mascot mascot)
         {
             this.game = game;
+            this.mascot = mascot;
             game.Audio.StopEffects();
             game.ScareFade = 0.85f;
             camera = game.Player.View;
             // Keep the set above the arcade roof within the baked lighting atlas.
             stage = BarnArt.Node("Scare insert", game.transform, new Vector3(9.8f, 6, 6.16f));
-            cameraPosition = stage.position + Vector3.up * 2.12f;
-            camera.transform.SetPositionAndRotation(cameraPosition, Quaternion.identity);
+            float height = mascot == Mascot.Pip ? 1.87f : mascot == Mascot.Hollow ? 1.82f : 2.12f;
+            float pitch = mascot == Mascot.Barnaby ? 4 : mascot == Mascot.Hollow ? -10 : 0;
+            cameraPosition = stage.position + Vector3.up * height;
+            camera.transform.SetPositionAndRotation(cameraPosition, Quaternion.Euler(pitch, 0, 0));
             camera.backgroundColor = Color.black;
 
             BarnArt art = game.World.Art;
             Material backing = art.Material(null, 0x1b1a17, 0, shine: 0);
             art.Box("Matte backdrop", stage, new Vector3(0, 2.12f, 5.6f), new Vector3(32, 18, 0.15f), backing);
 
-            Transform figure = BarnArt.Node("Close view", stage, Vector3.forward * 3.4f, 180);
+            Transform figure = BarnArt.Node("Close view", stage, Vector3.forward * (mascot == Mascot.Milo ? 1.6f : 3.4f),
+                mascot == Mascot.Pip ? 270 : 180);
             rig = new MascotRig(art, figure, mascot, instanceEyes: true);
+            rig.Head.localRotation = Quaternion.Euler(0, 0, mascot == Mascot.Pip ? 22 : mascot == Mascot.Milo ? 12 : 0);
             key = Spot("Left key", new Vector3(-1.35f, 2.05f, 0.35f), 0xc2a184, 4.2f, 42);
             fill = Spot("Cool fill", new Vector3(0.95f, 1.60f, 1.40f), 0x3a4a4a, 3, 70);
             rim = Spot("Back rim", new Vector3(0.10f, 2.35f, -1.30f), 0x6e8a7a, 4, 50);
@@ -85,11 +91,12 @@ namespace PlayBarn
                     rig.Motion(0, 0, false, 0.34f);
                 Lunge();
             }
-            else if (elapsed >= ApproachStart)
+            else if (elapsed >= ApproachStart && mascot != Mascot.Milo)
             {
                 rig.Root.localPosition = Vector3.forward * Mathf.Lerp(3.4f, 2.2f, Span(ApproachStart, LungeStart));
                 rig.Motion(1.1f, 0, false, elapsed - Mathf.Max(ApproachStart, previous));
-                rig.Head.localRotation *= Quaternion.Euler(0, 0, 8 * Span(ApproachStart, 0.95f));
+                float tilt = mascot == Mascot.Pip ? 22 : 8 * Span(ApproachStart, 0.95f);
+                rig.Head.localRotation *= Quaternion.Euler(0, 0, tilt);
             }
 
             PlayCues(previous);
@@ -99,13 +106,18 @@ namespace PlayBarn
         private void Lunge()
         {
             float reach = Mathf.SmoothStep(0, 1, Span(LungeStart, LungeEnd));
-            rig.Root.localPosition = Vector3.forward * Mathf.Lerp(2.2f, 0.85f, reach);
-            rig.Lunge(reach);
-            rig.Head.localRotation *= Quaternion.Euler(0, 0, 8 * (1 - reach));
+            if (mascot == Mascot.Milo)
+                rig.Head.localRotation = Quaternion.Euler(0, 0, 12);
+            else
+            {
+                rig.Root.localPosition = Vector3.forward * Mathf.Lerp(2.2f, 0.85f, reach);
+                rig.Lunge(reach);
+                rig.Head.localRotation *= Quaternion.Euler(0, 0, mascot == Mascot.Pip ? 22 : 8 * (1 - reach));
+            }
             rig.SetJaw(34 * Span(LungeEnd, 2.30f));
 
             float sinceLunge = elapsed - LungeStart;
-            float shake = 0.035f * (1 - Span(LungeStart, 2.30f));
+            float shake = mascot == Mascot.Milo ? 0 : 0.035f * (1 - Span(LungeStart, 2.30f));
             float phase = sinceLunge * 31 * 2 * Mathf.PI;
             camera.transform.position = cameraPosition + new Vector3(Mathf.Sin(phase), 0.45f * Mathf.Sin(phase * 0.87f), 0) * shake;
             camera.fieldOfView = Mathf.Lerp(71, 63, Span(LungeStart, 2.00f));
@@ -122,9 +134,9 @@ namespace PlayBarn
 
         private void PlayCues(float previous)
         {
-            if (previous < 0.62f && elapsed >= 0.62f)
+            if (mascot != Mascot.Milo && previous < 0.62f && elapsed >= 0.62f)
                 game.Audio.Play("foot_Wood0", rig.Root.position, 0.55f);
-            if (previous < 1.02f && elapsed >= 1.02f)
+            if (mascot != Mascot.Milo && previous < 1.02f && elapsed >= 1.02f)
                 game.Audio.Play("foot_Wood1", rig.Root.position, 0.55f);
             if (stingerFrame < 0 && elapsed >= 1.35f)
             {

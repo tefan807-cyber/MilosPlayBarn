@@ -24,7 +24,10 @@ namespace PlayBarn
             this.settings = settings;
             for (int index = 0; index < slots.Length; index++)
                 slots[index] = new Slot { Source = CreateSource("Transient " + index, root, Vector3.zero, true) };
+            BarnCues.Install(this);
         }
+
+        internal void Register(AudioClip clip) => clips.Add(clip.name, clip);
 
         public AudioClip Clip(string id)
         {
@@ -53,7 +56,8 @@ namespace PlayBarn
             return source;
         }
 
-        public void Play(string id, Vector3 position, float gain = 0.65f, float pitch = 1f, bool spatial = true)
+        public void Play(string id, Vector3 position, float gain = 0.65f, float pitch = 1f, bool spatial = true,
+            float maxDistance = 27f)
         {
             int index = cursor;
             for (int attempt = 0; attempt < slots.Length; attempt++)
@@ -72,6 +76,7 @@ namespace PlayBarn
             source.Stop();
             source.transform.position = position;
             source.spatialBlend = spatial ? 1f : 0f;
+            source.maxDistance = maxDistance;
             source.pitch = pitch;
             source.volume = gain * settings.effects;
             source.clip = Clip(id);

@@ -41,6 +41,17 @@ namespace PlayBarn
 
         public void Add(Vector3 position, Color color, float radius) => pools.Add(new Pool(position, color, radius));
 
+        internal static int WingAt(Vector3 position)
+        {
+            for (int index = 0; index < WingBounds.Length; index++)
+            {
+                Vector4 bounds = WingBounds[index];
+                if (position.x >= bounds.x && position.z >= bounds.y && position.x <= bounds.z && position.z <= bounds.w)
+                    return index;
+            }
+            return 0;
+        }
+
         public void Bind(int layout)
         {
             long milliseconds = 0;

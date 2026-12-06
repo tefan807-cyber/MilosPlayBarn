@@ -114,6 +114,7 @@ namespace PlayBarn
             spot.Leave(game.Player);
             Require(!game.Player.IsHidden && game.Player.GetComponent<CharacterController>().enabled,
                 "Leaving cover did not restore movement.");
+            game.Player.Unhide(ArcadeFloor.Start, 0);
 
             // Use the physical door and breaker entry points. A restart must undo both.
             WingDoor door = game.World.Doors[0];
@@ -122,7 +123,7 @@ namespace PlayBarn
             game.World.Root.GetComponentInChildren<BreakerBox>().Use(game.Player);
             Require(!game.World.Power[0].On, "The arcade circuit is still powered.");
 
-            Animatronic target = crew[0];
+            Animatronic target = Array.Find(crew, mascot => mascot.Id == Mascot.Barnaby);
             game.Noise.Emit(target.transform.position + Vector3.up, 16);
             Require(target.State == MascotState.Investigate, "A nearby noise did not trigger investigation.");
 

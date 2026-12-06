@@ -42,6 +42,14 @@ namespace PlayBarn
 
         public void Extinguish() => beam.enabled = false;
 
+        internal bool Covers(Vector3 point)
+        {
+            Vector3 offset = point - beam.transform.position;
+            float threshold = Mathf.Cos(beam.spotAngle * 0.5f * Mathf.Deg2Rad);
+            return On && offset.sqrMagnitude <= beam.range * beam.range &&
+                   Vector3.Dot(beam.transform.forward, offset.normalized) >= threshold;
+        }
+
         private void Update()
         {
             if (!game.IsPlaying || !beam.enabled)
