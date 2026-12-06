@@ -27,6 +27,7 @@ Shader "PlayBarn/Interior"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Bayer.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -74,6 +75,19 @@ Shader "PlayBarn/Interior"
                 return output;
             }
 
+            half3 BandLighting(half3 light, uint2 pixel)
+            {
+                float brightness = max(light.r, max(light.g, light.b));
+                // Packing more bands into the low end preserves the shape of the practical pools.
+                float shifted = saturate(brightness + BarnBayer4x4(pixel) * 0.018);
+                float band = min(3.0, floor(sqrt(shifted) * 4.0));
+                float threshold = (band + 1.0) / 4.0;
+                threshold *= threshold;
+                float transition = smoothstep(threshold - 0.02, threshold, shifted) * step(band, 2.0);
+                float level = (band + transition + 0.55) / 4.0;
+                return light * (max(0.045, level * level) / max(0.001, brightness));
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -83,6 +97,7 @@ Shader "PlayBarn/Interior"
                                    (axis.x > axis.z ? input.positionWS.zy : input.positionWS.xy);
                 float2 uv = lerp(input.uv, projected * _Repeat, _WorldUV);
                 half3 baseColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb * _BaseColor.rgb;
+                baseColor *= lerp(0.55, 1.0, saturate(input.positionWS.y / 1.4));
 
                 float2 mapUV = saturate((input.positionWS.xz - _BarnBounds.xy) * _BarnBounds.zw);
                 half3 baked = SAMPLE_TEXTURE2D(_BarnAtlas, sampler_BarnAtlas, mapUV).rgb;
@@ -109,7 +124,7 @@ Shader "PlayBarn/Interior"
                 }
                 #endif
 
-                half3 result = baseColor * (light + _Glow) + specular;
+                half3 result = baseColor * (BandLighting(light, (uint2)input.positionCS.xy) + _Glow) + specular;
                 return half4(MixFog(result, input.fog), 1);
             }
             ENDHLSL

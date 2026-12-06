@@ -13,7 +13,7 @@ namespace PlayBarn
         {
             Transform root = BarnArt.Node("Upright arcade cabinet", parent, at, yaw);
             Transform lower = building.FixedBox("Cabinet base", root, new Vector3(0, 0.63f, 0.04f),
-                new Vector3(0.88f, 1.26f, 0.68f), accent);
+                new Vector3(0.88f, 1.26f, 0.68f), Art.Wood);
             Transform upper = Art.Box("Monitor housing", root, new Vector3(0, 1.43f, 0.11f),
                 new Vector3(0.88f, 0.87f, 0.58f), Art.Trim);
             Transform details = BarnArt.Node("Cabinet detail", root, Vector3.zero);

@@ -14,7 +14,7 @@ namespace PlayBarn
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogColor = BarnArt.Color(0x222722);
-            RenderSettings.fogDensity = 0.027f;
+            RenderSettings.fogDensity = 0.021f;
 
             profile = ScriptableObject.CreateInstance<VolumeProfile>();
             var volume = gameObject.AddComponent<Volume>();

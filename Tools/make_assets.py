@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the original CC0 textures and sound effects. Needs Pillow, numpy and ffmpeg."""
+"""Generate the CC0 illustrations and sound effects. Needs Pillow, NumPy and FFmpeg."""
 from pathlib import Path
 import math
 import subprocess
@@ -13,52 +13,16 @@ ROOT = Path(__file__).resolve().parents[1] / "Assets" / "Resources"
 ART = ROOT / "Art"
 AUDIO = ROOT / "Audio"
 RNG = np.random.default_rng(1986)
-
-
-def surface(name, base, grain, cloud, design=None):
-    size = 256
-    y, x = np.mgrid[:size, :size]
-    texture = np.broadcast_to(np.array(base, dtype=float), (size, size, 3)).copy()
-    blur = Image.fromarray(RNG.integers(0, 255, (16, 16), dtype=np.uint8)).resize((size, size), Image.Resampling.BICUBIC)
-    noise = RNG.normal(0, grain, (size, size)) + (np.asarray(blur, dtype=float) - 127) * cloud / 50
-    if design:
-        texture += design(x, y)
-    texture += noise[:, :, None]
-    Image.fromarray(np.uint8(np.clip(texture, 0, 255))).save(ART / (name + ".png"), optimize=True)
-
-
-def terrazzo(x, y):
-    seam = ((x % 128 < 2) | (y % 128 < 2)) * -45
-    checker = ((x // 128 + y // 128) % 2) * -42
-    return (seam + checker + (RNG.random(x.shape) > .95) * 40)[:, :, None]
-
-
-def carpet(x, y):
-    stars = (np.hypot((x + 32) % 64 - 32, (y + 32) % 64 - 32) < 3 + 6 * (np.cos(x * .2) ** 8))
-    return stars[:, :, None] * [27, 19, 12]
-
-
-def fabric(x, y):
-    return (np.cos(x / 256 * (math.tau * 4)) * 14 + (x % 3 == 0) * 5 + (y % 3 == 0) * 3)[:, :, None]
-
-
-def steel(x, y):
-    return (np.cos(x / 256 * (math.tau * 16)) * 10 + (y % 2 == 0) * 7)[:, :, None]
-
-
-def wood(x, y):
-    return (np.cos(x / 256 * (math.tau * 26) + np.sin(y * .02)) * 12 + (x % 64 <= 1) * -30)[:, :, None]
-
-
-surface("Plaster", (166, 164, 145), 6, 23)
-surface("Terrazzo", (158, 150, 133), 9, 13, terrazzo)
-surface("Carpet", (89, 72, 68), 14, 11, carpet)
-surface("Fabric", (154, 131, 125), 10, 14, fabric)
-surface("Steel", (135, 138, 127), 7, 14, steel)
-surface("Wood", (160, 129, 97), 8, 12, wood)
-surface("Paper", (222, 208, 168), 4, 8)
-surface("Rubber", (71, 69, 63), 7, 10)
-surface("Noise", (117, 117, 117), 36, 14)
+# Resume the original sequence after the surface tiles, which now generate in Unity.
+RNG.bit_generator.state = {
+    "bit_generator": "PCG64",
+    "state": {
+        "state": 57188373600922047192832638189144556465,
+        "inc": 108152812251671262393520248377726700845,
+    },
+    "has_uint32": 0,
+    "uinteger": 3357499627,
+}
 
 
 def artwork(name, background, draw_art):

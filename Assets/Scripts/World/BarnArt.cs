@@ -10,6 +10,13 @@ namespace PlayBarn
         private readonly Dictionary<PrimitiveType, Mesh> meshes = new Dictionary<PrimitiveType, Mesh>();
         private readonly Dictionary<(string, uint, float, float, float), Material> materials =
             new Dictionary<(string, uint, float, float, float), Material>();
+        private readonly BarnTextures textures = new BarnTextures();
+        private static readonly Color[] Palette = Array.ConvertAll(new uint[]
+        {
+            0x1b1a17, 0x2b2a24, 0x3d3a30, 0x4f4a3c, 0x625c48, 0x77705a, 0x8d8570, 0xa39b84, 0xb8b09a, 0xcac2ab,
+            0x6a2f2a, 0x8f4038, 0xa85a4a, 0x3f4a3a, 0x556352, 0x6d7c68, 0x8a9a84, 0x2f3a3d, 0x465559, 0x7e8c8a,
+            0xb98351, 0xc2a166, 0x9b6760, 0x9bc6a2, 0xffffff
+        }, Color);
         private readonly Shader interior;
         private readonly Material letters;
         public readonly Font Display;
@@ -45,19 +52,19 @@ namespace PlayBarn
             letters.mainTexture = Mono.material.mainTexture;
             Font.textureRebuilt += FontRebuilt;
 
-            Wall = Material("Plaster", 0xb4ae99, 0.63f);
-            Charcoal = Material("Rubber", 0x777975, 0.55f);
-            Ceiling = Material("Plaster", 0x7a8179, 0.4f);
-            Tile = Material("Terrazzo", 0xd3cab5, 0.52f, shine: 0.16f);
-            Carpet = Material("Carpet", 0xc1a69a, 0.43f);
-            Wood = Material("Wood", 0xa38c70, 0.65f);
-            Metal = Material("Steel", 0x8a9791, 0.8f, shine: 0.36f);
-            Brass = Material("Steel", 0xc2a166, 0.5f, shine: 0.36f);
-            Cream = Material("Paper", 0xdfcdae, 0.52f);
-            Green = Material("Plaster", 0x71877a, 0.52f);
-            Ochre = Material("Plaster", 0xad8650, 0.52f);
-            Trim = Material("Steel", 0x423f3b, 0.9f, shine: 0.27f);
-            Red = Material("Fabric", 0x9b544c, 0.65f);
+            Wall = Material("Plaster", 0xb4ae99, 0.82f);
+            Charcoal = Material("Rubber", 0x777975, 0.75f);
+            Ceiling = Material("Plaster", 0x7a8179, 0.70f);
+            Tile = Material("Terrazzo", 0xd3cab5, 0.83f, shine: 0.16f);
+            Carpet = Material("Carpet", 0xc1a69a, 0.90f);
+            Wood = Material("Wood", 0xa38c70, 1.0f);
+            Metal = Material("Steel", 0x8a9791, 1.05f, shine: 0.36f);
+            Brass = Material("Steel", 0xc2a166, 0.86f, shine: 0.36f);
+            Cream = Material("Paper", 0xdfcdae, 0.75f);
+            Green = Material("Plaster", 0x71877a, 0.90f);
+            Ochre = Material("Plaster", 0xad8650, 0.90f);
+            Trim = Material("Steel", 0x423f3b, 1.10f, shine: 0.27f);
+            Red = Material("Fabric", 0x9b544c, 1.0f);
             Screen = Material("Noise", 0x91c5a4, 0, 0.38f, 0.33f);
             Mint = Material(null, 0xa1c9a1, 0, 0.78f);
             Paper = Material("Paper", 0xffffff, 0);
@@ -72,15 +79,33 @@ namespace PlayBarn
             if (materials.TryGetValue(key, out Material recorded))
                 return recorded;
             var material = new Material(interior) { name = texture ?? "Solid colour" };
-            material.SetColor("_BaseColor", Color(tint));
+            material.SetColor("_BaseColor", NearestTint(tint));
             if (texture != null)
-                material.SetTexture("_BaseMap", Resources.Load<Texture2D>("Art/" + texture));
+                material.SetTexture("_BaseMap", textures.Get(texture));
             material.SetFloat("_Repeat", repeat);
             material.SetFloat("_WorldUV", repeat > 0 ? 1 : 0);
             material.SetFloat("_Glow", glow);
-            material.SetFloat("_Shine", shine);
+            material.SetFloat("_Shine", Mathf.Min(shine, 0.2f));
             materials.Add(key, material);
             return material;
+        }
+
+        private static Color NearestTint(uint tint)
+        {
+            Color target = Color(tint).linear;
+            Color nearest = Palette[0];
+            float bestDistance = float.PositiveInfinity;
+            foreach (Color entry in Palette)
+            {
+                Color difference = entry.linear - target;
+                float distance = difference.r * difference.r + difference.g * difference.g + difference.b * difference.b;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    nearest = entry;
+                }
+            }
+            return nearest;
         }
 
         private void FontRebuilt(Font font)
@@ -95,6 +120,7 @@ namespace PlayBarn
             foreach (Material material in materials.Values)
                 UnityEngine.Object.Destroy(material);
             UnityEngine.Object.Destroy(letters);
+            textures.Dispose();
         }
 
         public static Color Color(uint hex) =>
