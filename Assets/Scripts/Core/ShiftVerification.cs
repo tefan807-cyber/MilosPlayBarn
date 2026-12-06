@@ -539,6 +539,7 @@ namespace PlayBarn
         {
             var patrolMeshes = new HashSet<Mesh>(Array.ConvertAll(
                 actor.Rig.Parts.GetComponentsInChildren<MeshFilter>(), filter => filter.sharedMesh));
+            float captured = Time.unscaledTime;
             game.Caught(actor);
             bool pip = actor.Id == Mascot.Pip;
             var model = Array.Find(game.GetComponentsInChildren<MascotParts>(),
@@ -560,6 +561,27 @@ namespace PlayBarn
                 "The scare used different meshes from the patrol for " + actor.Id);
 
             Quaternion restingJaw = model.jaw.localRotation;
+            if (!pip)
+            {
+                Require(AudioListener.pause && !actor.Voice.Source.isPlaying && game.ScareFade == 1,
+                    "The capture did not start with silence and a black frame.");
+                while (Time.unscaledTime - captured < 1.37f)
+                    yield return null;
+                Require(!actor.Voice.Source.isPlaying && game.ScareFade == 1,
+                    "The scare played a sound or appeared during the silent lead.");
+                while (!actor.Voice.Source.isPlaying && Time.unscaledTime - captured < 1.72f)
+                    yield return null;
+                Require(IsClipPlaying(actor, "sc_" + actor.Id.ToString().ToLowerInvariant()) &&
+                        actor.Voice.Source.transform.IsChildOf(model.transform.parent) &&
+                        Time.unscaledTime - captured >= ScareSequence.SilentLead && game.ScareFade == 1,
+                    "The scare did not give exactly its positional cue before revealing the mascot.");
+                float reveal = ScareSequence.RevealDelay(actor.Id);
+                while (game.ScareFade == 1 && Time.unscaledTime - captured < reveal + 0.25f)
+                    yield return null;
+                Require(game.ScareFade < 1 && Time.unscaledTime - captured >= reveal,
+                    "The scare did not reveal on its character-specific timing.");
+                Debug.Log("SCARE_SILENCE_CUE_OK " + actor.Id);
+            }
             float deadline = Time.realtimeSinceStartup + 6;
             while (game.Mode == GameMode.Caught &&
                    game.ScareProgress < (pip ? 1.86f / PipSpecialJumpscare.Duration : 2.20f / ScareSequence.Duration) &&
@@ -573,10 +595,6 @@ namespace PlayBarn
                 "The imported face is out of frame for " + actor.Id);
             Require(Quaternion.Angle(restingJaw, model.jaw.localRotation) > 5,
                 "The imported scare jaw did not move for " + actor.Id);
-            if (!pip)
-                Require(IsClipPlaying(actor, "sc_" + actor.Id.ToString().ToLowerInvariant()) &&
-                        actor.Voice.Source.transform.IsChildOf(model.transform.parent),
-                    "The attack did not play the assigned scream from the articulated scare model for " + actor.Id);
             Debug.Log("SCARE_MODEL_OK " + actor.Id);
 
             while (game.Mode == GameMode.Caught && Time.realtimeSinceStartup < deadline)

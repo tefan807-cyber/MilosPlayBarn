@@ -446,6 +446,8 @@ namespace PlayBarn
         private void Scare()
         {
             Fill(new Rect(0, 0, width, height), WithAlpha(Color.black, game.ScareFade));
+            if (game.ScareFade >= 1)
+                return;
             float bars = 1 - Mathf.Clamp01(game.ScareProgress * ScareSequence.Duration / 0.8f);
             Fill(new Rect(0, height * 0.086f, width, 3), WithAlpha(Ivory, 0.19f * bars));
             Fill(new Rect(0, height * 0.919f, width, 4), WithAlpha(Ivory, 0.23f * bars));

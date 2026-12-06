@@ -7,6 +7,7 @@ namespace PlayBarn
     internal sealed class ScareSequence : IDisposable
     {
         public const float Duration = 3.10f;
+        internal const float SilentLead = 1.5f;
         private const float ApproachStart = 0.45f;
         private const float LungeStart = 1.30f;
         private const float LungeEnd = 1.95f;
@@ -26,6 +27,8 @@ namespace PlayBarn
         private readonly Light fill;
         private readonly Light rim;
         private readonly float started;
+        private readonly float revealDelay;
+        private bool cuePlayed;
         private readonly Mascot mascot;
         private float elapsed;
         private readonly MascotVoice voice;
@@ -38,7 +41,9 @@ namespace PlayBarn
             mascot = attacker.Id;
             voice = attacker.Voice;
             game.Audio.StopEffects();
-            game.ScareFade = 0.85f;
+            AudioListener.pause = true;
+            game.ScareFade = 1f;
+            revealDelay = RevealDelay(mascot);
             camera = game.Player.View;
             // This insert sits above both levels and stays in the baked light atlas in XZ.
             stage = BarnArt.Node("Scare insert", game.transform, new Vector3(9.8f, 16, 6.16f));
@@ -69,6 +74,14 @@ namespace PlayBarn
             started = Time.unscaledTime;
         }
 
+        internal static float RevealDelay(Mascot mascot) => mascot switch
+        {
+            Mascot.Barnaby => 1.76f,
+            Mascot.Hollow => 2.01f,
+            Mascot.Milo => 2.26f,
+            _ => throw new ArgumentOutOfRangeException(nameof(mascot))
+        };
+
         private Light Spot(string name, Vector3 position, uint color, float range, float angle)
         {
             Transform mount = BarnArt.Node(name, figure, figure.InverseTransformPoint(parts.Head.position) + position);
@@ -86,8 +99,16 @@ namespace PlayBarn
 
         public bool Tick(float now)
         {
-            float previous = elapsed;
-            elapsed = Mathf.Clamp(now - started, 0, Duration);
+            float age = now - started;
+            if (!cuePlayed && age >= SilentLead)
+            {
+                cuePlayed = true;
+                voice.PlayScareCue();
+            }
+            if (age < revealDelay)
+                return false;
+
+            elapsed = Mathf.Clamp(age - revealDelay, 0, Duration);
             rim.intensity = 1.40f * Span(ApproachStart, 0.70f);
             fill.intensity = 0.30f * Span(ApproachStart, 0.70f);
             key.intensity = 2.40f * Span(LungeStart, 1.48f);
@@ -103,8 +124,6 @@ namespace PlayBarn
                 parts.Head.localRotation = Quaternion.Euler(0, 0, HeadTilt(Span(ApproachStart, 0.95f)));
             }
 
-            if (previous < LungeStart && elapsed >= LungeStart)
-                voice.Attack();
             return elapsed >= Duration;
         }
 

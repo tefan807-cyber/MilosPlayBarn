@@ -66,19 +66,13 @@ namespace PlayBarn
         {
             cinematic = true;
             pendingScream = false;
-            // A scream already in progress follows the attacker into the cut.
-            if (Source.clip != scream)
-                Source.Stop();
+            Source.Stop();
             transform.SetParent(mouth, false);
             Source.ignoreListenerPause = true;
             Refresh();
         }
 
-        internal void Attack()
-        {
-            if (!Source.isPlaying || Source.clip != scream)
-                TryScream();
-        }
+        internal void PlayScareCue() => Play(scream, 0.90f);
 
         private void TryScream()
         {
