@@ -288,8 +288,10 @@ namespace PlayBarn
             {
                 Advance(player, distance);
                 nextAdvance = now + 4;
+                return true;
             }
-            return true;
+            // In Barn Arcade, the clown walks his route between unseen advances.
+            return !Game.IsBarnArcade;
         }
 
         private void UnseenTimer(float now)

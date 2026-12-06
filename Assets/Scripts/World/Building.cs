@@ -12,6 +12,7 @@ namespace PlayBarn
         public BarnArt Art { get; }
         public BarnGame Game { get; }
         public List<HideSpot> Hides { get; } = new List<HideSpot>();
+        internal List<BarnArcadeDoor> SlideDoors { get; } = new List<BarnArcadeDoor>();
         public List<WingDoor> Doors { get; } = new List<WingDoor>();
         public List<EvidencePickup> Evidence { get; } = new List<EvidencePickup>();
         public BakedPools Pools { get; } = new BakedPools();

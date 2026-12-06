@@ -6,7 +6,7 @@ namespace PlayBarn
     {
         public readonly Mascot Id;
         public readonly Vector3[] Stops;
-        private MascotPatrol(Mascot id, params Vector3[] stops)
+        internal MascotPatrol(Mascot id, params Vector3[] stops)
         {
             Id = id;
             Stops = stops;

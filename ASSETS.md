@@ -17,3 +17,10 @@ Original art and sound made for Milo’s Play Barn are dedicated to the public d
 | Renderer data, URP post-processing resources, Unity primitive meshes | [Unity Graphics source](https://github.com/Unity-Technologies/Graphics/tree/6000.0/staging/Packages/com.unity.render-pipelines.universal) and [Unity Editor runtime](https://unity.com/releases/editor/whats-new/6000.0.85f2) | [Unity Companion License for URP](https://github.com/Unity-Technologies/Graphics/blob/6000.0/staging/Packages/com.unity.render-pipelines.universal/LICENSE.md) and [Unity Software Terms for the editor](https://unity.com/legal/editor-terms-of-service/software) |
 
 `Tools/make_assets.py` generates the illustrated PNGs and Ogg assets with Python, Pillow, NumPy, and FFmpeg.
+
+## Supplied expansion assets
+
+| Asset | Source | License recorded in delivery |
+| --- | --- | --- |
+| Barnaby, Pip, Hollow, and Milo articulated GLBs and `MascotParts.cs` | User attachment `Barn_Arcade_Articulated_Mascots (1).zip` | Unspecified |
+| Barn Arcade layout, palette, base-color textures, sliding-door audio, and `BarnManualDoor.cs` | User attachment `Barn_Arcade_Unity_Environment.zip` | Unspecified |

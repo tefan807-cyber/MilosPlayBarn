@@ -11,6 +11,9 @@ namespace PlayBarn
         public const int LastNight = 1;
         public GameMode Mode { get; private set; }
         public bool IsPlaying => Mode == GameMode.Playing;
+        public bool IsBarnArcade { get; private set; }
+        public int EvidenceSlot => IsBarnArcade ? 2 : Night;
+        private BarnArcadeLevel arcade;
         public int Night { get; private set; } = 1;
         public SaveGame Save { get; private set; }
         public FirstPerson Player { get; private set; }
@@ -96,17 +99,24 @@ namespace PlayBarn
             if (Mode == GameMode.Title)
                 StartNight(Mathf.Min(Save.unlockedNight, LastNight));
             else if (Mode == GameMode.Dead || Mode == GameMode.ShiftEnded)
-                StartNight(Night);
+                Retry();
             else if (Mode == GameMode.ShiftClear)
                 ReturnToTitle();
         }
 
-        public void StartNight(int night)
+        public void StartNight(int night) => StartShift(night, false);
+
+        public void StartBarnArcade() => StartShift(1, true);
+
+        public void Retry() => StartShift(Night, IsBarnArcade);
+
+        private void StartShift(int night, bool barnArcade)
         {
+            IsBarnArcade = barnArcade;
             Night = Mathf.Clamp(night, 1, Mathf.Min(LastNight, Save.unlockedNight));
             SetMode(GameMode.Playing);
             CreateShift();
-            foreach (MascotPatrol route in MascotPatrol.Arcade())
+            foreach (MascotPatrol route in arcade != null ? arcade.Patrols() : MascotPatrol.Arcade())
             {
                 Transform node = BarnArt.Node(route.Id.ToString(), World.Root, route.Stops[0]);
                 var animatronic = node.gameObject.AddComponent<Animatronic>();
@@ -115,12 +125,13 @@ namespace PlayBarn
             }
             foreach (PowerCircuit circuit in World.Power)
                 circuit.StartSpeakers();
-            Say("shift.intro", 6.8f);
+            Say(IsBarnArcade ? "arcade.intro" : "shift.intro", 6.8f);
         }
 
         public void ReturnToTitle()
         {
             Night = 1;
+            IsBarnArcade = false;
             SetMode(GameMode.Title);
             CreateShift();
             Transform titleModel = BarnArt.Node("Title display", World.Root, new Vector3(7.07f, 0.19f, 19.73f), 185f);
@@ -152,14 +163,19 @@ namespace PlayBarn
             Objectives.Collected += OnEvidence;
             World = new Building(this, art);
             var geometryTimer = System.Diagnostics.Stopwatch.StartNew();
-            new ArcadeFloor(World).Construct();
-            new BarnWings(World).Construct();
+            arcade = IsBarnArcade ? new BarnArcadeLevel(World) : null;
+            if (arcade == null)
+            {
+                new ArcadeFloor(World).Construct();
+                new BarnWings(World).Construct();
+            }
             Debug.Log($"GEOMETRY_MS {geometryTimer.ElapsedMilliseconds}");
-            World.Finish(Night);
+            World.Finish(EvidenceSlot);
 
-            Transform node = BarnArt.Node("Watchman", World.Root, ArcadeFloor.Start);
+            Vector3 spawn = arcade?.Spawn ?? ArcadeFloor.Start;
+            Transform node = BarnArt.Node("Watchman", World.Root, spawn);
             Player = node.gameObject.AddComponent<FirstPerson>();
-            Player.Install(this, ArcadeFloor.Start, 0);
+            Player.Install(this, spawn, arcade?.SpawnYaw ?? 0);
             Tools = new Throwables(this, art, World.Root, 3, 3);
             ApplySettings();
             Debug.Log($"SHIFT_BUILD_MS {shiftTimer.ElapsedMilliseconds}");
@@ -167,17 +183,17 @@ namespace PlayBarn
 
         private void OnEvidence(Evidence found)
         {
-            string beat = "beat." + Night + "." + found;
+            string beat = "beat." + EvidenceSlot + "." + found;
             if (found == Evidence.Tape)
             {
-                Save.UnlockTape(Night);
+                Save.UnlockTape(EvidenceSlot);
                 Store();
             }
 
             if (Objectives.Complete)
             {
                 ReportLine = Words.Get(beat);
-                Save.ClearNight(Night, LastNight);
+                Save.ClearNight(EvidenceSlot, LastNight);
                 Store();
                 FinishShift(true);
             }

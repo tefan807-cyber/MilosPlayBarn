@@ -515,6 +515,66 @@
     {
       "key": "archive.1.2",
       "value": "SHOW SOUND LEFT ON"
+    },
+    {
+      "key": "arcade.start",
+      "value": "BARN ARCADE"
+    },
+    {
+      "key": "arcade.hud",
+      "value": "BARN ARCADE  /  AFTER HOURS"
+    },
+    {
+      "key": "arcade.clipboard",
+      "value": "BARN ARCADE  /  EVIDENCE"
+    },
+    {
+      "key": "arcade.intro",
+      "value": "Check the clipboard. The new floor plan connects both arcade aisles to the loft."
+    },
+    {
+      "key": "arcade.breaker",
+      "value": "arcade floor"
+    },
+    {
+      "key": "where.2.Tape",
+      "value": "Watch bench in the security office"
+    },
+    {
+      "key": "where.2.Fuse",
+      "value": "Left workbench in the rear workshop"
+    },
+    {
+      "key": "where.2.Key",
+      "value": "Upper loft between the stairways"
+    },
+    {
+      "key": "where.2.Drawing",
+      "value": "Arcade side of the lobby shutter"
+    },
+    {
+      "key": "where.2.Doll",
+      "value": "Aisle between the western prize machines"
+    },
+    {
+      "key": "beat.2.Tape",
+      "value": "An archive tape was left on the security bench."
+    },
+    {
+      "key": "beat.2.Fuse",
+      "value": "Someone removed this fuse before the shift started."
+    },
+    {
+      "key": "beat.2.Key",
+      "value": "A spare service key, left on the loft."
+    },
+    {
+      "key": "beat.2.Drawing",
+      "value": "The drawing follows the patrols between the cabinets."
+    },
+    {
+      "key": "beat.2.Doll",
+      "value": "The doll was left in the prize aisle."
     }
   ]
 }

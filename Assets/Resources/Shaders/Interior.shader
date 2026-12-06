@@ -8,6 +8,10 @@ Shader "PlayBarn/Interior"
         _WorldUV ("World-space UVs", Float) = 1
         _Glow ("Self illumination", Float) = 0
         _Shine ("Specular", Range(0,1)) = 0.06
+        _VertexColors ("Use vertex color", Float) = 0
+        [HideInInspector] _SrcBlend ("Source blend", Float) = 1
+        [HideInInspector] _DstBlend ("Destination blend", Float) = 0
+        [HideInInspector] _DepthWrite ("Depth write", Float) = 1
     }
 
     SubShader
@@ -17,6 +21,9 @@ Shader "PlayBarn/Interior"
         {
             Name "Interior"
             Tags { "LightMode"="UniversalForward" }
+
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_DepthWrite]
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -43,6 +50,7 @@ Shader "PlayBarn/Interior"
                 float _WorldUV;
                 float _Glow;
                 float _Shine;
+                float _VertexColors;
             CBUFFER_END
 
             struct Attributes
@@ -50,6 +58,7 @@ Shader "PlayBarn/Interior"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                half4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -60,6 +69,7 @@ Shader "PlayBarn/Interior"
                 half3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 half fog : TEXCOORD3;
+                half4 color : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -72,6 +82,7 @@ Shader "PlayBarn/Interior"
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.uv = input.uv;
+                output.color = input.color;
                 output.fog = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
@@ -98,6 +109,8 @@ Shader "PlayBarn/Interior"
                                    (axis.x > axis.z ? input.positionWS.zy : input.positionWS.xy);
                 float2 uv = lerp(input.uv, projected * _Repeat, _WorldUV);
                 half3 baseColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb * _BaseColor.rgb;
+                half4 vertexTint = lerp(half4(1, 1, 1, 1), input.color, _VertexColors);
+                baseColor *= vertexTint.rgb;
                 baseColor *= lerp(0.55, 1.0, saturate(input.positionWS.y / 1.4));
 
                 float2 mapUV = saturate((input.positionWS.xz - _BarnBounds.xy) * _BarnBounds.zw);
@@ -132,7 +145,7 @@ Shader "PlayBarn/Interior"
                 #endif
 
                 half3 result = baseColor * (BandLighting(light, (uint2)input.positionCS.xy) + _Glow) + specular;
-                return half4(MixFog(result, input.fog), 1);
+                return half4(MixFog(result, input.fog), vertexTint.a);
             }
             ENDHLSL
         }

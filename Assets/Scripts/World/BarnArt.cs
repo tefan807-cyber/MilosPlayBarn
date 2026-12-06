@@ -10,6 +10,7 @@ namespace PlayBarn
         private readonly Dictionary<PrimitiveType, Mesh> meshes = new Dictionary<PrimitiveType, Mesh>();
         private readonly Dictionary<(string, uint, float, float, float), Material> materials =
             new Dictionary<(string, uint, float, float, float), Material>();
+        private readonly Dictionary<string, Material> arcadeMaterials = new Dictionary<string, Material>();
         private readonly BarnTextures textures = new BarnTextures();
         private static readonly Color[] Palette = Array.ConvertAll(new uint[]
         {
@@ -90,6 +91,24 @@ namespace PlayBarn
             return material;
         }
 
+        internal Material BarnArcadeSurface(string name, Color tint)
+        {
+            if (arcadeMaterials.TryGetValue(name, out Material material))
+                return material;
+            material = new Material(interior) { name = name };
+            var map = Resources.Load<Texture2D>("BarnArcade/Textures/" + name);
+            if (map != null)
+            {
+                map.filterMode = FilterMode.Point;
+                material.SetTexture("_BaseMap", map);
+            }
+            material.SetColor("_BaseColor", map != null ? UnityEngine.Color.white : tint);
+            material.SetFloat("_WorldUV", name.StartsWith("sign_", StringComparison.Ordinal) ? 0 : 1);
+            material.SetFloat("_Glow", name == "light" || name == "screen" ? 0.42f : 0);
+            arcadeMaterials.Add(name, material);
+            return material;
+        }
+
         private static Color NearestTint(uint tint)
         {
             Color target = Color(tint).linear;
@@ -118,6 +137,8 @@ namespace PlayBarn
         {
             Font.textureRebuilt -= FontRebuilt;
             foreach (Material material in materials.Values)
+                UnityEngine.Object.Destroy(material);
+            foreach (Material material in arcadeMaterials.Values)
                 UnityEngine.Object.Destroy(material);
             UnityEngine.Object.Destroy(letters);
             textures.Dispose();

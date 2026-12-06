@@ -17,7 +17,7 @@ namespace PlayBarn
         public override string Prompt => Words.Get(watched ? "tape.logged" :
             started ? "tape.playing" : CanPlay() ? "tape.insert" : "tape.no_media");
 
-        private bool CanPlay() => game.Objectives.Has(Evidence.Tape) || game.Save.TapeUnlocked(game.Night);
+        private bool CanPlay() => game.Objectives.Has(Evidence.Tape) || game.Save.TapeUnlocked(game.EvidenceSlot);
 
         public override void Use(FirstPerson player)
         {
@@ -60,7 +60,7 @@ namespace PlayBarn
             if (progress >= Runtime)
             {
                 watched = true;
-                game.Save.WatchTape(game.Night);
+                game.Save.WatchTape(game.EvidenceSlot);
                 game.Store();
                 motor.Stop();
                 image.gameObject.SetActive(false);

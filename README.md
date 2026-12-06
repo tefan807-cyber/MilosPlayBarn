@@ -85,3 +85,11 @@ The mascot probe placed the player about eight metres away with the torch off an
 Run `Builds\Windows\MilosPlayBarn.exe -barnSmokeTest` from a command line. Check the exit code and look for `PLAY_BARN_SMOKE_OK` in `%USERPROFILE%\AppData\LocalLow\County Road Studio\Milo's Play Barn\Player.log`. The smoke test covers map connectivity, five evidence targets, four agents, interaction reach, hiding, bracing, breakers, throws, noise, battery, pause, scare, retry, exit, and save reload.
 
 `Tools/verify.sh /path/to/Unity` runs the corresponding editor smoke test. `python Tools/check_content.py` checks localisation, audio resources, and asset and scene GUIDs without Unity.
+
+## Barn Arcade expansion
+
+Choose **Barn Arcade** on the title screen to start the second playable layout. The original shift remains available from its own menu button. The new layout uses the supplied floor plan, room textures, upper loft, and sliding doors. Find the five items on the clipboard or end the shift from the marked front or rear exit. The same E tap, E hold, Q, and G controls apply.
+
+The four supplied GLBs now render the patrol actors in both levels. The editor importer keeps the joint hierarchy and vertex colors. The supplied `MascotParts` animates the models as the existing NavMesh actors move. The original title and scare portraits have their own staging. Milo also walks his patrol in Barn Arcade when far from the player and out of view, between unseen advances.
+
+The Windows player smoke test checks the original shift and Barn Arcade, joint movement, all four patrols, the stair route, evidence reach, sliding-door bracing, and retry. Barn Arcade reports 4,226.80 m² of navigable area.

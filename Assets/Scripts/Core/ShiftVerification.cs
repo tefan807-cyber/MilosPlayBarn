@@ -178,6 +178,49 @@ namespace PlayBarn
             {
                 File.Delete(saveFile);
             }
+
+            game.StartBarnArcade();
+            yield return null;
+            Require(game.IsBarnArcade && game.World.SlideDoors.Count == 19 && game.World.Evidence.Count == 5,
+                "The selectable Barn Arcade level did not initialize.");
+            var imported = game.World.Root.GetComponentsInChildren<Animatronic>();
+            Require(imported.Length == 4, "Barn Arcade needs four mascot actors.");
+            var starts = new Vector3[imported.Length];
+            for (int i = 0; i < imported.Length; i++)
+            {
+                var mascot = imported[i];
+                var rig = mascot.Rig?.Parts;
+                Require(rig != null && rig.isActiveAndEnabled && rig.BindParts() &&
+                        mascot.GetComponent<NavMeshAgent>().isOnNavMesh,
+                    "Imported mascot is missing a rig or valid patrol: " + mascot.Id);
+                starts[i] = mascot.transform.position;
+                Quaternion arm = rig.upperArmL.localRotation;
+                rig.ApplyWalkPose(Mathf.PI / 2, 1);
+                Require(Quaternion.Angle(arm, rig.upperArmL.localRotation) > 5, "Joint failed to animate: " + mascot.Id);
+                rig.ApplyWalkPose(0, 0);
+            }
+            Require(NavMesh.SamplePosition(game.Player.transform.position, out NavMeshHit lobby, 0.6f, NavMesh.AllAreas) &&
+                    NavMesh.SamplePosition(new Vector3(0, 3.5f, 9.5f), out NavMeshHit loft, 0.6f, NavMesh.AllAreas) &&
+                    NavMesh.CalculatePath(lobby.position, loft.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete,
+                "Barn Arcade stairs do not reach the loft.");
+            foreach (EvidencePickup item in game.World.Evidence)
+                Require(HasClearRay(item), "No clear ray to Barn Arcade evidence " + item.Kind);
+            float walkUntil = Time.time + 1.8f;
+            while (Time.time < walkUntil)
+                yield return null;
+            for (int i = 0; i < imported.Length; i++)
+                Require(Vector3.Distance(starts[i], imported[i].transform.position) > 0.20f,
+                    "Mascot failed to advance on its new patrol: " + imported[i].Id);
+            BarnArcadeDoor sliding = game.World.SlideDoors[4];
+            sliding.Alternate(game.Player);
+            Require(sliding.IsBarred && game.Tools.Bars == 2, "Sliding door did not accept a brace.");
+            game.Retry();
+            Require(game.IsBarnArcade && game.Tools.Bars == 3, "Retry did not reload Barn Arcade.");
+            foreach (EvidencePickup item in game.World.Evidence)
+                item.Use(game.Player);
+            Require(game.Mode == GameMode.ShiftClear && game.Save.clearedNights == 3,
+                "Collecting Barn Arcade evidence did not file its own completion.");
+            Debug.Log("BARN_ARCADE_SMOKE_OK");
         }
 
         private static bool HasClearRay(EvidencePickup item)

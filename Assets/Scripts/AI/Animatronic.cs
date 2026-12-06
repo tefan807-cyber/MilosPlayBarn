@@ -12,7 +12,7 @@ namespace PlayBarn
     {
         public MascotState State { get; private set; }
         public Mascot Id => tuning.Id;
-        public MascotRig Rig { get; private set; }
+        public ArticulatedMascot Rig { get; private set; }
         public MascotBrain Brain { get; private set; }
 
         private readonly HashSet<HideSpot> inspected = new HashSet<HideSpot>();
@@ -80,7 +80,7 @@ namespace PlayBarn
             transform.position = spawn.position;
             transform.rotation = Quaternion.Euler(0, 180, 0);
             agent.enabled = true;
-            Rig = new MascotRig(world.Art, transform, patrol.Id);
+            Rig = new ArticulatedMascot(transform, patrol.Id);
             Brain = MascotBrain.Install(this, game, patrol.Id);
             beam = Rig.Spotlight.gameObject.AddComponent<Light>();
             beam.type = LightType.Spot;
@@ -130,7 +130,7 @@ namespace PlayBarn
                 ? Mathf.Sin(Time.time * 1.49f + (int)Id) * 29f : 0f;
             Face(inspection != null && inspectAt > 0 ? inspection.ViewPoint.position - transform.position :
                 agent.desiredVelocity, Time.deltaTime);
-            Rig.Motion(speed, scan, State == MascotState.Chase, Time.deltaTime);
+            Rig.Look(scan);
             Brain.Cue(speed, agent.desiredVelocity);
         }
 
@@ -176,18 +176,27 @@ namespace PlayBarn
             FirstPerson player = game.Player;
             if (Brain.Control(player, out bool caught))
             {
+                if (game.IsBarnArcade)
+                    agent.isStopped = true;
                 if (caught)
                     game.Caught(this);
                 return;
             }
+
+            if (agent.isStopped)
+                agent.isStopped = false;
 
             bool checkDoor = Time.time >= nextDoorCheck;
             if (checkDoor)
             {
                 nextDoorCheck = Time.time + 0.49f;
                 if (Brain.OpensDoors)
+                {
                     foreach (WingDoor door in building.Doors)
                         door.AllowMascotThrough(transform.position, Brain.BraceDelay);
+                    foreach (BarnArcadeDoor door in building.SlideDoors)
+                        door.AllowMascotThrough(transform.position, Brain.BraceDelay);
+                }
             }
 
             MascotSense sense = Brain.Sense(player);

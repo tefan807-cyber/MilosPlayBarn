@@ -170,11 +170,13 @@ namespace PlayBarn
             if (Button(new Rect(x + 4, y + 316, 305, 58), Words.Format("menu.start", game.Save.unlockedNight),
                 true))
                 game.StartNight(game.Save.unlockedNight);
-            if (Button(new Rect(x + 4, y + 388, 305, 47), Words.Get("menu.settings")))
+            if (Button(new Rect(x + 4, y + 386, 305, 47), Words.Get("arcade.start")))
+                game.StartBarnArcade();
+            if (Button(new Rect(x + 4, y + 441, 305, 47), Words.Get("menu.settings")))
                 page = Page.Settings;
-            if (Button(new Rect(x + 4, y + 441, 305, 47), Words.Get("menu.credits")))
+            if (Button(new Rect(x + 4, y + 494, 305, 47), Words.Get("menu.credits")))
                 page = Page.Credits;
-            if (Button(new Rect(x + 4, y + 494, 305, 47), Words.Get("menu.quit")))
+            if (Button(new Rect(x + 4, y + 547, 305, 47), Words.Get("menu.quit")))
                 game.Quit();
 
             Copy(x + 4, height - 68, 475, 31, "title.location", mono, Dim);
@@ -185,7 +187,7 @@ namespace PlayBarn
         private void Hud()
         {
             float x = 43;
-            Type(new Rect(x, 35, 370, 29), Words.Format("hud.shift", game.Night), mono, Ivory);
+            Type(new Rect(x, 35, 370, 29), game.IsBarnArcade ? Words.Get("arcade.hud") : Words.Format("hud.shift", game.Night), mono, Ivory);
             Type(new Rect(x, 62, 370, 22), Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total),
                 mono, Brass);
             if (clipboard)
@@ -239,7 +241,7 @@ namespace PlayBarn
             Fill(new Rect(frame.x + 10, frame.y + 10, frame.width - 20, frame.height - 20), BarnArt.Color(0xe2d0a9));
             Fill(new Rect(frame.center.x - 62, frame.y - 4, 124, 20), BarnArt.Color(0x5a5650));
             Copy(frame.x + 25, frame.y + 31, frame.width - 50, 47, "clipboard.title", display, Ink, 40);
-            Type(new Rect(frame.x + 27, frame.y + 85, 348, 24), Words.Format("clipboard.serial", game.Night),
+            Type(new Rect(frame.x + 27, frame.y + 85, 348, 24), game.IsBarnArcade ? Words.Get("arcade.clipboard") : Words.Format("clipboard.serial", game.Night),
                 mono, BarnArt.Color(0x605641));
             for (int index = 0; index < ObjectiveTracker.Total; index++)
             {
@@ -249,7 +251,7 @@ namespace PlayBarn
                 Fill(new Rect(x, y, frame.width - 58, 1), WithAlpha(Ink, 0.24f));
                 string state = Words.Get(game.Objectives.Has(evidence) ? "clipboard.checked" : "clipboard.blank");
                 Type(new Rect(x, y + 7, 354, 27), state + "  " + Words.Get("item." + evidence), mono, Ink);
-                Copy(x + 47, y + 33, 308, 24, "where." + game.Night + "." + evidence, mono,
+                Copy(x + 47, y + 33, 308, 24, "where." + game.EvidenceSlot + "." + evidence, mono,
                     BarnArt.Color(0x635844), 13);
             }
 
@@ -361,8 +363,8 @@ namespace PlayBarn
             Copy(x, y, 624, 28, "testimony.label", mono, Brass);
             Copy(x, y + 30, 624, 81, "menu.testimony", display, Ivory);
             Copy(x, y + 124, 620, 70, "testimony.empty", paragraph, Dim);
-            string tape = game.Save.HasTape(game.Night) ? "testimony.tape.watched" :
-                game.Save.TapeUnlocked(game.Night) ? "testimony.tape.unfiled" : "testimony.tape.missing";
+            string tape = game.Save.HasTape(game.EvidenceSlot) ? "testimony.tape.watched" :
+                game.Save.TapeUnlocked(game.EvidenceSlot) ? "testimony.tape.unfiled" : "testimony.tape.missing";
             Copy(x, y + 221, 623, 27, tape, mono, Green);
             if (Button(new Rect(x, y + 306, 240, 50), Words.Get("menu.back"), true))
                 page = Page.None;
@@ -398,7 +400,7 @@ namespace PlayBarn
                 if (clear)
                     game.ReturnToTitle();
                 else
-                    game.StartNight(game.Night);
+                    game.Retry();
             }
             if (!clear && Button(new Rect(x + 318, y + 285, 300, 52), Words.Get("report.quit")))
                 game.ReturnToTitle();

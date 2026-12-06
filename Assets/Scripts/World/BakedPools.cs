@@ -27,7 +27,7 @@ namespace PlayBarn
         private static readonly Dictionary<int, Texture2D> cache = new Dictionary<int, Texture2D>();
         private const int Width = 280;
         private const int Height = 192;
-        private static readonly Vector4 Map = new Vector4(-38, -12, 1f / 104f, 1f / 71f);
+        private static readonly Vector4 OriginalMap = new Vector4(-38, -12, 1f / 104f, 1f / 71f);
         private static readonly Vector4[] WingBounds =
         {
             new Vector4(0, -7, 30, 22),
@@ -37,15 +37,24 @@ namespace PlayBarn
         };
 
         private readonly List<Pool> pools = new List<Pool>();
+        private Vector4 map = OriginalMap;
         private Vector4 power = Vector4.one;
+
+        private static readonly Vector4 ArcadeMap = new Vector4(-48, -38, 1f / 96f, 1f / 76f);
+        private static readonly Vector4[] ArcadeWingBounds =
+        {
+            new Vector4(-23, -36, 23, 12), new Vector4(23, -30, 46, 30),
+            new Vector4(-40, 12, 40, 36), new Vector4(-46, -30, -23, 12)
+        };
+        private static Vector4[] activeWingBounds = WingBounds;
 
         public void Add(Vector3 position, Color color, float radius) => pools.Add(new Pool(position, color, radius));
 
         internal static int WingAt(Vector3 position)
         {
-            for (int index = 0; index < WingBounds.Length; index++)
+            for (int index = 0; index < activeWingBounds.Length; index++)
             {
-                Vector4 bounds = WingBounds[index];
+                Vector4 bounds = activeWingBounds[index];
                 if (position.x >= bounds.x && position.z >= bounds.y && position.x <= bounds.z && position.z <= bounds.w)
                     return index;
             }
@@ -54,6 +63,8 @@ namespace PlayBarn
 
         public void Bind(int layout)
         {
+            map = layout == 2 ? ArcadeMap : OriginalMap;
+            activeWingBounds = layout == 2 ? ArcadeWingBounds : WingBounds;
             long milliseconds = 0;
             if (!cache.TryGetValue(layout, out Texture2D atlas) || atlas == null)
             {
@@ -62,10 +73,10 @@ namespace PlayBarn
                 cache[layout] = atlas;
                 milliseconds = timer.ElapsedMilliseconds;
             }
-            Shader.SetGlobalVector(BoundsId, Map);
+            Shader.SetGlobalVector(BoundsId, map);
             Shader.SetGlobalTexture(TextureId, atlas);
             Shader.SetGlobalVector(PowerId, power);
-            Shader.SetGlobalVectorArray(WingBoundsId, WingBounds);
+            Shader.SetGlobalVectorArray(WingBoundsId, activeWingBounds);
             Debug.Log($"BAKE_MS {milliseconds}");
         }
 
@@ -84,8 +95,8 @@ namespace PlayBarn
             for (int z = 0; z < Height; z++)
             for (int x = 0; x < Width; x++)
             {
-                var position = new Vector3(Map.x + (x + 0.5f) / (Width * Map.z), 1.25f,
-                    Map.y + (z + 0.5f) / (Height * Map.w));
+                var position = new Vector3(map.x + (x + 0.5f) / (Width * map.z), 1.25f,
+                    map.y + (z + 0.5f) / (Height * map.w));
                 Color light = Color.black;
                 foreach (Pool pool in pools)
                 {
