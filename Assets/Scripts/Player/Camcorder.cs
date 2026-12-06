@@ -12,11 +12,11 @@ namespace PlayBarn
         private static readonly Vector3[] Original =
         {
             new Vector3(0.29f, 1.65f, -4.84f), new Vector3(6.5f, 2.96f, 19.20f),
-            new Vector3(17.66f, 1.14f, 49.3f)
+            new Vector3(17.66f, 1.14f, 52.2f)
         };
         private static readonly Vector3[] Arcade =
         {
-            new Vector3(0, 1.19f, -18), new Vector3(36, 1.60f, 1.65f),
+            new Vector3(0, 1.19f, -18.065f), new Vector3(36, 1.60f, 1.65f),
             new Vector3(0, 4.32f, 11.72f)
         };
 
@@ -123,9 +123,13 @@ namespace PlayBarn
             }
         }
 
+        internal int EvidenceCount => Points.Length;
+        internal Vector3 EvidencePoint(int index) => Points[index];
+        private Vector3[] Points => game.IsBarnArcade ? Arcade : Original;
+
         private int FindTarget()
         {
-            Vector3[] points = game.IsBarnArcade ? Arcade : Original;
+            Vector3[] points = Points;
             for (int i = 0; i < points.Length; i++)
             {
                 if (game.Save.HasRecording(game.EvidenceSlot, i))

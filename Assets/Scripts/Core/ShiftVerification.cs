@@ -46,6 +46,12 @@ namespace PlayBarn
 
         private static IEnumerator Run(BarnGame game)
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnVhsSmoke") >= 0)
+            {
+                VerifyCamcorder(game);
+                yield break;
+            }
+
             Require(game.Mode == GameMode.Title, "The title screen did not initialize.");
             Vector3 vista = game.Player.View.transform.position;
             yield return null;
@@ -478,7 +484,44 @@ namespace PlayBarn
             Require(video.Charge > 0.03f && video.Charge < 0.04f, "Camcorder battery recharge rate changed.");
             game.Retry();
             Require(game.Player.Video.Recorded == 1, "Recorded evidence was lost on Retry.");
+            VerifyRecordingSites(game);
+            game.StartBarnArcade();
+            VerifyRecordingSites(game);
+            game.StartNight(1);
             Debug.Log("VHS_CAMCORDER_OK");
+        }
+
+        private static void VerifyRecordingSites(BarnGame game)
+        {
+            var player = game.Player;
+            var video = player.Video;
+            video.Toggle();
+            for (int i = 0; i < video.EvidenceCount; i++)
+            {
+                if (game.Save.HasRecording(game.EvidenceSlot, i))
+                    continue;
+                Vector3 point = video.EvidencePoint(i);
+                bool filmed = false;
+                for (int step = 0; step < 32 && !filmed; step++)
+                {
+                    float angle = 2 * Mathf.PI * (step % 16) / 16;
+                    float distance = step < 16 ? 1.55f : 3.10f;
+                    var offset = new Vector3(Mathf.Sin(angle) * distance, -1.65f, Mathf.Cos(angle) * distance);
+                    if (!NavMesh.SamplePosition(point + offset, out NavMeshHit floor, 1.35f, NavMesh.AllAreas))
+                        continue;
+                    Vector3 eye = floor.position + Vector3.up * 1.03f;
+                    if (!MascotBrain.Clear(eye, point))
+                        continue;
+                    player.Unhide(floor.position, 0);
+                    player.View.transform.rotation = Quaternion.LookRotation(point - player.Eyes);
+                    Physics.SyncTransforms();
+                    video.Advance(1.3f);
+                    filmed = game.Save.HasRecording(game.EvidenceSlot, i);
+                }
+                Require(filmed, "No camcorder recording angle for " + game.EvidenceSlot + "/" + i);
+            }
+            Require(video.Recorded == video.EvidenceCount, "The camcorder could not record every marked location.");
+            Debug.Log("VHS_RECORDING_SITES_OK " + game.EvidenceSlot);
         }
 
         private static void VerifyListening(BarnGame game)
