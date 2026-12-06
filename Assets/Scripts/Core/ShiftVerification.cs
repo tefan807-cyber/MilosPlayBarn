@@ -230,6 +230,135 @@ namespace PlayBarn
             Require(game.Mode == GameMode.ShiftClear && game.Save.clearedNights == 3,
                 "Collecting Barn Arcade evidence did not file its own completion.");
             Debug.Log("BARN_ARCADE_SMOKE_OK");
+            foreach (object frame in VerifySight(game))
+                yield return frame;
+        }
+
+        private static IEnumerable VerifySight(BarnGame game)
+        {
+            game.StartBarnArcade();
+            FirstPerson player = game.Player;
+            var crew = game.World.Root.GetComponentsInChildren<Animatronic>();
+            Require(NavMesh.SamplePosition(new Vector3(-7, 0, -25), out NavMeshHit floor, 0.6f, NavMesh.AllAreas),
+                "Cannot stage a sight test in the clear front lobby.");
+
+            foreach (Animatronic actor in crew)
+            {
+                var agent = actor.GetComponent<NavMeshAgent>();
+                Require(agent.Warp(floor.position), "Cannot move the sight test actor to the lobby.");
+                agent.updatePosition = false;
+                agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
+                actor.transform.rotation = Quaternion.Euler(0, 90, 0);
+            }
+
+            player.Unhide(floor.position + Vector3.right * 16, 270);
+            Physics.SyncTransforms();
+            foreach (Animatronic actor in crew)
+                Require(!actor.CanSee(player), actor.Id + " saw beyond fifteen metres.");
+
+            player.Unhide(floor.position + Vector3.right * 13, 270);
+            foreach (Animatronic actor in crew)
+                actor.transform.rotation = Quaternion.Euler(0, 144, 0);
+            Physics.SyncTransforms();
+            foreach (Animatronic actor in crew)
+                Require(!actor.CanSee(player), actor.Id + " saw outside the ninety degree cone.");
+
+            var wall = new GameObject("Sight test wall");
+            wall.transform.SetParent(game.World.Root, false);
+            wall.transform.position = floor.position + new Vector3(6, 1.5f, 0);
+            wall.AddComponent<BoxCollider>().size = new Vector3(0.25f, 3, 4);
+            foreach (Animatronic actor in crew)
+                actor.transform.rotation = Quaternion.Euler(0, 90, 0);
+            Physics.SyncTransforms();
+            foreach (Animatronic actor in crew)
+                Require(!actor.CanSee(player), actor.Id + " saw through a solid wall.");
+            wall.SetActive(false);
+            Physics.SyncTransforms();
+            foreach (Animatronic actor in crew)
+                Require(actor.CanSee(player), actor.Id + " did not see the player in the cone.");
+
+            foreach (object frame in WaitForChase(crew))
+                yield return frame;
+            float began = Time.time;
+            Require(ActiveScreams(game) == crew.Length, "The first sightings did not each start one scream.");
+            foreach (Animatronic actor in crew)
+            {
+                var agent = actor.GetComponent<NavMeshAgent>();
+                Require(Mathf.Approximately(agent.speed, actor.Brain.Run * actor.Difficulty),
+                    actor.Id + " did not switch to running speed.");
+                Require(AlertEyes(actor), actor.Id + " eyes did not turn red.");
+                Debug.Log("SIGHT_ALERT_OK " + actor.Id);
+            }
+
+            float persistUntil = began + 0.24f;
+            while (Time.time < persistUntil)
+                yield return null;
+            Require(ActiveScreams(game) == crew.Length, "The scream fired again while sight was continuous.");
+
+            foreach (object frame in LoseSight(crew, wall))
+                yield return frame;
+            Require(Time.time - began < 8, "The cooldown test missed its first re-entry window.");
+            foreach (object frame in Reacquire(crew, wall))
+                yield return frame;
+            Require(ActiveScreams(game) == 0, "A reacquisition under eight seconds played another scream.");
+
+            foreach (object frame in LoseSight(crew, wall))
+                yield return frame;
+            Require(Time.time - began >= 8, "The second escape did not cross the cooldown.");
+            foreach (object frame in Reacquire(crew, wall))
+                yield return frame;
+            Require(ActiveScreams(game) == crew.Length, "After the cooldown a new chase should play its scream.");
+            Debug.Log("VISION_CHASE_SMOKE_OK");
+        }
+
+        private static IEnumerable WaitForChase(Animatronic[] crew)
+        {
+            float until = Time.time + 1;
+            while (!Array.TrueForAll(crew, actor => actor.State == MascotState.Chase) && Time.time < until)
+                yield return null;
+            Require(Array.TrueForAll(crew, actor => actor.State == MascotState.Chase),
+                "A mascot did not enter Chase on clear sight.");
+        }
+
+        private static IEnumerable Reacquire(Animatronic[] crew, GameObject wall)
+        {
+            foreach (Animatronic actor in crew)
+                actor.transform.rotation = Quaternion.Euler(0, 90, 0);
+            wall.SetActive(false);
+            Physics.SyncTransforms();
+            foreach (object frame in WaitForChase(crew))
+                yield return frame;
+        }
+
+        private static IEnumerable LoseSight(Animatronic[] crew, GameObject wall)
+        {
+            wall.SetActive(true);
+            Physics.SyncTransforms();
+            float blocked = Time.time;
+            while (Time.time - blocked < 3.65f)
+                yield return null;
+            Require(Array.TrueForAll(crew, actor => actor.State == MascotState.Chase && AlertEyes(actor)),
+                "A mascot ended the chase too early when sight was blocked.");
+            while (!Array.TrueForAll(crew, actor => actor.State == MascotState.Patrol) && Time.time - blocked < 4.35f)
+                yield return null;
+            Require(Array.TrueForAll(crew, actor => actor.State == MascotState.Patrol && !AlertEyes(actor)),
+                "A mascot did not drop the red eyes and resume patrol after four seconds.");
+        }
+
+        private static bool AlertEyes(Animatronic actor)
+        {
+            var properties = new MaterialPropertyBlock();
+            actor.Rig.Eyes.GetPropertyBlock(properties);
+            return properties.GetVector("_AlertEmission").x > 1;
+        }
+
+        private static int ActiveScreams(BarnGame game)
+        {
+            int count = 0;
+            foreach (AudioSource source in game.GetComponentsInChildren<AudioSource>())
+                if (source.isPlaying && source.clip != null && source.clip.name == BarnCues.Scream)
+                    count++;
+            return count;
         }
 
         private static IEnumerable VerifyScare(BarnGame game, Animatronic actor)

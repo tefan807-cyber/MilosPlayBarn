@@ -582,19 +582,19 @@
     },
     {
       "key": "report.tip.Barnaby",
-      "value": "Crouch on carpet. Throw a can to draw him away. Use a table or curtain for cover. He checks lockers."
+      "value": "Break his line of sight for four seconds. Crouch on carpet or throw a can. Use curtains for cover. He checks lockers."
     },
     {
       "key": "report.tip.Pip",
-      "value": "Switch off your torch and break line of sight. Close a door between you and Pip to stop the pursuit."
+      "value": "Break line of sight for four seconds. Close a door between you and Pip, and switch off your torch."
     },
     {
       "key": "report.tip.Hollow",
-      "value": "Stay more than six metres away and break line of sight before hiding. A braced door buys only six seconds."
+      "value": "Break line of sight for four seconds. A braced door buys six seconds. Get out of his view before hiding."
     },
     {
       "key": "report.tip.Milo",
-      "value": "Keep Milo in view. Hold the torch on his face for three seconds to make him retreat, then move."
+      "value": "When his eyes turn red, break line of sight for four seconds. Watch him and use the torch between chases."
     }
   ]
 }

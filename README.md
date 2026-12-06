@@ -71,7 +71,7 @@ The timings below come from the Windows player at 1600×900 on Wine 10.0 with so
 - Phase 3 reported **4,712,974 bytes (4.49 MiB)** in `Texture.currentTextureMemory`.
 - Phase 1 baseline in the same software graphics environment was **58 ms** for the first shift and **146.61 ms median / 181.43 ms p95** in the arcade with the torch on. There were **1,044 active MeshRenderers** (828 enabled, 1,050 including inactive objects).
 
-The mascot probe placed the player about eight metres away with the torch off and used the normal sprint input on tile.
+The Phase 5 baseline used an eight-metre separation, the torch off, and sprint input on tile. The vision update below supersedes those sight results.
 
 | Mascot | Standing | Sprinting | Counterplay |
 | --- | --- | --- | --- |
@@ -100,3 +100,11 @@ The Windows player smoke test checks the original shift and Barn Arcade, joint m
 The player torch uses intensity 1.5, a 73° cone, and a 25 m range. Flat ambient fill remains low. Post-processing uses contrast +15, saturation −5, neutral tonemapping, bloom threshold 0.70 and intensity 0.065, vignette 0.25, and film grain 0.065.
 
 The death report shows a separate counterplay panel for the mascot that caught the player. Its localized copy follows the implemented sensing and pursuit rules for Barnaby, Pip, Hollow, and Milo.
+
+## Shared visual pursuit
+
+Every mascot casts an occlusion ray from its head within 15 metres and a forward cone 90° wide. A sighting enters the existing Chase state, changes the eyes to red emission, and runs toward the player. Each chase can start one scream, subject to an eight-second cooldown per mascot.
+
+During an interruption in sight, the actor follows the last visible position. After four seconds out of sight it restores the eyes and resumes its patrol route. Noise, hiding checks, torch lures, and Milo’s special behavior continue outside visual pursuit. The death report reflects the shared sight rules.
+
+The Windows smoke test checks the cone, range, solid-wall occlusion, running speed, eye material, continuous sight, and sound cooldown for all four mascots.

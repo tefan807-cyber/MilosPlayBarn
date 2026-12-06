@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace PlayBarn
 {
-    internal enum MascotSense { None, Light, Player }
-
     public abstract class MascotBrain
     {
         protected readonly Animatronic Owner;
@@ -47,7 +45,8 @@ namespace PlayBarn
 
         internal virtual bool Hears(NoiseEvent sound) => false;
         internal virtual float NoiseSpeed(NoiseEvent sound) => Walk;
-        internal virtual MascotSense Sense(FirstPerson player) => MascotSense.None;
+        internal virtual bool LuredByTorch(FirstPerson player) => false;
+        internal virtual void EndVisualChase() { }
         internal virtual float PatrolPause(int stop) => 0.85f;
         internal virtual bool CanInspect(HideSpot spot, HideSpot lastSeen) => false;
         internal virtual bool Control(FirstPerson player, out bool caught)
@@ -56,11 +55,11 @@ namespace PlayBarn
             return false;
         }
 
-        internal virtual bool CanCatch(FirstPerson player, MascotSense sense, bool recentSight)
+        internal virtual bool CanCatch(FirstPerson player, bool visible, bool recentSight)
         {
             if (player.IsHidden || !WithinReach(player))
                 return false;
-            return sense == MascotSense.Player || recentSight &&
+            return visible || recentSight &&
                 Clear(Owner.transform.position + Vector3.up * 0.75f, player.Eyes);
         }
 
@@ -125,7 +124,7 @@ namespace PlayBarn
         internal override float NoiseSpeed(NoiseEvent sound) => sound.Radius >= 11 ? Run : Walk;
         internal override float PatrolPause(int stop) => stop % 3 == 0 ? 3.15f : 0.85f;
         internal override bool CanInspect(HideSpot spot, HideSpot lastSeen) => spot.Kind == "locker";
-        internal override bool CanCatch(FirstPerson player, MascotSense sense, bool recentSight) =>
+        internal override bool CanCatch(FirstPerson player, bool visible, bool recentSight) =>
             !player.IsHidden && WithinReach(player) &&
             Clear(Owner.transform.position + Vector3.up * 0.75f, player.transform.position + Vector3.up * 0.75f);
 
@@ -144,21 +143,12 @@ namespace PlayBarn
         internal override float SpotAngle => 64;
         internal override float PatrolPause(int stop) => 0;
 
-        internal override MascotSense Sense(FirstPerson player)
+        internal override bool LuredByTorch(FirstPerson player)
         {
-            if (player.IsHidden)
-                return MascotSense.None;
-
-            Transform torch = Owner.Rig.Spotlight;
-            Vector3 target = player.Eyes - Vector3.up * 0.21f;
-            Vector3 offset = target - torch.position;
-            if (offset.sqrMagnitude <= 13 * 13 && Vector3.Dot(torch.forward, offset.normalized) >= 0.848f &&
-                Clear(torch.position, target))
-                return MascotSense.Player;
-
+            if (player.IsHidden || !player.Torch.On)
+                return false;
             Vector3 light = player.Torch.transform.position;
-            return player.Torch.On && (light - torch.position).sqrMagnitude <= 18 * 18 && Clear(torch.position, light)
-                ? MascotSense.Light : MascotSense.None;
+            return (light - Owner.Rig.Face).sqrMagnitude <= 18 * 18 && Clear(Owner.Rig.Face, light);
         }
 
         protected override void EnteredZone()
@@ -197,10 +187,6 @@ namespace PlayBarn
         internal override float BraceDelay => 6;
         internal override bool RemembersHides => true;
         internal override bool CanInspect(HideSpot spot, HideSpot lastSeen) => spot == lastSeen;
-
-        internal override MascotSense Sense(FirstPerson player) =>
-            !player.IsHidden && (player.transform.position - Owner.transform.position).sqrMagnitude <= 6 * 6 &&
-            Clear(Owner.Rig.Face, player.Eyes - Vector3.up * 0.15f) ? MascotSense.Player : MascotSense.None;
 
         protected override void Ambient(float speed)
         {
@@ -292,6 +278,12 @@ namespace PlayBarn
             }
             // In Barn Arcade, the clown walks his route between unseen advances.
             return !Game.IsBarnArcade;
+        }
+
+        internal override void EndVisualChase()
+        {
+            UnseenTimer(Time.time);
+            litSince = -1;
         }
 
         private void UnseenTimer(float now)

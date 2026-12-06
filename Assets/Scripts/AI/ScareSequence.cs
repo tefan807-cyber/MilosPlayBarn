@@ -49,13 +49,7 @@ namespace PlayBarn
             // The cinematic drives the supplied joint poses on its unscaled timeline.
             parts.enabled = false;
             parts.Head.localRotation = Quaternion.Euler(0, 0, HeadTilt(0));
-            string eyeMesh = mascot switch
-            {
-                Mascot.Pip => "Head__chrome",
-                Mascot.Milo => "Head__lens",
-                _ => "Head__eye"
-            };
-            eyes = Array.Find(parts.Head.GetComponentsInChildren<MeshRenderer>(), renderer => renderer.name == eyeMesh);
+            eyes = rig.Eyes;
 
             // The imported figures have different head heights, especially Pip.
             float height = parts.Head.position.y + (mascot == Mascot.Hollow ? 0.16f : 0.18f);
@@ -136,11 +130,8 @@ namespace PlayBarn
                 // Twelve cycles a second, with a dark, bright and fading segment in each cycle.
                 float segment = Mathf.Repeat(eyeTime * 12, 1);
                 float emission = eyeTime >= 0.40f ? 0.20f : segment < 1f / 3 ? 0 : segment < 2f / 3 ? 1.2f : 0.20f;
-                if (eyes != null)
-                {
-                    eyeLighting.SetFloat(Glow, emission);
-                    eyes.SetPropertyBlock(eyeLighting);
-                }
+                eyeLighting.SetFloat(Glow, emission);
+                eyes.SetPropertyBlock(eyeLighting);
             }
         }
 

@@ -8,6 +8,7 @@ namespace PlayBarn
         public const string Knock = "barnaby_knocks";
         public const string Click = "pip_click";
         public const string Drag = "hollow_drag";
+        public const string Scream = "mascot_scream";
         public const string Music = "milo_music_box";
         private const int Rate = 44100;
 
@@ -16,7 +17,7 @@ namespace PlayBarn
         public static void Install(BarnAudio audio)
         {
             if (clips == null || clips[0] == null)
-                clips = new[] { Knocks(), BeakClick(), MetalDrag(), MusicBox() };
+                clips = new[] { Knocks(), BeakClick(), MetalDrag(), MusicBox(), ScreamClip() };
             foreach (AudioClip clip in clips)
                 audio.Register(clip);
         }
@@ -79,6 +80,28 @@ namespace PlayBarn
                 samples[note * length + index] = Tone(notes[note], time) * 0.53f * Mathf.Exp(-time * 25);
             }
             return Create(Music, samples);
+        }
+
+        private static AudioClip ScreamClip()
+        {
+            var random = new Random(1989);
+            const float duration = 0.72f;
+            var samples = new float[Mathf.RoundToInt(duration * Rate)];
+            float phase = 0;
+            float grit = 0;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float time = (float)i / Rate;
+                float swell = Mathf.Sin(Mathf.PI * time / duration);
+                float pitch = 335 + 405 * swell + 26 * Tone(13, time);
+                phase += 2 * Mathf.PI * pitch / Rate;
+                grit = Mathf.Lerp(grit, Noise(random), 0.36f);
+                float voice = Mathf.Sin(phase) * 0.41f + Mathf.Sin(phase * 2.07f) * 0.21f +
+                    Mathf.Sin(phase * 3.02f) * 0.13f + grit * 0.28f;
+                float envelope = Mathf.Min(1, time * 125) * Mathf.Pow(1 - time / duration, 0.85f);
+                samples[i] = Mathf.Clamp(voice * envelope, -0.94f, 0.94f);
+            }
+            return Create(Scream, samples);
         }
 
         private static AudioClip Create(string name, float[] samples)

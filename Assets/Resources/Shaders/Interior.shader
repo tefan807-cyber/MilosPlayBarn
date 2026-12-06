@@ -13,6 +13,7 @@ Shader "PlayBarn/Interior"
         _SurfaceDetail ("Use surface detail map", Float) = 0
         _Smoothness ("Smoothness", Range(0.2,0.4)) = 0.28
         _Metallic ("Metallic", Range(0,1)) = 0
+        [HideInInspector] _AlertEmission ("Alert eye emission", Vector) = (0,0,0,0)
         [HideInInspector] _SrcBlend ("Source blend", Float) = 1
         [HideInInspector] _DstBlend ("Destination blend", Float) = 0
         [HideInInspector] _DepthWrite ("Depth write", Float) = 1
@@ -62,6 +63,7 @@ Shader "PlayBarn/Interior"
                 float _SurfaceDetail;
                 float _Smoothness;
                 float _Metallic;
+                float4 _AlertEmission;
             CBUFFER_END
 
             struct Attributes
@@ -192,6 +194,7 @@ Shader "PlayBarn/Interior"
 
                 half3 fill = lerp(light, BandLighting(light, (uint2)input.positionCS.xy), 0.32h);
                 half3 result = (response.diffuse + response.specular * 0.24h) * fill + baseColor * _Glow + specular;
+                result = result * (1 - _AlertEmission.a) + _AlertEmission.rgb;
                 return half4(MixFog(result, input.fog), vertexTint.a);
             }
             ENDHLSL

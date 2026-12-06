@@ -15,6 +15,11 @@ namespace PlayBarn
         public ArticulatedMascot Rig { get; private set; }
         public MascotBrain Brain { get; private set; }
 
+        private const float SightRange = 15f;
+        private const float SightHalfAngleDot = 0.70710678f;
+        private const float SightMemory = 4f;
+        private const float ScreamCooldown = 8f;
+
         private readonly HashSet<HideSpot> inspected = new HashSet<HideSpot>();
         private Building building;
         private BarnGame game;
@@ -32,6 +37,7 @@ namespace PlayBarn
         private float stateUntil;
         private float pauseUntil;
         private float lastSight;
+        private float nextScream;
         private float inspectAt;
         private float inspectUntil;
         private int waypoint;
@@ -144,13 +150,10 @@ namespace PlayBarn
 
         private void OnNoise(NoiseEvent sound)
         {
-            if (!game.IsPlaying || !agent.isOnNavMesh || inspectAt > 0)
+            if (!game.IsPlaying || !agent.isOnNavMesh || inspectAt > 0 || State == MascotState.Chase)
                 return;
 
             if (!Brain.Hears(sound))
-                return;
-
-            if (State == MascotState.Chase && Time.time - lastSight < 0.63f)
                 return;
 
             if ((State == MascotState.Investigate || State == MascotState.Search)
@@ -174,7 +177,8 @@ namespace PlayBarn
         private void Think()
         {
             FirstPerson player = game.Player;
-            if (Brain.Control(player, out bool caught))
+            bool visible = CanSee(player);
+            if (!visible && State != MascotState.Chase && Brain.Control(player, out bool caught))
             {
                 if (game.IsBarnArcade)
                     agent.isStopped = true;
@@ -199,9 +203,13 @@ namespace PlayBarn
                 }
             }
 
-            MascotSense sense = Brain.Sense(player);
-            bool recentSight = State == MascotState.Chase && Time.time - lastSight < 0.82f;
-            if (Brain.CanCatch(player, sense, recentSight))
+            if (visible || State == MascotState.Chase)
+            {
+                FollowSight(player, visible);
+                return;
+            }
+
+            if (Brain.CanCatch(player, false, false))
             {
                 game.Caught(this);
                 return;
@@ -213,26 +221,7 @@ namespace PlayBarn
                 return;
             }
 
-            if (sense == MascotSense.Player)
-            {
-                if (State != MascotState.Chase)
-                {
-                    inspected.Clear();
-                    Enter(MascotState.Chase, 0);
-                }
-                lastSight = Time.time;
-                lastSeenHide = null;
-                memory = player.transform.position;
-                MoveTo(memory);
-                return;
-            }
-
-            if (Brain.RemembersHides && recentSight && player.IsHidden &&
-                (player.Hiding.SearchPoint - memory).sqrMagnitude < 2.5f * 2.5f &&
-                MascotBrain.Clear(Rig.Face, player.Hiding.SearchPoint + Vector3.up))
-                lastSeenHide = player.Hiding;
-
-            if (sense == MascotSense.Light && State != MascotState.Chase)
+            if (Brain.LuredByTorch(player))
             {
                 Investigate(player.transform.position, Brain.Walk);
                 return;
@@ -250,10 +239,6 @@ namespace PlayBarn
                     if (Arrived() || Time.time >= stateUntil)
                         BeginSearch();
                     break;
-                case MascotState.Chase:
-                    if (Time.time - lastSight > 0.9f)
-                        BeginSearch();
-                    break;
                 case MascotState.Search:
                     Search();
                     break;
@@ -265,6 +250,74 @@ namespace PlayBarn
                     }
                     break;
             }
+        }
+
+        internal bool CanSee(FirstPerson player)
+        {
+            if (player.IsHidden)
+                return false;
+
+            Vector3 origin = Rig.Face;
+            Vector3 offset = player.Eyes - Vector3.up * 0.20f - origin;
+            float distance = offset.magnitude;
+            if (distance > SightRange)
+                return false;
+            if (distance < 0.001f)
+                return true;
+
+            Vector3 direction = offset / distance;
+            return Vector3.Dot(Rig.Spotlight.forward, direction) >= SightHalfAngleDot &&
+                !Physics.Raycast(origin, direction, distance, BarnLayers.Occlusion, QueryTriggerInteraction.Ignore);
+        }
+
+        private void FollowSight(FirstPerson player, bool visible)
+        {
+            if (visible)
+            {
+                if (State != MascotState.Chase)
+                {
+                    inspection = null;
+                    inspectAt = 0;
+                    inspected.Clear();
+                    Enter(MascotState.Chase, 0);
+                }
+                lastSight = Time.time;
+                lastSeenHide = null;
+                memory = player.transform.position;
+                if (Brain.CanCatch(player, true, false))
+                    game.Caught(this);
+                else
+                    MoveTo(memory);
+                return;
+            }
+
+            float sinceSight = Time.time - lastSight;
+            if (sinceSight >= SightMemory)
+            {
+                inspection = null;
+                inspectAt = 0;
+                lastSeenHide = null;
+                pauseUntil = 0;
+                GoHome(MascotState.Patrol);
+                return;
+            }
+
+            bool recentSight = sinceSight < 0.82f;
+            if (Brain.CanCatch(player, false, recentSight))
+            {
+                game.Caught(this);
+                return;
+            }
+
+            if (Brain.RemembersHides && recentSight && player.IsHidden &&
+                (player.Hiding.SearchPoint - memory).sqrMagnitude < 2.5f * 2.5f &&
+                MascotBrain.Clear(Rig.Face, player.Hiding.SearchPoint + Vector3.up))
+                lastSeenHide = player.Hiding;
+
+            if (inspection != null)
+                Inspect();
+            else if (lastSeenHide != null && Arrived())
+                QueueInspection(false);
         }
 
         private void Patrol()
@@ -413,7 +466,7 @@ namespace PlayBarn
             }
         }
 
-        private void GoHome()
+        private void GoHome(MascotState state = MascotState.Return)
         {
             float distance = float.PositiveInfinity;
             for (int index = 0; index < tuning.Stops.Length; index++)
@@ -426,15 +479,28 @@ namespace PlayBarn
                 }
             }
 
-            Enter(MascotState.Return, 10);
+            Enter(state, 10);
             MoveTo(tuning.Stops[waypoint]);
         }
 
         private void Enter(MascotState state, float stay)
         {
+            bool chasing = state == MascotState.Chase;
+            if (chasing != (State == MascotState.Chase))
+            {
+                Rig.SetAlertEyes(chasing);
+                if (!chasing)
+                    Brain.EndVisualChase();
+                else if (Time.time >= nextScream)
+                {
+                    nextScream = Time.time + ScreamCooldown;
+                    game.Audio.Play(BarnCues.Scream, Rig.Face, 0.85f, 1f - 0.08f * (int)Id);
+                }
+            }
+
             State = state;
             stateUntil = Time.time + stay;
-            agent.speed = (state == MascotState.Chase ? Brain.Run : Brain.Walk) * Difficulty;
+            agent.speed = (chasing ? Brain.Run : Brain.Walk) * Difficulty;
         }
 
         private bool Arrived() =>
