@@ -7,6 +7,8 @@ namespace PlayBarn
     {
         public const string Knock = "barnaby_knocks";
         public const string Drag = "hollow_drag";
+        public const string DistantMetal = "distant_metal";
+        public const string CabinetCrack = "cabinet_crack";
         public const string Music = "milo_music_box";
         private const int Rate = 44100;
 
@@ -15,7 +17,8 @@ namespace PlayBarn
         public static void Install(BarnAudio audio)
         {
             if (clips == null || clips[0] == null)
-                clips = new[] { Knocks(), MetalDrag(), MusicBox() };
+                clips = new[] { Knocks(), MetalDrag(), MusicBox(), DistantImpact(false), DistantImpact(true),
+                    DirtStep(0), DirtStep(1) };
             foreach (AudioClip clip in clips)
                 audio.Register(clip);
         }
@@ -66,6 +69,38 @@ namespace PlayBarn
                 samples[note * length + index] = Tone(notes[note], time) * 0.53f * Mathf.Exp(-time * 25);
             }
             return Create(Music, samples);
+        }
+
+        private static AudioClip DistantImpact(bool metal)
+        {
+            var random = new Random(metal ? 1993 : 1992);
+            var samples = new float[Mathf.RoundToInt((metal ? 0.84f : 0.28f) * Rate)];
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float time = (float)i / Rate;
+                float ringing = metal ? Tone(178, time) + Tone(443, time) * 0.72f + Tone(718, time) * 0.28f
+                    : Tone(112, time) + Tone(211, time) * 0.3f;
+                float transient = Noise(random) * Mathf.Exp(-time * 110);
+                samples[i] = (ringing * Mathf.Exp(-time * (metal ? 6 : 24)) * 0.16f + transient * 0.4f) *
+                    Mathf.Min(1, time * 550);
+            }
+            return Create(metal ? DistantMetal : CabinetCrack, samples);
+        }
+
+        private static AudioClip DirtStep(int variation)
+        {
+            var random = new Random(2050 + variation);
+            var samples = new float[Mathf.RoundToInt(0.31f * Rate)];
+            float previous = 0;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float time = (float)i / Rate;
+                previous = Mathf.Lerp(previous, Noise(random), 0.08f);
+                float envelope = Mathf.Min(1, time * 340) * Mathf.Exp(-time * 14);
+                float gravel = Noise(random) * Mathf.Pow(Mathf.Abs(Tone(31 + variation * 3, time)), 4);
+                samples[i] = (previous * 0.52f + gravel * 0.24f) * envelope;
+            }
+            return Create("foot_Dirt" + variation, samples);
         }
 
         private static AudioClip Create(string name, float[] samples)

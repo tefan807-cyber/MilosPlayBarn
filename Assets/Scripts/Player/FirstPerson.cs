@@ -179,17 +179,21 @@ namespace PlayBarn
 
         private void Step(bool sprint, bool crouch)
         {
-            Surface surface = Surface.Tile;
-            if (Physics.Raycast(transform.position + Vector3.up * 0.22f, Vector3.down,
-                    out RaycastHit floor, 0.65f, BarnLayers.Occlusion, QueryTriggerInteraction.Ignore)
-                && floor.collider.TryGetComponent(out FloorSurface material))
-                surface = material.Kind;
-
+            Surface surface = SurfaceUnderfoot(transform.position);
             var point = transform.position + Vector3.up * 0.19f;
             float multiplier = surface == Surface.Glass ? 1.52f : surface == Surface.Steel ? 1.22f :
-                surface == Surface.Carpet ? 0.67f : 1f;
+                surface == Surface.Carpet ? 0.67f : surface == Surface.Dirt ? 0.82f : 1f;
             Game.Noise.Emit(point, (sprint ? 16.5f : crouch ? 1.45f : 5.8f) * multiplier, NoiseKind.Footstep);
             Game.Audio.Play("foot_" + surface + (foot++ & 1), point, sprint ? 0.75f : crouch ? 0.23f : 0.49f);
+        }
+
+        internal static Surface SurfaceUnderfoot(Vector3 position)
+        {
+            if (Physics.Raycast(position + Vector3.up * 0.22f, Vector3.down,
+                    out RaycastHit floor, 0.65f, BarnLayers.Occlusion, QueryTriggerInteraction.Ignore)
+                && floor.collider.TryGetComponent(out FloorSurface material))
+                return material.Kind;
+            return Surface.Tile;
         }
 
         private void Pose(float delta, bool leanRight)

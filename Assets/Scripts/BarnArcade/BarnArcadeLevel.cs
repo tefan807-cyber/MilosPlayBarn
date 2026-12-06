@@ -82,7 +82,9 @@ namespace PlayBarn
                     world.AddToNavigation(shape);
                     if (box.group == "Floors" || box.name == "Stair walk collider")
                         shape.gameObject.AddComponent<FloorSurface>().Kind =
-                            box.material == "wood" || box.material == "timber" ? Surface.Wood : Surface.Tile;
+                            box.name.EndsWith("apron", StringComparison.Ordinal) || box.name == "Front porch"
+                                ? Surface.Dirt : box.material == "wood" || box.material == "timber" ? Surface.Wood :
+                                box.material == "steel" ? Surface.Steel : Surface.Tile;
                 }
             }
 

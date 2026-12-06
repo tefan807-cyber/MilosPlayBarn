@@ -51,6 +51,7 @@ namespace PlayBarn
             yield return null;
 
             Require(game.IsPlaying && game.Objectives.Count == 0, "The night did not start clean.");
+            VerifyAmbience(game);
             Require(game.World.Pools.UsesPrebaked, "The original layout did not load its baked static lighting.");
             var torch = game.Player.Torch.GetComponent<Light>();
             Require(torch.intensity <= 1.5f && torch.spotAngle >= 70 && torch.range >= 24,
@@ -183,6 +184,8 @@ namespace PlayBarn
             game.StartBarnArcade();
             yield return null;
             Require(game.World.Pools.UsesPrebaked, "Barn Arcade did not load its baked static lighting.");
+            Require(FirstPerson.SurfaceUnderfoot(new Vector3(0, 0, -33)) == Surface.Dirt,
+                "The exterior apron did not use the dirt footstep surface.");
             Require(game.IsBarnArcade && game.World.SlideDoors.Count == 19 && game.World.Evidence.Count == 5,
                 "The selectable Barn Arcade level did not initialize.");
             var imported = game.World.Root.GetComponentsInChildren<Animatronic>();
@@ -233,6 +236,38 @@ namespace PlayBarn
             Debug.Log("BARN_ARCADE_SMOKE_OK");
             foreach (object frame in VerifySight(game))
                 yield return frame;
+        }
+
+        private static void VerifyAmbience(BarnGame game)
+        {
+            AudioSource hum = Array.Find(game.GetComponentsInChildren<AudioSource>(),
+                source => source.name == "Air conditioning");
+            Require(hum.spatialBlend == 1 && hum.isPlaying, "The distant room hum was not positional and running.");
+            Require(FirstPerson.SurfaceUnderfoot(new Vector3(6.5f, 0.2f, 19.8f)) == Surface.Wood &&
+                    FirstPerson.SurfaceUnderfoot(new Vector3(15.5f, 0.02f, 39.5f)) == Surface.Steel,
+                "Wood and metal floor colliders did not pick distinct steps.");
+            Require(game.Audio.Clip("foot_Dirt0") != game.Audio.Clip("foot_Dirt1"),
+                "Dirt footsteps did not have both samples.");
+            float due = game.Ambience.NextNoiseAt;
+            Require(due - Time.time >= 14.9f && due - Time.time <= 40,
+                "The first ambience cue was not scheduled at 15 to 40 seconds.");
+            game.Ambience.Tick(due);
+            Require(game.Ambience.NextNoiseAt - due >= 15 && game.Ambience.NextNoiseAt - due <= 40 &&
+                    Array.Exists(game.GetComponentsInChildren<AudioSource>(), source => source.isPlaying &&
+                        source.spatialBlend == 1 && (source.clip.name == BarnCues.DistantMetal ||
+                                                    source.clip.name == BarnCues.CabinetCrack)),
+                "The ambience timer did not play and reschedule a positional sound.");
+
+            var actor = game.World.Root.GetComponentInChildren<Animatronic>();
+            var player = game.Player;
+            Vector3 spawn = player.transform.position;
+            player.Unhide(actor.transform.position, 0);
+            game.Ambience.Tick(Time.time);
+            Require(!hum.isPlaying, "The background hum kept playing beside a mascot.");
+            player.Unhide(spawn, 0);
+            game.Ambience.Tick(Time.time);
+            Require(hum.isPlaying, "The hum did not resume after leaving the danger radius.");
+            Debug.Log("POSITIONAL_AUDIO_OK");
         }
 
         private static IEnumerable VerifySight(BarnGame game)

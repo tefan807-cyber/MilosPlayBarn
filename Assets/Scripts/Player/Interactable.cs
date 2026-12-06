@@ -20,7 +20,7 @@ namespace PlayBarn
         public const int Occlusion = (1 << Solid) | (1 << Device);
     }
 
-    public enum Surface { Tile, Carpet, Steel, Wood, Glass }
+    public enum Surface { Tile, Carpet, Steel, Wood, Glass, Dirt }
 
     public sealed class FloorSurface : MonoBehaviour
     {

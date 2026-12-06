@@ -32,6 +32,7 @@ namespace PlayBarn
         private BarnArt art;
         private BarnUI ui;
         private AudioSource roomtone;
+        internal ShiftAmbience Ambience { get; private set; }
         private ScareSequence scare;
         private PipSpecialJumpscare pipScare;
         private string message;
@@ -56,7 +57,9 @@ namespace PlayBarn
             art = new BarnArt();
             gameObject.AddComponent<BarnLook>().Install();
             Audio = new BarnAudio(transform, Save.settings);
-            roomtone = Audio.NewSource("Air conditioning", false);
+            roomtone = Audio.NewSource("Air conditioning", true);
+            roomtone.minDistance = 6f;
+            roomtone.maxDistance = 65f;
             Audio.Configure(roomtone, "roomtone", 0.25f, true, true);
             ui = gameObject.AddComponent<BarnUI>();
             ui.Install(this, art);
@@ -88,6 +91,7 @@ namespace PlayBarn
 
             if (IsPlaying)
             {
+                Ambience.Tick(Time.time);
                 // The window system can release the lock without a game mode change.
                 if (!IsSmokeTest && Application.isFocused && Cursor.lockState != CursorLockMode.Locked)
                     UpdateCursor();
@@ -124,6 +128,7 @@ namespace PlayBarn
                 if (animatronic.Install(World, route, 1))
                     animatronic.EnableTorch(true);
             }
+            Ambience = new ShiftAmbience(this, roomtone, barnArcade);
             foreach (PowerCircuit circuit in World.Power)
                 circuit.StartSpeakers();
             Say(IsBarnArcade ? "arcade.intro" : "shift.intro", 6.8f);
@@ -153,8 +158,10 @@ namespace PlayBarn
             pipScare = null;
             ScareFade = 0;
             Audio.StopEffects();
-            if (!roomtone.isPlaying)
-                roomtone.Play();
+            Ambience = null;
+            roomtone.Stop();
+            roomtone.transform.position = IsBarnArcade ? new Vector3(0, 2.9f, -14) : new Vector3(7, 2.6f, 7);
+            roomtone.Play();
             LastMascot = null;
             ReportLine = string.Empty;
             messageUntil = 0;
