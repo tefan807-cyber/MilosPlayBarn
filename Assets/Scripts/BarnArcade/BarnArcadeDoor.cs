@@ -6,7 +6,6 @@ namespace PlayBarn
     [RequireComponent(typeof(BarnManualDoor))]
     public sealed class BarnArcadeDoor : Interactable
     {
-        private const float BraceSeconds = 16f;
         private BarnManualDoor door;
         private BarnGame game;
         private float barredUntil;
@@ -34,7 +33,7 @@ namespace PlayBarn
         {
             if (IsBarred || !game.Tools.ConsumeBar())
                 return;
-            barredUntil = Time.time + BraceSeconds;
+            barredUntil = Time.time + WingDoor.BarSeconds;
             lastPry = float.NegativeInfinity;
             door.SetOpen(false);
             game.Audio.Play("bar", transform.position, 0.96f);
@@ -48,7 +47,7 @@ namespace PlayBarn
                 return;
             if (IsBarred)
             {
-                if (braceDelay >= BraceSeconds)
+                if (braceDelay >= WingDoor.BarSeconds)
                     return;
                 if (Time.time - lastPry > 0.85f)
                     pryStart = Time.time;

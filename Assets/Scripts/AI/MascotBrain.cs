@@ -13,7 +13,7 @@ namespace PlayBarn
         public float Persistence { get; }
         public float TorchRange { get; }
         internal virtual float SpotAngle => 53;
-        internal virtual float BraceDelay => 16;
+        internal virtual float BraceDelay => WingDoor.BarSeconds;
         internal virtual bool OpensDoors => true;
         internal virtual bool ChecksHiding => false;
         protected virtual float ZoneLead => 0;
@@ -143,8 +143,6 @@ namespace PlayBarn
         private float nextFoot;
 
         public HollowBrain(Animatronic owner, BarnGame game) : base(owner, game, 0.95f, 2.60f, 1.25f, 30, 9.7f) { }
-
-        internal override float BraceDelay => 6;
 
         internal override bool Hears(NoiseEvent sound)
         {

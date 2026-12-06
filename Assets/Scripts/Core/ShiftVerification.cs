@@ -52,6 +52,13 @@ namespace PlayBarn
                 yield break;
             }
 
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnMuseSmoke=2") >= 0)
+            {
+                foreach (object frame in VerifyBraceDuration(game))
+                    yield return frame;
+                yield break;
+            }
+
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnVhsSmoke") >= 0)
             {
                 VerifyCamcorder(game);
@@ -311,6 +318,42 @@ namespace PlayBarn
             Require(olderSave.HasFiledEvidence(1, Evidence.Key) && !olderSave.HasFiledEvidence(2, Evidence.Key),
                 "A previously completed shift did not backfill its evidence log.");
             Debug.Log("MUSE_SPEAKER_LOG_OK");
+        }
+
+        private static IEnumerable VerifyBraceDuration(BarnGame game)
+        {
+            foreach (bool arcade in new[] { false, true })
+            {
+                if (arcade)
+                    game.StartBarnArcade();
+                else
+                    game.StartNight(1);
+                foreach (Animatronic actor in game.World.Root.GetComponentsInChildren<Animatronic>())
+                    actor.enabled = false;
+
+                var wingDoor = arcade ? null : game.World.Doors[0];
+                var slidingDoor = arcade ? game.World.SlideDoors[0] : null;
+                Interactable door = (Interactable)wingDoor ?? slidingDoor;
+                float began = Time.time;
+                door.Alternate(game.Player);
+                do
+                {
+                    Require(arcade ? slidingDoor.IsBarred : wingDoor.IsBarred, "A brace released before six seconds.");
+                    yield return null;
+                }
+                while (Time.time - began < 5.95f);
+                while (Time.time - began < 6.05f)
+                    yield return null;
+
+                Require(!(arcade ? slidingDoor.IsBarred : wingDoor.IsBarred),
+                    "A brace held for longer than six seconds.");
+                door.Use(game.Player);
+                Require(arcade ? slidingDoor.GetComponent<BarnArcade.Environment.BarnManualDoor>().TargetOpen : wingDoor.IsOpen,
+                    "The door did not open after the brace released.");
+            }
+
+            Require(BarnUI.DeathTip(Mascot.Hollow).Contains("6 seconds"), "Hollow's death tip reported the wrong duration.");
+            Debug.Log("MUSE_BRACE_SIX_SECONDS_OK");
         }
 
         private static void VerifyAmbience(BarnGame game)

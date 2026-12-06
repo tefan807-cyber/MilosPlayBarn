@@ -530,7 +530,7 @@ namespace PlayBarn
         {
             Mascot.Barnaby => Words.Get("report.tip.Barnaby"),
             Mascot.Pip => Words.Get("report.tip.Pip"),
-            Mascot.Hollow => Words.Get("report.tip.Hollow"),
+            Mascot.Hollow => Words.Format("report.tip.Hollow", WingDoor.BarSeconds),
             Mascot.Milo => Words.Get("report.tip.Milo"),
             _ => throw new System.ArgumentOutOfRangeException(nameof(mascot))
         };

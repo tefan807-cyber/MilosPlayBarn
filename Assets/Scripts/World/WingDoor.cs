@@ -12,7 +12,7 @@ namespace PlayBarn
             Words.Get(IsOpen ? "door.close" : "door.open");
         public override string AlternatePrompt => IsBarred ? string.Empty : Words.Get("door.bar");
 
-        private const float BarSeconds = 16f;
+        internal const float BarSeconds = 6f;
         private BarnGame game;
         private Transform hinge;
         private Transform brace;
