@@ -82,8 +82,14 @@ namespace PlayBarn
                 return;
             }
 
-            if (IsPlaying && Input.GetKeyDown(KeyCode.Tab))
-                ui.ToggleClipboard();
+            if (IsPlaying)
+            {
+                // The window system can release the lock without a game mode change.
+                if (!IsSmokeTest && Application.isFocused && Cursor.lockState != CursorLockMode.Locked)
+                    UpdateCursor();
+                if (Input.GetKeyDown(KeyCode.Tab))
+                    ui.ToggleClipboard();
+            }
 
             if (ui.SubpageOpen || !Input.GetKeyDown(KeyCode.Return))
                 return;
@@ -268,19 +274,26 @@ namespace PlayBarn
         private void SetMode(GameMode mode)
         {
             Mode = mode;
-            bool capture = mode == GameMode.Playing || mode == GameMode.Caught;
             Time.timeScale = mode == GameMode.Paused || mode == GameMode.Dead ||
                 mode == GameMode.ShiftClear || mode == GameMode.ShiftEnded ? 0 : 1;
             AudioListener.pause = Time.timeScale == 0;
-            Cursor.lockState = capture && !IsSmokeTest ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = !capture || IsSmokeTest;
+            UpdateCursor();
             ui.ResetPages();
+        }
+
+        private void UpdateCursor()
+        {
+            bool capture = !IsSmokeTest && Application.isFocused && (IsPlaying || Mode == GameMode.Caught);
+            Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !capture;
         }
 
         private void OnApplicationFocus(bool focus)
         {
             if (!focus && IsPlaying && !IsSmokeTest)
                 Pause();
+            else
+                UpdateCursor();
         }
 
         private void OnApplicationQuit() => Store();

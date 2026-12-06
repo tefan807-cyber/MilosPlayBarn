@@ -58,7 +58,7 @@
     },
     {
       "key": "pause.help",
-      "value": "WASD move  ·  Shift sprint  ·  C crouch\nQ/X lean  ·  E interact  ·  F torch  ·  R throw"
+      "value": "WASD move  ·  Shift sprint  ·  C crouch\nQ/hold E lean  ·  Tap E interact  ·  F torch  ·  R throw"
     },
     {
       "key": "settings.label",
@@ -202,7 +202,7 @@
     },
     {
       "key": "interact",
-      "value": "E   {0}"
+      "value": "Tap E   {0}"
     },
     {
       "key": "alternate",
@@ -238,7 +238,7 @@
     },
     {
       "key": "hide.exit",
-      "value": "E   Come out"
+      "value": "Tap E   Come out"
     },
     {
       "key": "hide.still",

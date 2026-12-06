@@ -11,8 +11,9 @@ Extract the Windows x64 ZIP and open `MilosPlayBarn.exe`. Keep the executable, d
 | WASD and mouse | Move and look |
 | Left Shift | Sprint while moving forward |
 | C or Left Ctrl | Hold to crouch |
-| Q and X | Lean left and right |
-| E | Use the object under the reticle or leave a hiding place |
+| Hold Q | Lean left |
+| Hold E or X | Lean right |
+| Tap E | Use the object under the reticle or leave a hiding place |
 | F | Toggle the battery-powered torch |
 | G | Close and brace the targeted door |
 | R | Throw a can or plate |

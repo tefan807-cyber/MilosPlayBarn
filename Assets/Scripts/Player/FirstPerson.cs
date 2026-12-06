@@ -10,6 +10,7 @@ namespace PlayBarn
         private const float Crouching = 1.12f;
         private const float Reach = 2.25f;
         private const float LightSeconds = 310f;
+        private const float HoldToLeanSeconds = 0.18f;
 
         public BarnGame Game { get; private set; }
         public Camera View { get; private set; }
@@ -32,6 +33,7 @@ namespace PlayBarn
         private float hidingYaw;
         private float nextRustle;
         private float lean;
+        private float useKeyPressedAt = -1f;
         private int foot;
         private bool exhausted;
 
@@ -70,19 +72,23 @@ namespace PlayBarn
         private void Update()
         {
             if (!Game.IsPlaying)
+            {
+                useKeyPressedAt = -1f;
                 return;
+            }
 
             ReadLook();
+            bool use = ReadUseKey(out bool leanRight);
             if (IsHidden)
             {
-                UpdateHidden();
+                UpdateHidden(use, leanRight);
                 return;
             }
 
             Move(Time.deltaTime);
-            Pose(Time.deltaTime);
+            Pose(Time.deltaTime, leanRight);
             FindTarget();
-            if (Input.GetKeyDown(KeyCode.E) && Target != null)
+            if (use && Target != null)
                 Target.Use(this);
             if (Game.IsPlaying && Input.GetKeyDown(KeyCode.G) && Target != null)
                 Target.Alternate(this);
@@ -90,6 +96,22 @@ namespace PlayBarn
                 Game.Tools.Throw(this);
             if (Game.IsPlaying && Input.GetKeyDown(KeyCode.F))
                 Torch.Toggle();
+        }
+
+        private bool ReadUseKey(out bool leanRight)
+        {
+            float now = Time.unscaledTime;
+            if (Input.GetKeyDown(KeyCode.E))
+                useKeyPressedAt = now;
+
+            bool tracked = useKeyPressedAt >= 0;
+            bool held = tracked && now - useKeyPressedAt >= HoldToLeanSeconds;
+            leanRight = Input.GetKey(KeyCode.X) || (held && Input.GetKey(KeyCode.E));
+            if (Input.GetKey(KeyCode.E))
+                return false;
+
+            useKeyPressedAt = -1f;
+            return tracked && !held && Input.GetKeyUp(KeyCode.E);
         }
 
         private void ReadLook()
@@ -170,10 +192,10 @@ namespace PlayBarn
             Game.Audio.Play("foot_" + surface + (foot++ & 1), point, sprint ? 0.75f : crouch ? 0.23f : 0.49f);
         }
 
-        private void Pose(float delta)
+        private void Pose(float delta, bool leanRight)
         {
             cameraHeight = Mathf.MoveTowards(cameraHeight, IsCrouching ? 1.0f : 1.65f, delta * 4.1f);
-            float request = Axis(KeyCode.X, KeyCode.Q);
+            float request = (leanRight ? 1 : 0) - (Input.GetKey(KeyCode.Q) ? 1 : 0);
             float targetLean = request * 0.29f;
 
             if (Mathf.Abs(targetLean) > 0.001f)
@@ -217,10 +239,10 @@ namespace PlayBarn
             nextRustle = Time.time + 0.34f;
         }
 
-        private void UpdateHidden()
+        private void UpdateHidden(bool use, bool leanRight)
         {
             head.localRotation = Quaternion.Euler(pitch, 0, 0);
-            if (Input.GetKeyDown(KeyCode.E))
+            if (use)
             {
                 Hiding.Leave(this);
                 return;
@@ -228,7 +250,7 @@ namespace PlayBarn
 
             bool fidget = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.S) ||
                           Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.LeftShift) ||
-                          Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.X);
+                          Input.GetKey(KeyCode.Q) || leanRight;
             if (fidget && Time.time >= nextRustle)
             {
                 nextRustle = Time.time + 1.15f;
