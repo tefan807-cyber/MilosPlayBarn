@@ -672,6 +672,18 @@
     {"key": "controls.action.LeanRight", "value": "Lean right"},
     {"key": "controls.action.Throw", "value": "Throw"},
     {"key": "controls.action.Brace", "value": "Brace door"},
-    {"key": "controls.action.Clipboard", "value": "Clipboard"}
+    {"key": "controls.action.Clipboard", "value": "Clipboard"},
+    {"key": "lore.0", "value": "Barnaby was the first mascot to get his own name on the show schedule."},
+    {"key": "lore.1", "value": "Pip still remembers the sound of the workshop door closing."},
+    {"key": "lore.2", "value": "Three different maintenance numbers are stamped inside Hollow."},
+    {"key": "lore.3", "value": "Milo’s show loop ran on a separate circuit from the arcade cabinets."},
+    {"key": "lore.4", "value": "The old county map still marks the Play Barn as a livestock shed."},
+    {"key": "lore.5", "value": "A cassette marked BIRTHDAY was left in the watchman’s drawer."},
+    {"key": "lore.6", "value": "The fuse sleeve says to leave the show circuit on after closing."},
+    {"key": "lore.7", "value": "A child’s ribbon was tied through the service key’s bow."},
+    {"key": "lore.8", "value": "The ball pit opened the summer after the first birthday show."},
+    {"key": "lore.9", "value": "Pip was listed as off-site while her voice still played on the stage."},
+    {"key": "lore.10", "value": "The staff clock was seven minutes slow on closing night."},
+    {"key": "lore.11", "value": "Hollow says the voice in his speaker came from someone else."}
   ]
 }

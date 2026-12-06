@@ -75,7 +75,7 @@ namespace PlayBarn
 
         private void Update()
         {
-            if (!Game.IsPlaying)
+            if (!Game.IsPlaying || Game.Lore.Visible)
             {
                 useKeyPressedAt = -1f;
                 return;

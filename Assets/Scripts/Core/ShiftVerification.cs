@@ -451,6 +451,7 @@ namespace PlayBarn
             VerifyCamcorder(game);
             VerifyListening(game);
             VerifyFlashlight(game);
+            VerifyLore(game);
         }
 
         private static void VerifyCamcorder(BarnGame game)
@@ -523,6 +524,41 @@ namespace PlayBarn
             torch.Toggle();
             Require(torch.On, "The torch could not turn back on after recharging.");
             Debug.Log("RECHARGEABLE_TORCH_OK");
+        }
+
+        private static void VerifyLore(BarnGame game)
+        {
+            var facts = new HashSet<string>();
+            for (int i = 0; i < LoreCard.Count; i++)
+                Require(facts.Add(LoreCard.Fact(i)), "A lore line was duplicated.");
+            Require(facts.Count == 12, "The game did not provide twelve lore lines.");
+            int last = -1;
+            for (int choice = 0; choice < 64; choice++)
+            {
+                int next = LoreCard.Pick(last);
+                Require(next >= 0 && next < LoreCard.Count && next != last, "A lore line repeated.");
+                last = next;
+            }
+
+            game.ReturnToTitle();
+            game.PlayFromTitle(false);
+            LoreCard lore = game.Lore;
+            int first = lore.Last;
+            float start = lore.StartedAt;
+            lore.Tick(start + 3.95f);
+            Require(game.Mode == GameMode.Lore && lore.Visible && lore.Alpha == 1,
+                "The lore screen did not hold for four seconds.");
+            lore.Tick(start + 4.22f);
+            Require(game.IsPlaying && lore.Visible && lore.Alpha > 0 && lore.Alpha < 1,
+                "The lore screen did not fade into the shift.");
+            lore.Tick(start + 4.8f);
+            Require(game.IsPlaying && !lore.Visible, "The lore screen did not clear.");
+            game.ReturnToTitle();
+            game.PlayFromTitle(true);
+            Require(lore.Last != first && game.Mode == GameMode.Lore, "Consecutive plays showed the same lore.");
+            lore.Tick(lore.StartedAt + 4.8f);
+            Require(game.IsBarnArcade && !lore.Visible, "The lore did not lead to the alternate level.");
+            Debug.Log("LORE_TRANSITION_OK");
         }
 
         private static IEnumerable WaitForChase(Animatronic[] crew)

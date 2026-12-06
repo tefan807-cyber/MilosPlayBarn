@@ -181,7 +181,7 @@ namespace PlayBarn
             Fill(new Rect(x + 4, y + 278, 396, 1), WithAlpha(Ivory, 0.29f));
 
             if (Button(new Rect(x + 4, y + 316, 305, 58), Words.Get("menu.start"), true))
-                game.StartNight(game.Save.unlockedNight);
+                game.PlayFromTitle(false);
             if (Button(new Rect(x + 4, y + 386, 305, 47), Words.Get("menu.controls")))
                 page = Page.Controls;
             if (Button(new Rect(x + 4, y + 441, 305, 47), Words.Get("menu.settings")))
@@ -191,7 +191,7 @@ namespace PlayBarn
 
             Copy(x + 4, height - 68, 475, 31, "title.location", mono, Dim);
             if (Button(new Rect(width - 322, height - 85, 257, 43), Words.Get("arcade.start")))
-                game.StartBarnArcade();
+                game.PlayFromTitle(true);
             Marks(new Rect(35, 30, width - 70, height - 60), 16, WithAlpha(Ivory, 0.27f));
         }
 

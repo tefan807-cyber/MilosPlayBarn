@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PlayBarn
 {
-    public enum GameMode { Title, Playing, Paused, Caught, Dead, ShiftClear, ShiftEnded }
+    public enum GameMode { Title, Lore, Playing, Paused, Caught, Dead, ShiftClear, ShiftEnded }
 
     [DefaultExecutionOrder(-150)]
     public sealed class BarnGame : MonoBehaviour
@@ -29,6 +29,7 @@ namespace PlayBarn
         public Mascot? LastMascot { get; private set; }
         public bool IsSmokeTest { get; private set; }
         internal ControlBindings Controls { get; private set; }
+        internal LoreCard Lore { get; private set; }
 
         private BarnArt art;
         private BarnUI ui;
@@ -67,6 +68,7 @@ namespace PlayBarn
             Audio.Configure(roomtone, "roomtone", 0.25f, true, true);
             ui = gameObject.AddComponent<BarnUI>();
             ui.Install(this, art);
+            Lore = new LoreCard(transform, !IsSmokeTest);
             ApplySettings();
             ReturnToTitle();
             if (IsSmokeTest)
@@ -75,6 +77,9 @@ namespace PlayBarn
 
         private void Update()
         {
+            Lore.Tick(Time.unscaledTime);
+            if (Lore.Visible)
+                return;
             if (Mode == GameMode.Title)
                 title.Frame(Time.unscaledTime);
 
@@ -110,11 +115,19 @@ namespace PlayBarn
             if (ui.SubpageOpen || !Input.GetKeyDown(KeyCode.Return))
                 return;
             if (Mode == GameMode.Title)
-                StartNight(Mathf.Min(Save.unlockedNight, LastNight));
+                PlayFromTitle(false);
             else if (Mode == GameMode.Dead || Mode == GameMode.ShiftEnded)
                 Retry();
             else if (Mode == GameMode.ShiftClear)
                 ReturnToTitle();
+        }
+
+        internal void PlayFromTitle(bool barnArcade)
+        {
+            if (Mode != GameMode.Title)
+                return;
+            SetMode(GameMode.Lore);
+            Lore.Show(Time.unscaledTime, () => StartShift(Save.unlockedNight, barnArcade));
         }
 
         public void StartNight(int night) => StartShift(night, false);
@@ -311,7 +324,7 @@ namespace PlayBarn
         private void SetMode(GameMode mode)
         {
             Mode = mode;
-            Time.timeScale = mode == GameMode.Paused || mode == GameMode.Dead ||
+            Time.timeScale = mode == GameMode.Lore || mode == GameMode.Paused || mode == GameMode.Dead ||
                 mode == GameMode.ShiftClear || mode == GameMode.ShiftEnded ? 0 : 1;
             AudioListener.pause = Time.timeScale == 0;
             UpdateCursor();
