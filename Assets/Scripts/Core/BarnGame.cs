@@ -128,6 +128,7 @@ namespace PlayBarn
 
         private void CreateShift()
         {
+            var shiftTimer = System.Diagnostics.Stopwatch.StartNew();
             if (World != null)
                 World.Dispose();
             if (scareRoot != null)
@@ -153,6 +154,7 @@ namespace PlayBarn
             Player.Install(this, ArcadeFloor.Start, 0);
             Tools = new Throwables(this, art, World.Root, 3, 1);
             ApplySettings();
+            Debug.Log($"SHIFT_BUILD_MS {shiftTimer.ElapsedMilliseconds}");
         }
 
         private void OnEvidence(Evidence found)
