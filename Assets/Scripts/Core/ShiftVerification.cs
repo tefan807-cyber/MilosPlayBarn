@@ -224,6 +224,7 @@ namespace PlayBarn
                 foreach (object frame in VerifyScare(game, actor))
                     yield return frame;
                 game.Retry();
+                Require(game.Player.enabled, "Retry did not restore player movement and mouse look.");
             }
             foreach (EvidencePickup item in game.World.Evidence)
                 item.Use(game.Player);
@@ -265,14 +266,14 @@ namespace PlayBarn
                     actor.Id + " did not enforce the three-dimensional twenty-five-metre audio limit.");
             }
             var pipBody = pip.Rig.Parts.GetComponentInChildren<MeshRenderer>();
-            Require(!pipBody.enabled && IsClipPlaying(pip, BarnCues.Wheels),
-                "Pip should be invisible in the dark with audible wheels.");
+            Require(!pipBody.enabled && pip.Rig.Parts.wheels.Length == 0 && !pip.Voice.Source.isPlaying,
+                "Pip should have the replacement wheel-free rig and no idle audio.");
             player.Unhide(floor.position + Vector3.right * 13, 270);
             player.Torch.Toggle();
             yield return null;
             yield return null;
-            Require(pipBody.enabled && pip.GetComponent<NavMeshAgent>().isStopped && IsClipPlaying(pip, BarnCues.Wheels),
-                "The flashlight did not reveal and stop Pip while keeping her wheel cue.");
+            Require(pipBody.enabled && pip.GetComponent<NavMeshAgent>().isStopped,
+                "The flashlight did not reveal and stop Pip.");
             player.Torch.Extinguish();
             yield return null;
             yield return null;
@@ -293,7 +294,7 @@ namespace PlayBarn
                 yield return null;
             Require(hollow.State == MascotState.Search, "Hollow did not search around the last footstep.");
             Debug.Log("HOLLOW_SOUND_OK");
-            Debug.Log("PIP_TORCH_WHEELS_OK");
+            Debug.Log("PIP_TORCH_WALK_OK");
             Debug.Log("MASCOT_AUDIO_RANGE_OK");
 
             var worldText = game.World.Root.GetComponentsInChildren<TMPro.TextMeshPro>();
@@ -429,8 +430,18 @@ namespace PlayBarn
             var patrolMeshes = new HashSet<Mesh>(Array.ConvertAll(
                 actor.Rig.Parts.GetComponentsInChildren<MeshFilter>(), filter => filter.sharedMesh));
             game.Caught(actor);
+            bool pip = actor.Id == Mascot.Pip;
             var model = Array.Find(game.GetComponentsInChildren<MascotParts>(),
-                parts => parts.transform.parent.name == "Close view");
+                parts => parts.transform.parent.name == (pip ? "Pip approach" : "Close view"));
+            Require(!pip || !game.Player.enabled && !actor.enabled && model.GetComponent<PipSpecialJumpscare>().IsPlaying,
+                "The exclusive Pip scare failed to lock the player controls and pursuer.");
+            if (pip)
+            {
+                AudioSource voice = model.GetComponentInChildren<AudioSource>();
+                Require(voice != null && voice.clip == Resources.Load<MascotVoiceLibrary>("BarnArcade/MascotVoices").pipScare,
+                    "Pip did not use the new scream from PipSpecial.");
+                Debug.Log("PIP_SPECIAL_LOCK_AND_AUDIO_OK");
+            }
             Require(model != null && model.name == actor.Id + "(Clone)" && model.BindParts(),
                 "The scare did not instantiate the articulated " + actor.Id + " GLB.");
             var portraitMeshes = new HashSet<Mesh>(Array.ConvertAll(
@@ -440,20 +451,22 @@ namespace PlayBarn
 
             Quaternion restingJaw = model.jaw.localRotation;
             float deadline = Time.realtimeSinceStartup + 6;
-            while (game.Mode == GameMode.Caught && game.ScareProgress < 2.20f / ScareSequence.Duration &&
+            while (game.Mode == GameMode.Caught &&
+                   game.ScareProgress < (pip ? 1.86f / PipSpecialJumpscare.Duration : 2.20f / ScareSequence.Duration) &&
                    Time.realtimeSinceStartup < deadline)
                 yield return null;
 
             Vector3 face = game.Player.View.WorldToViewportPoint(
-                model.Head.TransformPoint(new Vector3(0, 0.17f, 0.14f)));
+                pip ? model.Head.position : model.Head.TransformPoint(new Vector3(0, 0.17f, 0.14f)));
             Require(game.Mode == GameMode.Caught && face.z > game.Player.View.nearClipPlane &&
                     face.x > 0.12f && face.x < 0.88f && face.y > 0.12f && face.y < 0.88f,
                 "The imported face is out of frame for " + actor.Id);
             Require(Quaternion.Angle(restingJaw, model.jaw.localRotation) > 5,
                 "The imported scare jaw did not move for " + actor.Id);
-            Require(IsClipPlaying(actor, "sc_" + actor.Id.ToString().ToLowerInvariant()) &&
-                    actor.Voice.Source.transform.IsChildOf(model.transform.parent),
-                "The attack did not play the assigned scream from the articulated scare model for " + actor.Id);
+            if (!pip)
+                Require(IsClipPlaying(actor, "sc_" + actor.Id.ToString().ToLowerInvariant()) &&
+                        actor.Voice.Source.transform.IsChildOf(model.transform.parent),
+                    "The attack did not play the assigned scream from the articulated scare model for " + actor.Id);
             Debug.Log("SCARE_MODEL_OK " + actor.Id);
 
             while (game.Mode == GameMode.Caught && Time.realtimeSinceStartup < deadline)

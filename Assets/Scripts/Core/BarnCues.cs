@@ -7,7 +7,6 @@ namespace PlayBarn
     {
         public const string Knock = "barnaby_knocks";
         public const string Drag = "hollow_drag";
-        public const string Wheels = "pip_wheels";
         public const string Music = "milo_music_box";
         private const int Rate = 44100;
 
@@ -16,7 +15,7 @@ namespace PlayBarn
         public static void Install(BarnAudio audio)
         {
             if (clips == null || clips[0] == null)
-                clips = new[] { Knocks(), MetalDrag(), MusicBox(), WheelLoop() };
+                clips = new[] { Knocks(), MetalDrag(), MusicBox() };
             foreach (AudioClip clip in clips)
                 audio.Register(clip);
         }
@@ -67,19 +66,6 @@ namespace PlayBarn
                 samples[note * length + index] = Tone(notes[note], time) * 0.53f * Mathf.Exp(-time * 25);
             }
             return Create(Music, samples);
-        }
-
-        private static AudioClip WheelLoop()
-        {
-            var samples = new float[Rate];
-            for (int i = 0; i < samples.Length; i++)
-            {
-                float time = (float)i / Rate;
-                float bearing = Mathf.Pow(0.5f + 0.5f * Tone(7, time), 6);
-                float rattle = (Tone(181, time) + 0.36f * Tone(433, time) + 0.22f * Tone(917, time)) * bearing;
-                samples[i] = Tone(48, time) * 0.19f + Tone(81, time) * 0.10f + rattle * 0.20f;
-            }
-            return Create(Wheels, samples);
         }
 
         private static AudioClip Create(string name, float[] samples)

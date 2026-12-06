@@ -11,7 +11,7 @@ Original art and sound made for Milo’s Play Barn are dedicated to the public d
 | Two footsteps per surface in `foot_Tile{0,1}.ogg`, `foot_Carpet{0,1}.ogg`, `foot_Steel{0,1}.ogg`, `foot_Wood{0,1}.ogg`, and `foot_Glass{0,1}.ogg` | [Original sound recipes](Tools/make_assets.py) and [Audio](Assets/Resources/Audio) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `drawer.ogg`, `door.ogg`, `bar.ogg`, `can.ogg`, `plate.ogg`, `pickup.ogg`, `switch.ogg`, `fabric.ogg`, `stinger.ogg`, `static.ogg` | [Original sound recipes](Tools/make_assets.py) and [Audio](Assets/Resources/Audio) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `tell_Barnaby.ogg`, `tell_Pip.ogg`, `tell_Hollow.ogg`, `tell_Milo.ogg`, `roomtone.ogg`, `showloop.ogg` | [Original sound and music recipes](Tools/make_assets.py) and [Audio](Assets/Resources/Audio) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Barnaby’s knocks, Pip’s wheel loop, Hollow’s drag, and Milo’s music box | [Runtime audio recipes](Assets/Scripts/Core/BarnCues.cs) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Barnaby’s knocks, Hollow’s drag, and Milo’s music box | [Runtime audio recipes](Assets/Scripts/Core/BarnCues.cs) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `BarlowCondensed-Bold.ttf`, by Jeremy Tribby | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | [SIL OFL 1.1](Assets/Resources/Fonts/BarlowCondensed-OFL.txt) |
 | `IBMPlexMono-Regular.ttf`, by IBM and Bold Monday | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/ibmplexmono) | [SIL OFL 1.1](Assets/Resources/Fonts/IBMPlexMono-OFL.txt) |
 | `MetalMania-Regular.ttf` and its TextMeshPro SDF atlas, by the Metal Mania Project Authors | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/metalmania) | [SIL OFL 1.1](Assets/Resources/Fonts/MetalMania-OFL.txt) |
@@ -27,3 +27,4 @@ Original art and sound made for Milo’s Play Barn are dedicated to the public d
 | Barnaby, Pip, Hollow, and Milo articulated GLBs and `MascotParts.cs` | User attachment `Barn_Arcade_Articulated_Mascots (1).zip` | Unspecified |
 | Barn Arcade layout, palette, base-color and normal textures, sliding-door audio, and `BarnManualDoor.cs` | User attachment `Barn_Arcade_Unity_Environment.zip` | Unspecified |
 | Eight spoken and scream recordings in [Assets/BarnArcade/Audio](Assets/BarnArcade/Audio) | User attachment `mascot_voices.zip`, transcoded from Opus to Vorbis for Unity import | Unspecified |
+| Pip V3 GLB and its doll scream and breaking metal cues | User attachment `Pip_V3.zip` | Unspecified |

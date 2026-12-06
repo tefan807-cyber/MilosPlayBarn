@@ -23,7 +23,7 @@ namespace PlayBarn
         public Throwables Tools { get; private set; }
         public ObjectiveTracker Objectives { get; private set; }
         public string Message => Time.unscaledTime < messageUntil ? message : string.Empty;
-        public float ScareProgress => scare?.Progress ?? 0;
+        public float ScareProgress => pipScare != null ? pipScare.Progress : scare?.Progress ?? 0;
         public float ScareFade { get; internal set; }
         public string ReportLine { get; private set; }
         public Mascot? LastMascot { get; private set; }
@@ -33,6 +33,7 @@ namespace PlayBarn
         private BarnUI ui;
         private AudioSource roomtone;
         private ScareSequence scare;
+        private PipSpecialJumpscare pipScare;
         private string message;
         private float messageUntil;
 
@@ -69,8 +70,8 @@ namespace PlayBarn
         {
             if (Mode == GameMode.Caught)
             {
-                if (scare.Tick(Time.unscaledTime))
-                    SetMode(GameMode.Dead);
+                if (scare != null && scare.Tick(Time.unscaledTime))
+                    FinishCapture();
                 return;
             }
 
@@ -149,6 +150,7 @@ namespace PlayBarn
                 World.Dispose();
             scare?.Dispose();
             scare = null;
+            pipScare = null;
             ScareFade = 0;
             Audio.StopEffects();
             if (!roomtone.isPlaying)
@@ -221,10 +223,19 @@ namespace PlayBarn
             Player.Torch.Extinguish();
             SetMode(GameMode.Caught);
             foreach (Animatronic actor in World.Root.GetComponentsInChildren<Animatronic>(true))
-                if (actor != mascot)
+                if (actor != mascot || mascot.Id == Mascot.Pip)
                     actor.Voice?.Silence();
-            scare = ScareSequence.Begin(this, mascot);
+
+            if (mascot.Id == Mascot.Pip)
+            {
+                Audio.StopEffects();
+                pipScare = PipCapture.Begin(this, mascot);
+            }
+            else
+                scare = ScareSequence.Begin(this, mascot);
         }
+
+        internal void FinishCapture() => SetMode(GameMode.Dead);
 
         public void Pause()
         {

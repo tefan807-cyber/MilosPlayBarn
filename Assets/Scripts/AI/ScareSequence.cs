@@ -43,7 +43,7 @@ namespace PlayBarn
             // This insert sits above both levels and stays in the baked light atlas in XZ.
             stage = BarnArt.Node("Scare insert", game.transform, new Vector3(9.8f, 16, 6.16f));
             figure = BarnArt.Node("Close view", stage, Vector3.forward * (mascot == Mascot.Milo ? 1.6f : 3.4f),
-                mascot == Mascot.Pip ? 216 : 180);
+                180);
             var rig = new ArticulatedMascot(figure, mascot);
             parts = rig.Parts;
             // The cinematic drives the supplied joint poses on its unscaled timeline.
@@ -138,7 +138,6 @@ namespace PlayBarn
 
         private float HeadTilt(float amount) => mascot switch
         {
-            Mascot.Pip => 22,
             Mascot.Milo => 12,
             _ => 8 * amount
         };

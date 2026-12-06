@@ -11,7 +11,6 @@ namespace PlayBarn
         private BarnGame game;
         private AudioClip speech;
         private AudioClip scream;
-        private AudioClip wheels;
         private bool pendingScream;
         private bool cinematic;
         private float nextSpeech;
@@ -28,8 +27,6 @@ namespace PlayBarn
                 throw new InvalidOperationException("Missing mascot voice library.");
             speech = library.speech[(int)mascot];
             scream = library.screams[(int)mascot];
-            if (mascot == Mascot.Pip)
-                wheels = game.Audio.Clip(BarnCues.Wheels);
 
             Source = GetComponent<AudioSource>();
             Source.playOnAwake = false;
@@ -101,15 +98,12 @@ namespace PlayBarn
                 pendingScream = false;
                 TryScream();
             }
-            if (game.IsPlaying && wheels != null && !Source.isPlaying)
-                Play(wheels, 0.63f, loop: true);
         }
 
-        private void Play(AudioClip clip, float volume, float pitch = 1, bool loop = false)
+        private void Play(AudioClip clip, float volume, float pitch = 1)
         {
             Source.Stop();
             Source.clip = clip;
-            Source.loop = loop;
             Source.pitch = pitch;
             gain = volume;
             Refresh();

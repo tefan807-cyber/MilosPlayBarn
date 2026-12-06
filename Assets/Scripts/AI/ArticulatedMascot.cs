@@ -26,10 +26,12 @@ namespace PlayBarn
             var model = UnityEngine.Object.Instantiate(prefab, root, false);
             Parts = model.GetComponent<MascotParts>();
             Parts.Root = root;
+            if (mascot == Mascot.Pip)
+                PipSpecialJumpscare.TuneWalk(Parts);
             renderers = model.GetComponentsInChildren<MeshRenderer>();
             string eyeMesh = mascot switch
             {
-                Mascot.Pip => "Head__chrome",
+                Mascot.Pip => "Eye_R__led",
                 Mascot.Milo => "Head__lens",
                 _ => "Head__eye"
             };
@@ -37,7 +39,7 @@ namespace PlayBarn
             if (Eyes == null)
                 throw new InvalidOperationException("Missing eye mesh on " + mascot);
             var faceOffset = mascot == Mascot.Pip
-                ? new Vector3(0, 0.20f, 0.30f)
+                ? new Vector3(0, 0.055f, 0.17f)
                 : new Vector3(0, 0.20f, 0.24f);
             Spotlight = BarnArt.Node("Mascot torch", Parts.Head, faceOffset);
         }

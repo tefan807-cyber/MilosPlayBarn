@@ -29,12 +29,17 @@ namespace PlayBarn
             var ids = (Mascot[])Enum.GetValues(typeof(Mascot));
             library.speech = Array.ConvertAll(ids, id => Clip(id, ""));
             library.screams = Array.ConvertAll(ids, id => Clip(id, "sc_"));
+            const string pip = "Assets/BarnArcade/Mascots/PipSpecial/Audio/";
+            library.pipScare = Clip(pip + "sc_pip.ogg");
+            library.pipMetal = Clip(pip + "sc_pip_metal.ogg");
             EditorUtility.SetDirty(library);
         }
 
-        private static AudioClip Clip(Mascot id, string prefix)
+        private static AudioClip Clip(Mascot id, string prefix) =>
+            Clip("Assets/BarnArcade/Audio/" + prefix + id.ToString().ToLowerInvariant() + ".ogg");
+
+        private static AudioClip Clip(string file)
         {
-            string file = "Assets/BarnArcade/Audio/" + prefix + id.ToString().ToLowerInvariant() + ".ogg";
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(file);
             if (clip == null)
                 throw new InvalidOperationException("Missing supplied mascot audio: " + file);

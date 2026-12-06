@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9cda97bdf94357362a16f3d2480358ca, type: 3}
   m_Name: MascotVoices
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   speech:
   - {fileID: 8300000, guid: 6a8fe6a313317a4228ad61db04ad856a, type: 3}
   - {fileID: 8300000, guid: a28bbd5a593e557a994797b19159dd92, type: 3}
@@ -22,3 +22,5 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 752e431dea85918e4a27af38ca22db69, type: 3}
   - {fileID: 8300000, guid: 36af146e08a654c438807ad5f2afa780, type: 3}
   - {fileID: 8300000, guid: 1ab8101eb6ce77686bf01f3e5ea358c3, type: 3}
+  pipScare: {fileID: 8300000, guid: e6acffa0c991ca0fa98fa4ec7fe64c2e, type: 3}
+  pipMetal: {fileID: 8300000, guid: b746c961dcffc6682bb497f1c3d2b0ed, type: 3}

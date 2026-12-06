@@ -586,7 +586,7 @@
     },
     {
       "key": "report.tip.Pip",
-      "value": "Aim the torch at Pip to make her visible and stop her wheels from moving. Listen for the wheels when the beam points away."
+      "value": "Aim the torch at Pip to reveal her and stop her approach. Keep the beam on her as you back away."
     },
     {
       "key": "report.tip.Hollow",

@@ -6,5 +6,7 @@ namespace PlayBarn
     {
         public AudioClip[] speech;
         public AudioClip[] screams;
+        public AudioClip pipScare;
+        public AudioClip pipMetal;
     }
 }

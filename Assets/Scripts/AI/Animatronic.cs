@@ -161,9 +161,9 @@ namespace PlayBarn
             if (player.IsHidden || !player.Torch.On)
                 return false;
             Vector3 light = player.Torch.transform.position;
-            Vector3 wheelCabinet = transform.position + Vector3.up * 0.52f;
+            Vector3 pipBody = transform.position + Vector3.up * 0.52f;
             return player.Torch.Covers(Rig.Face) && MascotBrain.Clear(light, Rig.Face) ||
-                   player.Torch.Covers(wheelCabinet) && MascotBrain.Clear(light, wheelCabinet);
+                   player.Torch.Covers(pipBody) && MascotBrain.Clear(light, pipBody);
         }
 
         private void Face(Vector3 direction, float delta)
