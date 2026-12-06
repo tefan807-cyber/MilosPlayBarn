@@ -3,6 +3,8 @@ using UnityEngine;
 
 namespace PlayBarn
 {
+    public enum Mascot { Barnaby, Pip, Hollow, Milo }
+
     public sealed class ArticulatedMascot
     {
         public MascotParts Parts { get; }

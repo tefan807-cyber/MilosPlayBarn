@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace PlayBarn
 {
     // The supplied GLBs use translation-only joint nodes and tightly packed mesh attributes.
-    [ScriptedImporter(1, "glb")]
+    [ScriptedImporter(2, "glb")]
     internal sealed class BarnMascotImporter : ScriptedImporter
     {
         [Serializable] private class Model
@@ -82,7 +82,7 @@ namespace PlayBarn
                     foreach (int child in node.children)
                         nodes[child].transform.SetParent(transform, false);
                 if (node.matrix != null)
-                    transform.localPosition = new Vector3(node.matrix[12], node.matrix[13], node.matrix[14]);
+                    transform.localPosition = new Vector3(-node.matrix[12], node.matrix[13], node.matrix[14]);
                 if (node.children != null || node.mesh < 0)
                     continue;
 
@@ -97,13 +97,9 @@ namespace PlayBarn
                 mesh.colors32 = vertexColors;
                 Accessor triangles = Seek(primitive.indices, 5125);
                 var indices = new int[triangles.count];
-                // Keep the authored +Z front and reverse winding for Unity's convention.
-                for (int j = 0; j < indices.Length; j += 3)
-                {
+                // Mirroring X converts handedness while keeping the authored +Z front.
+                for (int j = 0; j < indices.Length; j++)
                     indices[j] = file.ReadInt32();
-                    indices[j + 2] = file.ReadInt32();
-                    indices[j + 1] = file.ReadInt32();
-                }
                 mesh.triangles = indices;
                 mesh.RecalculateBounds();
                 nodes[i].AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -135,7 +131,7 @@ namespace PlayBarn
                 Accessor accessor = Seek(index, 5126);
                 var values = new Vector3[accessor.count];
                 for (int j = 0; j < values.Length; j++)
-                    values[j] = new Vector3(file.ReadSingle(), file.ReadSingle(), file.ReadSingle());
+                    values[j] = new Vector3(-file.ReadSingle(), file.ReadSingle(), file.ReadSingle());
                 return values;
             }
         }

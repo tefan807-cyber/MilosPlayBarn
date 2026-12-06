@@ -135,8 +135,8 @@ namespace PlayBarn
             SetMode(GameMode.Title);
             CreateShift();
             Transform titleModel = BarnArt.Node("Title display", World.Root, new Vector3(7.07f, 0.19f, 19.73f), 185f);
-            var rig = new MascotRig(art, titleModel, Mascot.Barnaby);
-            rig.Motion(0, 12, false, 0.1f);
+            var rig = new ArticulatedMascot(titleModel, Mascot.Barnaby);
+            rig.Look(12);
             Transform camera = Player.View.transform;
             camera.SetPositionAndRotation(ArcadeFloor.TitleCamera,
                 Quaternion.LookRotation(ArcadeFloor.TitleFocus - ArcadeFloor.TitleCamera));

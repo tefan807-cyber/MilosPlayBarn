@@ -139,11 +139,8 @@ namespace PlayBarn
                 "Pause did not freeze the shift.");
             game.Resume();
 
-            game.Caught(target);
-            float until = Time.realtimeSinceStartup + 5;
-            while (game.Mode == GameMode.Caught && Time.realtimeSinceStartup < until)
-                yield return null;
-            Require(game.Mode == GameMode.Dead, "The scare never advanced to the death screen.");
+            foreach (object frame in VerifyScare(game, target))
+                yield return frame;
 
             game.StartNight(1);
             Require(game.IsPlaying && game.Objectives.Count == 0 && game.Tools.Bars == 3 &&
@@ -216,11 +213,52 @@ namespace PlayBarn
             Require(sliding.IsBarred && game.Tools.Bars == 2, "Sliding door did not accept a brace.");
             game.Retry();
             Require(game.IsBarnArcade && game.Tools.Bars == 3, "Retry did not reload Barn Arcade.");
+            foreach (Mascot id in new[] { Mascot.Pip, Mascot.Hollow, Mascot.Milo })
+            {
+                var actor = Array.Find(game.World.Root.GetComponentsInChildren<Animatronic>(), mascot => mascot.Id == id);
+                foreach (object frame in VerifyScare(game, actor))
+                    yield return frame;
+                game.Retry();
+            }
             foreach (EvidencePickup item in game.World.Evidence)
                 item.Use(game.Player);
             Require(game.Mode == GameMode.ShiftClear && game.Save.clearedNights == 3,
                 "Collecting Barn Arcade evidence did not file its own completion.");
             Debug.Log("BARN_ARCADE_SMOKE_OK");
+        }
+
+        private static IEnumerable VerifyScare(BarnGame game, Animatronic actor)
+        {
+            var patrolMeshes = new HashSet<Mesh>(Array.ConvertAll(
+                actor.Rig.Parts.GetComponentsInChildren<MeshFilter>(), filter => filter.sharedMesh));
+            game.Caught(actor);
+            var model = Array.Find(game.GetComponentsInChildren<MascotParts>(),
+                parts => parts.transform.parent.name == "Close view");
+            Require(model != null && model.name == actor.Id + "(Clone)" && model.BindParts(),
+                "The scare did not instantiate the articulated " + actor.Id + " GLB.");
+            var portraitMeshes = new HashSet<Mesh>(Array.ConvertAll(
+                model.GetComponentsInChildren<MeshFilter>(), filter => filter.sharedMesh));
+            Require(portraitMeshes.Count > 0 && portraitMeshes.SetEquals(patrolMeshes),
+                "The scare used different meshes from the patrol for " + actor.Id);
+
+            Quaternion restingJaw = model.jaw.localRotation;
+            float deadline = Time.realtimeSinceStartup + 6;
+            while (game.Mode == GameMode.Caught && game.ScareProgress < 2.20f / ScareSequence.Duration &&
+                   Time.realtimeSinceStartup < deadline)
+                yield return null;
+
+            Vector3 face = game.Player.View.WorldToViewportPoint(
+                model.Head.TransformPoint(new Vector3(0, 0.17f, 0.14f)));
+            Require(game.Mode == GameMode.Caught && face.z > game.Player.View.nearClipPlane &&
+                    face.x > 0.12f && face.x < 0.88f && face.y > 0.12f && face.y < 0.88f,
+                "The imported face is out of frame for " + actor.Id);
+            Require(Quaternion.Angle(restingJaw, model.jaw.localRotation) > 5,
+                "The imported scare jaw did not move for " + actor.Id);
+            Debug.Log("SCARE_MODEL_OK " + actor.Id);
+
+            while (game.Mode == GameMode.Caught && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Require(game.Mode == GameMode.Dead, "The scare never advanced to the death screen for " + actor.Id);
         }
 
         private static bool HasClearRay(EvidencePickup item)
