@@ -16,6 +16,7 @@ namespace PlayBarn
         private float nextSpeech;
         private float nextScream;
         private float gain;
+        private bool footstep;
 
         internal AudioSource Source { get; private set; }
 
@@ -49,10 +50,10 @@ namespace PlayBarn
             Play(speech, 0.96f);
         }
 
-        internal void Cue(string id, float volume, float pitch = 1)
+        internal void Cue(string id, float volume, float pitch = 1, bool isFootstep = false)
         {
             if (!cinematic && !pendingScream && !Source.isPlaying)
-                Play(game.Audio.Clip(id), volume, pitch);
+                Play(game.Audio.Clip(id), volume, pitch, isFootstep);
         }
 
         internal void Silence()
@@ -100,19 +101,20 @@ namespace PlayBarn
             }
         }
 
-        private void Play(AudioClip clip, float volume, float pitch = 1)
+        private void Play(AudioClip clip, float volume, float pitch = 1, bool isFootstep = false)
         {
             Source.Stop();
             Source.clip = clip;
             Source.pitch = pitch;
             gain = volume;
+            footstep = isFootstep;
             Refresh();
             Source.Play();
         }
 
         private void Refresh()
         {
-            Source.volume = gain * game.Save.settings.effects;
+            Source.volume = gain * game.Save.settings.effects * (footstep ? game.Listening.FootstepGain : 1f);
             Source.mute = (transform.position - game.Player.Eyes).sqrMagnitude >= HearingRange * HearingRange;
         }
     }

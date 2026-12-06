@@ -643,6 +643,9 @@
     { "key": "video.rec", "value": "VHS  /  REC" },
     { "key": "video.status", "value": "BAT {0}%  /  CLIPS {1}/3" },
     { "key": "video.battery", "value": "Camcorder battery empty. Switch it off to recharge." },
-    { "key": "video.saved", "value": "Footage saved to the shift archive." }
+    { "key": "video.saved", "value": "Footage saved to the shift archive." },
+    { "key": "listen.ready", "value": "L  /  WAIT AND LISTEN" },
+    { "key": "listen.active", "value": "LISTENING  /  {0}s" },
+    { "key": "listen.cooldown", "value": "LISTEN  /  READY IN {0}s" }
   ]
 }

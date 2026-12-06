@@ -415,6 +415,7 @@ namespace PlayBarn
             Debug.Log("MASCOT_VOICE_SEQUENCE_OK");
             Debug.Log("VISION_CHASE_SMOKE_OK");
             VerifyCamcorder(game);
+            VerifyListening(game);
         }
 
         private static void VerifyCamcorder(BarnGame game)
@@ -442,6 +443,29 @@ namespace PlayBarn
             game.Retry();
             Require(game.Player.Video.Recorded == 1, "Recorded evidence was lost on Retry.");
             Debug.Log("VHS_CAMCORDER_OK");
+        }
+
+        private static void VerifyListening(BarnGame game)
+        {
+            ListeningFocus focus = game.Listening;
+            var source = game.World.Root.GetComponentInChildren<Animatronic>().Voice;
+            source.Cue("foot_Wood0", 0.3f, isFootstep: true);
+            float now = Time.time;
+            float normal = source.Source.volume;
+            Require(focus.TryStart(now) && game.Player.MovementLocked && game.Audio.MusicScale == 0.25f,
+                "Listening did not lock movement and reduce the music.");
+            source.Silence();
+            source.Cue("foot_Wood0", 0.3f, isFootstep: true);
+            Require(Mathf.Approximately(source.Source.volume, normal * 2),
+                "Listening did not double mascot footsteps.");
+            focus.Tick(now + 3.99f);
+            Require(focus.Active && !focus.TryStart(now + 3.99f), "Listening ended early or stacked.");
+            focus.Tick(now + 4f);
+            Require(!game.Player.MovementLocked && game.Audio.MusicScale == 1 && !focus.TryStart(now + 13.99f),
+                "Listening did not restore movement/music or enforce its cooldown.");
+            Require(focus.TryStart(now + 14f), "Listening was unavailable after ten seconds of cooldown.");
+            focus.Stop();
+            Debug.Log("LISTEN_FOCUS_OK");
         }
 
         private static IEnumerable WaitForChase(Animatronic[] crew)

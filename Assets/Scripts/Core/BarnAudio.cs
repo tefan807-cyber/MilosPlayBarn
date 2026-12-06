@@ -17,6 +17,7 @@ namespace PlayBarn
         private readonly BarnSettings settings;
         private readonly Transform root;
         private int cursor;
+        internal float MusicScale { get; set; } = 1f;
 
         public BarnAudio(Transform root, BarnSettings settings)
         {
@@ -88,7 +89,7 @@ namespace PlayBarn
         {
             source.clip = Clip(id);
             source.loop = repeat;
-            source.volume = gain * (music ? settings.music : settings.effects);
+            source.volume = gain * (music ? settings.music * MusicScale : settings.effects);
         }
 
         public void Refresh()

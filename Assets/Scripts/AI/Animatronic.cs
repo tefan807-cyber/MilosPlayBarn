@@ -38,6 +38,8 @@ namespace PlayBarn
         private float lastSight;
         private float lastHeard = float.NegativeInfinity;
         private bool pipLit;
+        private float strideDistance;
+        private int foot;
         private float inspectAt;
         private float inspectUntil;
         private int waypoint;
@@ -154,6 +156,17 @@ namespace PlayBarn
                 Rig.Look(scan);
             }
             Brain.Cue(speed, agent.desiredVelocity);
+            if (Id != Mascot.Hollow && speed > 0.24f)
+            {
+                strideDistance += speed * Time.deltaTime;
+                if (strideDistance >= Rig.Parts.strideMetres)
+                {
+                    strideDistance -= Rig.Parts.strideMetres;
+                    Surface surface = FirstPerson.SurfaceUnderfoot(transform.position);
+                    Voice.Cue("foot_" + surface + (foot++ & 1), 0.31f,
+                        Id == Mascot.Pip ? 1.23f : 0.81f, isFootstep: true);
+                }
+            }
         }
 
         private bool LitByTorch(FirstPerson player)

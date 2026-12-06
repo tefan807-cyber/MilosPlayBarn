@@ -50,7 +50,7 @@ namespace PlayBarn
         public void Refresh()
         {
             foreach (Speaker speaker in speakers)
-                speaker.Source.volume = settings.music * speaker.Gain;
+                speaker.Source.volume = settings.music * speaker.Gain * audio.MusicScale;
         }
 
         public void Cut()

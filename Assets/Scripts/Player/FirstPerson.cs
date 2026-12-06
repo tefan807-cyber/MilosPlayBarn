@@ -20,6 +20,7 @@ namespace PlayBarn
         public Camcorder Video { get; private set; }
         public Vector3 Eyes => View.transform.position;
         public bool IsHidden => Hiding != null;
+        internal bool MovementLocked => Game.Listening.Active;
         public bool IsCrouching { get; private set; }
         public float Stamina { get; private set; } = 1;
 
@@ -80,6 +81,8 @@ namespace PlayBarn
                 return;
             }
 
+            if (Input.GetKeyDown(KeyCode.L))
+                Game.Listening.TryStart(Time.time);
             ReadLook();
             bool use = ReadUseKey(out bool leanRight);
             if (IsHidden)
@@ -88,8 +91,9 @@ namespace PlayBarn
                 return;
             }
 
-            Move(Time.deltaTime);
-            Pose(Time.deltaTime, leanRight);
+            if (!MovementLocked)
+                Move(Time.deltaTime);
+            Pose(Time.deltaTime, !MovementLocked && leanRight);
             FindTarget();
             if (use && Target != null)
                 Target.Use(this);
@@ -204,7 +208,7 @@ namespace PlayBarn
         private void Pose(float delta, bool leanRight)
         {
             cameraHeight = Mathf.MoveTowards(cameraHeight, IsCrouching ? 1.0f : 1.65f, delta * 4.1f);
-            float request = (leanRight ? 1 : 0) - (Input.GetKey(KeyCode.Q) ? 1 : 0);
+            float request = (leanRight ? 1 : 0) - (!MovementLocked && Input.GetKey(KeyCode.Q) ? 1 : 0);
             float targetLean = request * 0.29f;
 
             if (Mathf.Abs(targetLean) > 0.001f)
@@ -261,7 +265,7 @@ namespace PlayBarn
             bool fidget = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.S) ||
                           Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.LeftShift) ||
                           Input.GetKey(KeyCode.Q) || leanRight;
-            if (fidget && Time.time >= nextRustle)
+            if (!MovementLocked && fidget && Time.time >= nextRustle)
             {
                 nextRustle = Time.time + 1.15f;
                 Game.Audio.Play("fabric", Eyes, 0.31f);

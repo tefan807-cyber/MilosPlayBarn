@@ -33,6 +33,7 @@ namespace PlayBarn
         private BarnUI ui;
         private AudioSource roomtone;
         internal ShiftAmbience Ambience { get; private set; }
+        internal ListeningFocus Listening { get; private set; }
         private ScareSequence scare;
         private PipSpecialJumpscare pipScare;
         private string message;
@@ -91,6 +92,7 @@ namespace PlayBarn
 
             if (IsPlaying)
             {
+                Listening.Tick(Time.time);
                 Ambience.Tick(Time.time);
                 // The window system can release the lock without a game mode change.
                 if (!IsSmokeTest && Application.isFocused && Cursor.lockState != CursorLockMode.Locked)
@@ -159,6 +161,7 @@ namespace PlayBarn
             ScareFade = 0;
             Audio.StopEffects();
             Ambience = null;
+            Listening = new ListeningFocus(this);
             roomtone.Stop();
             roomtone.transform.position = IsBarnArcade ? new Vector3(0, 2.9f, -14) : new Vector3(7, 2.6f, 7);
             roomtone.Play();
@@ -219,6 +222,7 @@ namespace PlayBarn
         {
             Player.Torch.Extinguish();
             Player.Video.Stop();
+            Listening.Stop();
             SetMode(complete ? GameMode.ShiftClear : GameMode.ShiftEnded);
         }
 
@@ -230,6 +234,7 @@ namespace PlayBarn
             LastMascot = mascot.Id;
             Player.Torch.Extinguish();
             Player.Video.Stop();
+            Listening.Stop();
             SetMode(GameMode.Caught);
             foreach (Animatronic actor in World.Root.GetComponentsInChildren<Animatronic>(true))
                 if (actor != mascot || mascot.Id == Mascot.Pip)
@@ -270,12 +275,19 @@ namespace PlayBarn
             if (!Application.isEditor && Screen.fullScreenMode != preferred)
                 Screen.fullScreenMode = preferred;
             Audio.Refresh();
-            roomtone.volume = Save.settings.music * 0.25f;
+            RefreshMusic();
+            if (World != null)
+                World.Deck.Refresh();
+        }
+
+        internal void RefreshMusic()
+        {
+            Audio.MusicScale = Listening?.MusicGain ?? 1f;
+            roomtone.volume = Save.settings.music * 0.25f * Audio.MusicScale;
             if (World == null)
                 return;
             foreach (PowerCircuit circuit in World.Power)
                 circuit.Refresh();
-            World.Deck.Refresh();
         }
 
         public void Store()

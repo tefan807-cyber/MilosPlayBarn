@@ -201,6 +201,10 @@ namespace PlayBarn
                 right, game.Tools.Remaining == 0 ? Dim : Ivory);
             Type(new Rect(width - 356, y, 314, 25), Words.Format("hud.torch", Mathf.CeilToInt(game.Player.Torch.Charge * 100)),
                 right, game.Player.Torch.Charge < 0.18f ? Alarm : Ivory);
+            float focusTime = game.Listening.SecondsLeft(Time.time);
+            string focusKey = game.Listening.Active ? "listen.active" : focusTime > 0 ? "listen.cooldown" : "listen.ready";
+            Type(new Rect(x, y + 26, 350, 23), Words.Format(focusKey, Mathf.CeilToInt(focusTime)),
+                mono, game.Listening.Active ? Green : Dim);
             if (game.Player.Stamina < 0.99f)
             {
                 Fill(new Rect(x, y - 12, 137, 3), WithAlpha(Ivory, 0.20f));

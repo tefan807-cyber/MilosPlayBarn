@@ -165,7 +165,7 @@ namespace PlayBarn
             }
             if (Time.time >= nextFoot)
             {
-                Owner.Voice.Cue("foot_Steel1", 0.45f, 0.56f);
+                Owner.Voice.Cue("foot_Steel1", 0.45f, 0.56f, isFootstep: true);
                 nextFoot = Time.time + 0.9f;
             }
         }
