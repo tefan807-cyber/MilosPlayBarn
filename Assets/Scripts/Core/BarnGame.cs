@@ -218,6 +218,7 @@ namespace PlayBarn
         private void FinishShift(bool complete)
         {
             Player.Torch.Extinguish();
+            Player.Video.Stop();
             SetMode(complete ? GameMode.ShiftClear : GameMode.ShiftEnded);
         }
 
@@ -228,6 +229,7 @@ namespace PlayBarn
 
             LastMascot = mascot.Id;
             Player.Torch.Extinguish();
+            Player.Video.Stop();
             SetMode(GameMode.Caught);
             foreach (Animatronic actor in World.Root.GetComponentsInChildren<Animatronic>(true))
                 if (actor != mascot || mascot.Id == Mascot.Pip)

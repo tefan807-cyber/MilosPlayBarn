@@ -17,6 +17,7 @@ namespace PlayBarn
         public Interactable Target { get; private set; }
         public HideSpot Hiding { get; private set; }
         public Flashlight Torch { get; private set; }
+        public Camcorder Video { get; private set; }
         public Vector3 Eyes => View.transform.position;
         public bool IsHidden => Hiding != null;
         public bool IsCrouching { get; private set; }
@@ -67,6 +68,8 @@ namespace PlayBarn
             Torch = BarnArt.Node("Handheld torch", head, new Vector3(0.14f, -0.11f, 0.1f))
                 .gameObject.AddComponent<Flashlight>();
             Torch.Install(game, LightSeconds);
+            Video = BarnArt.Node("VHS camcorder", head, Vector3.zero).gameObject.AddComponent<Camcorder>();
+            Video.Install(game);
         }
 
         private void Update()
@@ -96,6 +99,8 @@ namespace PlayBarn
                 Game.Tools.Throw(this);
             if (Game.IsPlaying && Input.GetKeyDown(KeyCode.F))
                 Torch.Toggle();
+            if (Game.IsPlaying && Input.GetKeyDown(KeyCode.V))
+                Video.Toggle();
         }
 
         private bool ReadUseKey(out bool leanRight)
@@ -231,6 +236,7 @@ namespace PlayBarn
         public void Hide(HideSpot spot)
         {
             Torch.Extinguish();
+            Video.Stop();
             Target = null;
             Hiding = spot;
             body.enabled = false;

@@ -414,6 +414,34 @@ namespace PlayBarn
                 "A new chase after the cooldown did not play its spoken line.");
             Debug.Log("MASCOT_VOICE_SEQUENCE_OK");
             Debug.Log("VISION_CHASE_SMOKE_OK");
+            VerifyCamcorder(game);
+        }
+
+        private static void VerifyCamcorder(BarnGame game)
+        {
+            game.StartNight(1);
+            var player = game.Player;
+            player.Unhide(new Vector3(2.0f, 0.62f, -4.84f), 270f);
+            Physics.SyncTransforms();
+            Camcorder video = player.Video;
+            video.Toggle();
+            Require(video.On && video.GetComponent<Light>().enabled &&
+                    video.GetComponent<UnityEngine.Rendering.Volume>().weight == 1,
+                "The camcorder did not engage night vision.");
+            video.Advance(1.3f);
+            Require(video.Recorded == 1 && game.Save.HasRecording(1, 0),
+                "The camcorder did not record the noticeboard evidence.");
+            video.Advance(2f);
+            Require(video.Recorded == 1, "The camcorder recorded the same clue twice.");
+            video.Advance(Camcorder.Capacity - 3.4f);
+            Require(video.On && video.Charge > 0, "The camcorder depleted before 90 seconds.");
+            video.Advance(0.2f);
+            Require(!video.On && video.Charge == 0, "The camcorder did not shut off at 90 seconds.");
+            video.Advance(12f);
+            Require(video.Charge > 0.03f && video.Charge < 0.04f, "Camcorder battery recharge rate changed.");
+            game.Retry();
+            Require(game.Player.Video.Recorded == 1, "Recorded evidence was lost on Retry.");
+            Debug.Log("VHS_CAMCORDER_OK");
         }
 
         private static IEnumerable WaitForChase(Animatronic[] crew)

@@ -22,6 +22,7 @@ namespace PlayBarn
         public int testimonies;
         public int tapes;
         public int tapesUnlocked;
+        public int camcorderClues;
         public int clearedNights;
         public int endings;
         public BarnSettings settings = new BarnSettings();
@@ -37,6 +38,21 @@ namespace PlayBarn
             UnlockTape(night);
             tapes |= Bit(night);
         }
+        internal bool HasRecording(int shift, int index) => (camcorderClues & RecordingBit(shift, index)) != 0;
+
+        internal void RecordClue(int shift, int index) => camcorderClues |= RecordingBit(shift, index);
+
+        internal int RecordingCount(int shift)
+        {
+            int count = 0;
+            for (int i = 0; i < 3; i++)
+                if (HasRecording(shift, i))
+                    count++;
+            return count;
+        }
+
+        private static int RecordingBit(int shift, int index) => 1 << ((shift - 1) * 3 + index);
+
         public void ClearNight(int night, int maximum)
         {
             clearedNights |= Bit(night);

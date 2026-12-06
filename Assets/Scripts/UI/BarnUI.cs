@@ -190,6 +190,8 @@ namespace PlayBarn
             Type(new Rect(x, 35, 370, 29), game.IsBarnArcade ? Words.Get("arcade.hud") : Words.Format("hud.shift", game.Night), mono, Ivory);
             Type(new Rect(x, 62, 370, 22), Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total),
                 mono, Brass);
+            if (game.Player.Video.On)
+                VideoHud(game.Player.Video);
             if (clipboard)
                 Clipboard(new Rect(width - 454, 65, 408, 493));
 
@@ -232,6 +234,18 @@ namespace PlayBarn
                     game.Message, center, Ivory);
                 center.wordWrap = false;
             }
+        }
+
+        private void VideoHud(Camcorder video)
+        {
+            var frame = new Rect(90, 100, width - 180, height - 200);
+            Marks(frame, 26, WithAlpha(Green, 0.72f));
+            Copy(frame.x + 19, frame.y + 9, 245, 26, video.Recording ? "video.rec" : "tape.deck",
+                mono, video.Recording ? Alarm : Green);
+            Type(new Rect(frame.xMax - 300, frame.y + 9, 280, 26),
+                Words.Format("video.status", Mathf.CeilToInt(video.Charge * 100), video.Recorded), right, Green);
+            if (video.Recording)
+                Fill(new Rect(width / 2 - 48, height / 2 + 22, 96 * video.Progress, 3), Alarm);
         }
 
         private void Clipboard(Rect frame)
