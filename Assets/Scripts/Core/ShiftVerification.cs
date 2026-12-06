@@ -416,6 +416,7 @@ namespace PlayBarn
             Debug.Log("VISION_CHASE_SMOKE_OK");
             VerifyCamcorder(game);
             VerifyListening(game);
+            VerifyFlashlight(game);
         }
 
         private static void VerifyCamcorder(BarnGame game)
@@ -466,6 +467,28 @@ namespace PlayBarn
             Require(focus.TryStart(now + 14f), "Listening was unavailable after ten seconds of cooldown.");
             focus.Stop();
             Debug.Log("LISTEN_FOCUS_OK");
+        }
+
+        private static void VerifyFlashlight(BarnGame game)
+        {
+            Flashlight torch = game.Player.Torch;
+            Light beam = torch.GetComponent<Light>();
+            torch.Toggle();
+            Require(torch.On && Mathf.Approximately(beam.intensity, 1.5f), "The full torch did not light.");
+            torch.Advance(100f);
+            Require(torch.On && beam.intensity < 1.5f && torch.Charge < 0.18f,
+                "A near-empty torch did not sputter.");
+            torch.Advance(19.9f);
+            Require(torch.On && torch.Charge > 0, "The torch shut off before 120 seconds.");
+            torch.Advance(0.2f);
+            Require(!torch.On && torch.Charge == 0 && beam.intensity == 0,
+                "The drained torch left residual light.");
+            torch.Advance(12f);
+            Require(torch.Charge > 0.034f && torch.Charge < 0.036f,
+                "The torch did not slowly recharge while off.");
+            torch.Toggle();
+            Require(torch.On, "The torch could not turn back on after recharging.");
+            Debug.Log("RECHARGEABLE_TORCH_OK");
         }
 
         private static IEnumerable WaitForChase(Animatronic[] crew)

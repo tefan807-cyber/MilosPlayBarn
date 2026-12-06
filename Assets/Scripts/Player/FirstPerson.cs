@@ -9,7 +9,6 @@ namespace PlayBarn
         private const float Standing = 1.79f;
         private const float Crouching = 1.12f;
         private const float Reach = 2.25f;
-        private const float LightSeconds = 310f;
         private const float HoldToLeanSeconds = 0.18f;
 
         public BarnGame Game { get; private set; }
@@ -68,7 +67,7 @@ namespace PlayBarn
 
             Torch = BarnArt.Node("Handheld torch", head, new Vector3(0.14f, -0.11f, 0.1f))
                 .gameObject.AddComponent<Flashlight>();
-            Torch.Install(game, LightSeconds);
+            Torch.Install(game);
             Video = BarnArt.Node("VHS camcorder", head, Vector3.zero).gameObject.AddComponent<Camcorder>();
             Video.Install(game);
         }
