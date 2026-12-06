@@ -26,7 +26,9 @@ namespace PlayBarn
             building.LongWall(arcade, 0, 0, 3.30f, Art.Green);
             building.LongWall(arcade, 0, 5.65f, 30, Art.Green);
             building.LongWall(arcade, 22, 0, 19.5f, Art.Red);
-            building.LongWall(arcade, 22, 24.1f, 30, Art.Red);
+            building.LongWall(arcade, 22, 24.1f, 26, Art.Red);
+            building.LongWall(arcade, 22, 27.2f, 30, Art.Red);
+            building.FixedBox("Crawl lintel", arcade, V(26.6f, 2.255f, 22), V(1.2f, 2.21f, 0.24f), Art.Trim);
             building.CrossWall(arcade, 0, 0, 12.8f, Art.Green);
             building.CrossWall(arcade, 0, 15.8f, 22, Art.Red);
             building.CrossWall(arcade, 30, 0, 8.5f, Art.Green);
@@ -35,10 +37,10 @@ namespace PlayBarn
             building.LockedGate(arcade, V(30, 0, 9.90f), 90, 2.8f, "sign.party", "gate.party");
             building.LockedGate(arcade, V(0, 0, 14.30f), -90, 3f, "sign.ballpit", "gate.ballpit");
 
-            building.Door(arcade, V(4.48f, 0, 0), 0, 2.34f, true);
+            building.DoorFrame(arcade, V(4.48f, 0, 0), 0, 2.34f);
             building.CrossWall(arcade, 8.30f, 2.15f, 5.1f, Art.Green);
             building.CrossWall(arcade, 8.30f, 7.22f, 9.3f, Art.Green);
-            building.Door(arcade, V(8.30f, 0, 6.16f), 90, 2.12f, true);
+            building.DoorFrame(arcade, V(8.30f, 0, 6.16f), 90, 2.12f);
             building.Sign(arcade, "sign.floor", V(8.47f, 2.68f, 6.16f), 90, 2.04f, 0.26f);
             building.Sign(arcade, "sign.floor", V(4.48f, 2.68f, -0.15f), 0, 2.19f, 0.29f);
 
@@ -52,19 +54,18 @@ namespace PlayBarn
             AddOffice();
 
             building.Lamp(arcade, V(4.45f, 3.22f, 3.2f), new Color(0.44f, 0.58f, 0.34f), 7.6f, 0);
-            building.Lamp(arcade, V(13.1f, 3.22f, 5.35f), new Color(0.38f, 0.47f, 0.28f), 8f, 0);
+            building.Pools.Add(V(13.1f, 3.02f, 5.35f), new Color(0.30f, 0.42f, 0.34f), 7f);
             building.Lamp(arcade, V(17.8f, 3.22f, 13.3f), new Color(0.45f, 0.67f, 0.47f), 8.2f, 0);
             building.Lamp(arcade, V(26.0f, 3.22f, 16.3f), new Color(0.80f, 0.51f, 0.27f), 8.6f, 0);
             building.Lamp(arcade, V(2.4f, 3.22f, 10.8f), new Color(0.40f, 0.54f, 0.32f), 7.6f, 0);
-            building.Lamp(arcade, V(26.0f, 3.22f, 5.05f), new Color(0.58f, 0.71f, 0.51f), 7.8f, 0);
+            building.Pools.Add(V(26.0f, 3.02f, 5.05f), new Color(0.38f, 0.49f, 0.36f), 7.8f);
 
             props.Locker(arcade, V(1.05f, 0, 5.65f), 270);
-            props.Locker(arcade, V(29.27f, 0, 18.40f), 90);
+            props.Locker(arcade, V(29.27f, 0, 18.40f), 90, hides: false);
             props.Table(arcade, V(5.4f, 0, 8.9f), 10, true);
             props.Table(arcade, V(20.5f, 0, 17.0f), 0, true);
             props.Paper(arcade, V(0.16f, 1.55f, 7.9f), 270, true);
             props.Paper(arcade, V(0.16f, 1.62f, 8.56f), 270, true);
-            props.Pickup(arcade, Evidence.Drawing, V(0.174f, 1.44f, 9.42f), 270);
 
             var glass = Art.Box("Broken glass bed", arcade, V(11.4f, 0.007f, 16.65f),
                 V(2.95f, 0.014f, 1.12f), Art.Charcoal, true);
@@ -149,7 +150,6 @@ namespace PlayBarn
             building.Sign(prize, "sign.prizes", V(0, 2.6f, 0), 0, 2.52f, 0.32f);
             props.Crate(prize, V(-1.10f, 0, 1.83f), -14, V(0.81f, 0.65f, 0.75f));
             props.Crate(prize, V(1.22f, 0, 1.88f), 11, V(0.9f, 0.76f, 0.72f));
-            props.Pickup(prize, Evidence.Doll, V(0.72f, 0.89f, 2.76f), 0);
             for (int item = 0; item < 6; item++)
                 Art.Shape("Vinyl prize", prize, PrimitiveType.Sphere,
                     V(-2.0f + item * 0.74f, 1.39f, 2.83f), V(0.23f, 0.25f, 0.22f),
@@ -161,17 +161,8 @@ namespace PlayBarn
             Transform corner = BarnArt.Node("Token repair bench", room, V(26.26f, 0, 5.65f), -90);
             props.Shelf(corner, V(0, 0, 2.50f), 0, 3.0f);
             building.Sign(corner, "sign.service", V(0, 2.5f, 2.3f), 0, 2.4f, 0.30f);
-            props.Pickup(corner, Evidence.Fuse, V(0.77f, 0.83f, 2.30f));
             props.Crate(corner, V(-0.88f, 0, 1.73f), 0, V(0.91f, 0.47f, 0.72f));
-
-            Transform breaker = BarnArt.Node("Arcade breaker", room, V(29.73f, 1.47f, 7.71f), 90);
-            Art.Box("Breaker housing", breaker, Vector3.zero, V(0.64f, 0.73f, 0.15f), Art.Metal, true);
-            Art.Box("Lever slot", breaker, V(0.15f, -0.02f, -0.09f), V(0.15f, 0.32f, 0.033f), Art.Charcoal);
-            Art.Box("Breaker handle", breaker, V(0.157f, 0.05f, -0.123f), V(0.12f, 0.074f, 0.08f), Art.Red);
-            Art.Type(breaker, "sign.breaker", V(-0.063f, 0.245f, -0.095f), 0, 0.103f, BarnArt.Color(0xd0bd8b));
-            var panel = breaker.gameObject.AddComponent<BreakerBox>();
-            panel.Circuit = building.Power[0];
-            panel.Location = "wing.arcade";
+            building.Breaker(room, V(29.73f, 1.47f, 7.71f), 90, 0, "wing.arcade");
         }
 
         private void AddOffice()

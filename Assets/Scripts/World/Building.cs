@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace PlayBarn
 {
@@ -33,21 +34,21 @@ namespace PlayBarn
                 Power[index] = new PowerCircuit(game.Audio, game.Save.settings, Pools, index);
         }
 
-        public Transform FixedBox(string name, Transform parent, Vector3 center, Vector3 size, Material material)
+        public Transform FixedBox(string name, Transform parent, Vector3 center, Vector3 size, Material material, int area = 0)
         {
             Transform shape = Art.Box(name, parent, center, size, material, true);
-            AddToNavigation(shape);
+            AddToNavigation(shape, area);
             return shape;
         }
 
-        public void AddToNavigation(Transform shape)
+        public void AddToNavigation(Transform shape, int area = 0)
         {
             var source = new NavMeshBuildSource
             {
                 shape = NavMeshBuildSourceShape.Box,
                 size = shape.lossyScale,
                 transform = Matrix4x4.TRS(shape.position, shape.rotation, Vector3.one),
-                area = 0
+                area = area
             };
             sources.Add(source);
         }
@@ -110,21 +111,23 @@ namespace PlayBarn
 
         public void LockedGate(Transform parent, Vector3 at, float yaw, float width, string label, string memo)
         {
-            Transform shutter = BarnArt.Node("Sealed shutter", parent, at, yaw);
-            Transform leaf = Art.Box("Corrugated shutter", shutter, Vector3.up * 1.32f,
-                new Vector3(width, 2.64f, 0.22f), Art.Metal, true);
-            AddToNavigation(leaf);
-            leaf.gameObject.layer = BarnLayers.Device;
-            leaf.gameObject.AddComponent<Readable>().TextKey = memo;
-            for (int index = 1; index < 15; index++)
-                Art.Box("Shutter ridge", shutter, new Vector3(0, index * 0.17f, -0.13f),
+            Transform shutter = BarnArt.Node("Raised shutter", parent, at, yaw);
+            Art.Box("Corrugated shutter", shutter, Vector3.up * 3.02f,
+                new Vector3(width, 0.62f, 0.22f), Art.Metal);
+            for (int index = 0; index < 4; index++)
+                Art.Box("Shutter ridge", shutter, new Vector3(0, 2.78f + index * 0.15f, -0.13f),
                     new Vector3(width - 0.05f, 0.041f, 0.04f), Art.Trim);
-            Sign(shutter, label, new Vector3(0, 2.71f, -0.16f), 0, width, 0.30f);
+            Sign(shutter, label, new Vector3(0, 2.78f, -0.16f), 0, width, 0.30f);
+            Transform notice = Art.Box("Shutter inspection tag", shutter,
+                new Vector3(-width / 2 - 0.15f, 1.47f, -0.16f), new Vector3(0.24f, 0.29f, 0.10f), Art.Paper, true);
+            notice.gameObject.layer = BarnLayers.Device;
+            notice.gameObject.AddComponent<Readable>().TextKey = memo;
+            Door(parent, at, yaw, width, true);
         }
 
         public void Door(Transform parent, Vector3 at, float yaw, float width, bool open)
         {
-            Transform node = BarnArt.Node("Swing door", parent, at, yaw);
+            Transform node = DoorFrame(parent, at, yaw, width);
             Transform hinge = BarnArt.Node("Hinge", node, Vector3.left * width / 2);
             Transform slab = Art.Box("Door slab", hinge, new Vector3(width / 2, 1.19f, 0),
                 new Vector3(width - 0.035f, 2.35f, 0.10f), Art.Green, true);
@@ -135,11 +138,7 @@ namespace PlayBarn
                     new Vector3(width - 0.1f, 0.38f, 0.028f), Art.Metal);
                 Art.Box("Pull handle", hinge, new Vector3(width - 0.20f, 1.06f, side * 0.095f),
                     new Vector3(0.24f, 0.055f, 0.12f), Art.Brass);
-                Art.Box("Jamb", node, new Vector3(side * width / 2, 1.27f, 0),
-                    new Vector3(0.115f, 2.54f, 0.24f), Art.Trim);
             }
-            Art.Box("Lintel", node, new Vector3(0, 2.55f, 0),
-                new Vector3(width + 0.16f, 0.13f, 0.24f), Art.Trim);
             Transform brace = Art.Box("Door brace", hinge, new Vector3(width / 2, 1.03f, -0.11f),
                 new Vector3(width + 0.08f, 0.08f, 0.10f), Art.Brass);
             brace.gameObject.SetActive(false);
@@ -147,6 +146,32 @@ namespace PlayBarn
             var door = node.gameObject.AddComponent<WingDoor>();
             door.Install(Game, hinge, brace, new Vector3(width, 2.35f, 0.18f), open);
             Doors.Add(door);
+            // Give paths room around the parked leaf. WingDoor carves the opening when it closes.
+            if (open)
+                AddToNavigation(slab);
+        }
+
+        public Transform DoorFrame(Transform parent, Vector3 at, float yaw, float width)
+        {
+            Transform node = BarnArt.Node("Door frame", parent, at, yaw);
+            foreach (int side in new[] { -1, 1 })
+                Art.Box("Jamb", node, new Vector3(side * width / 2, 1.27f, 0),
+                    new Vector3(0.115f, 2.54f, 0.24f), Art.Trim);
+            Art.Box("Lintel", node, new Vector3(0, 2.55f, 0),
+                new Vector3(width + 0.16f, 0.13f, 0.24f), Art.Trim);
+            return node;
+        }
+
+        public void Breaker(Transform parent, Vector3 position, float yaw, int wing, string location)
+        {
+            Transform breaker = BarnArt.Node("Circuit breaker", parent, position, yaw);
+            Art.Box("Breaker housing", breaker, Vector3.zero, new Vector3(0.64f, 0.73f, 0.15f), Art.Metal, true);
+            Art.Box("Lever slot", breaker, new Vector3(-0.034f, -0.02f, -0.09f), new Vector3(0.15f, 0.32f, 0.032f), Art.Trim);
+            Art.Box("Breaker handle", breaker, new Vector3(-0.034f, 0.05f, -0.123f), new Vector3(0.12f, 0.14f, 0.08f), Art.Red);
+            Art.Type(breaker, "sign.breaker", new Vector3(0, 0.245f, -0.095f), 0, 0.103f, BarnArt.Color(0xd0bd8b));
+            var panel = breaker.gameObject.AddComponent<BreakerBox>();
+            panel.Circuit = Power[wing];
+            panel.Location = location;
         }
 
         public void Speaker(Transform parent, Vector3 at, int wing, float volume)
@@ -173,13 +198,52 @@ namespace PlayBarn
             settings.voxelSize = 0.13f;
             settings.overrideTileSize = true;
             settings.tileSize = 128;
-            data = NavMeshBuilder.BuildNavMeshData(settings, sources,
-                new Bounds(new Vector3(15, 0, 21), new Vector3(88, 24, 77)), Vector3.zero, Quaternion.identity);
+            Bounds bounds = NavigationBounds();
+            var timer = Stopwatch.StartNew();
+            data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
             if (data == null)
                 throw new InvalidOperationException("The Play Barn floor plan did not produce navigation data.");
             nav = NavMesh.AddNavMeshData(data);
+            Debug.Log($"NAVMESH_MS {timer.ElapsedMilliseconds} SOURCES {sources.Count}");
+            Debug.Log(FormattableString.Invariant($"WALKABLE_M2 {WalkableArea():F2}"));
+
             Pools.Bind(layout);
+            timer.Restart();
             scenery.Combine(Root);
+            Debug.Log($"MERGE_MS {timer.ElapsedMilliseconds}");
+        }
+
+        private Bounds NavigationBounds()
+        {
+            Bounds world = SourceBounds(sources[0]);
+            for (int index = 1; index < sources.Count; index++)
+                world.Encapsulate(SourceBounds(sources[index]));
+            world.Expand(4);
+            return world;
+        }
+
+        private static Bounds SourceBounds(NavMeshBuildSource source)
+        {
+            Vector3 x = source.transform.MultiplyVector(Vector3.right * source.size.x);
+            Vector3 y = source.transform.MultiplyVector(Vector3.up * source.size.y);
+            Vector3 z = source.transform.MultiplyVector(Vector3.forward * source.size.z);
+            var size = new Vector3(Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x),
+                Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y), Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z));
+            return new Bounds(source.transform.MultiplyPoint3x4(Vector3.zero), size);
+        }
+
+        private static float WalkableArea()
+        {
+            NavMeshTriangulation mesh = NavMesh.CalculateTriangulation();
+            float area = 0;
+            for (int index = 0; index < mesh.indices.Length; index += 3)
+            {
+                Vector3 start = mesh.vertices[mesh.indices[index]];
+                Vector3 edge = mesh.vertices[mesh.indices[index + 1]] - start;
+                Vector3 diagonal = mesh.vertices[mesh.indices[index + 2]] - start;
+                area += Mathf.Abs(edge.x * diagonal.z - edge.z * diagonal.x) * 0.5f;
+            }
+            return area;
         }
 
         public void Dispose()

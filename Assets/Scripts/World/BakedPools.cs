@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace PlayBarn
 {
@@ -22,10 +23,18 @@ namespace PlayBarn
         private static readonly int TextureId = Shader.PropertyToID("_BarnAtlas");
         private static readonly int BoundsId = Shader.PropertyToID("_BarnBounds");
         private static readonly int PowerId = Shader.PropertyToID("_BarnPower");
+        private static readonly int WingBoundsId = Shader.PropertyToID("_BarnWingBounds");
         private static readonly Dictionary<int, Texture2D> cache = new Dictionary<int, Texture2D>();
-        private const int Width = 192;
-        private const int Height = 176;
-        private static readonly Vector4 Map = new Vector4(-16, -9, 1f / 72f, 1f / 61f);
+        private const int Width = 280;
+        private const int Height = 192;
+        private static readonly Vector4 Map = new Vector4(-38, -12, 1f / 104f, 1f / 71f);
+        private static readonly Vector4[] WingBounds =
+        {
+            new Vector4(0, -7, 30, 22),
+            new Vector4(30, 0, 62, 22),
+            new Vector4(0, 22, 62, 56),
+            new Vector4(-36, 0, 0, 22)
+        };
 
         private readonly List<Pool> pools = new List<Pool>();
         private Vector4 power = Vector4.one;
@@ -34,14 +43,19 @@ namespace PlayBarn
 
         public void Bind(int layout)
         {
+            long milliseconds = 0;
             if (!cache.TryGetValue(layout, out Texture2D atlas) || atlas == null)
             {
+                var timer = Stopwatch.StartNew();
                 atlas = Bake();
                 cache[layout] = atlas;
+                milliseconds = timer.ElapsedMilliseconds;
             }
             Shader.SetGlobalVector(BoundsId, Map);
             Shader.SetGlobalTexture(TextureId, atlas);
             Shader.SetGlobalVector(PowerId, power);
+            Shader.SetGlobalVectorArray(WingBoundsId, WingBounds);
+            Debug.Log($"BAKE_MS {milliseconds}");
         }
 
         public void Blackout(int wing)
@@ -64,13 +78,13 @@ namespace PlayBarn
                 Color light = Color.black;
                 foreach (Pool pool in pools)
                 {
-                    float distance = Vector3.Distance(position, pool.Position);
-                    if (distance >= pool.Radius)
+                    float distanceSquared = (position - pool.Position).sqrMagnitude;
+                    if (distanceSquared >= pool.Radius * pool.Radius)
                         continue;
 
                     float visibility = Physics.Linecast(position, pool.Position, BarnLayers.Occlusion,
                         QueryTriggerInteraction.Ignore) ? 0.10f : 1f;
-                    float strength = 1 - distance / pool.Radius;
+                    float strength = 1 - Mathf.Sqrt(distanceSquared) / pool.Radius;
                     light += pool.Color * (strength * strength * visibility);
                 }
 

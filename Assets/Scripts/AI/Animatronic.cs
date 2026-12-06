@@ -50,11 +50,25 @@ namespace PlayBarn
             agent.autoRepath = true;
             agent.avoidancePriority = 23 + (int)patrol.Id * 12;
             agent.obstacleAvoidanceType = ObstacleAvoidanceType.MedQualityObstacleAvoidance;
-            if (!NavMesh.SamplePosition(patrol.Stops[0], out NavMeshHit spawn, 2.3f, NavMesh.AllAreas))
+            if (!NavMesh.SamplePosition(patrol.Stops[0], out NavMeshHit spawn, 0.55f, NavMesh.AllAreas))
             {
                 Debug.LogError("No patrol start on NavMesh for " + Id);
                 enabled = false;
                 return false;
+            }
+
+            var route = new NavMeshPath();
+            for (int index = 1; index < patrol.Stops.Length; index++)
+            {
+                Vector3 point = patrol.Stops[index];
+                if (!NavMesh.SamplePosition(point, out NavMeshHit stop, 0.55f, NavMesh.AllAreas) ||
+                    !NavMesh.CalculatePath(spawn.position, stop.position, NavMesh.AllAreas, route) ||
+                    route.status != NavMeshPathStatus.PathComplete)
+                {
+                    Debug.LogError($"No connected NavMesh for {Id} patrol stop {index + 1} at {point}");
+                    enabled = false;
+                    return false;
+                }
             }
 
             transform.position = spawn.position;

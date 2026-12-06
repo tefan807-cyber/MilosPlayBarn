@@ -182,23 +182,23 @@
     },
     {
       "key": "where.1.Tape",
-      "value": "Watch desk drawer"
+      "value": "Watch desk drawer in the office"
     },
     {
       "key": "where.1.Fuse",
-      "value": "Token service shelves"
+      "value": "Packing crate in the boiler room"
     },
     {
       "key": "where.1.Doll",
-      "value": "Behind the prize counter"
+      "value": "Southwest party room"
     },
     {
       "key": "where.1.Drawing",
-      "value": "Along the west wall"
+      "value": "Southwest alcove by the ball pit"
     },
     {
       "key": "where.1.Key",
-      "value": "On the show stage"
+      "value": "Show stage on the arcade floor"
     },
     {
       "key": "interact",
@@ -227,6 +227,14 @@
     {
       "key": "hide.curtain",
       "value": "Hide behind the curtain"
+    },
+    {
+      "key": "hide.crate",
+      "value": "Hide in the packing crate"
+    },
+    {
+      "key": "hide.vent",
+      "value": "Hide behind the grille"
     },
     {
       "key": "hide.exit",
@@ -291,6 +299,18 @@
     {
       "key": "wing.arcade",
       "value": "the arcade"
+    },
+    {
+      "key": "wing.party",
+      "value": "the party wing"
+    },
+    {
+      "key": "wing.maintenance",
+      "value": "maintenance"
+    },
+    {
+      "key": "wing.ballpit",
+      "value": "the ball pit wing"
     },
     {
       "key": "read.prompt",
@@ -377,6 +397,18 @@
       "value": "BALL PIT"
     },
     {
+      "key": "sign.kitchen",
+      "value": "KITCHEN"
+    },
+    {
+      "key": "sign.boiler",
+      "value": "BOILER ROOM"
+    },
+    {
+      "key": "sign.crawl",
+      "value": "CRAWL ACCESS"
+    },
+    {
       "key": "sign.breaker",
       "value": "LIGHTING"
     },
@@ -406,15 +438,15 @@
     },
     {
       "key": "gate.party",
-      "value": "The party wing shutter is locked from the service office."
+      "value": "Keep the shutter up during stock moves. Use the swing door after closing."
     },
     {
       "key": "gate.maintenance",
-      "value": "An inspection tag hangs from the maintenance lock."
+      "value": "Inspection access. The boiler room is past the service corridor."
     },
     {
       "key": "gate.ballpit",
-      "value": "The enclosure is sealed. The emergency latch was painted over."
+      "value": "A note in pencil. The old emergency latch is still painted over."
     },
     {
       "key": "memo.rules",

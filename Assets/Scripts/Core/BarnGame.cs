@@ -145,13 +145,16 @@ namespace PlayBarn
             Objectives = new ObjectiveTracker();
             Objectives.Collected += OnEvidence;
             World = new Building(this, art);
+            var geometryTimer = System.Diagnostics.Stopwatch.StartNew();
             new ArcadeFloor(World).Construct();
+            new BarnWings(World).Construct();
+            Debug.Log($"GEOMETRY_MS {geometryTimer.ElapsedMilliseconds}");
             World.Finish(Night);
 
             Transform node = BarnArt.Node("Watchman", World.Root, ArcadeFloor.Start);
             Player = node.gameObject.AddComponent<FirstPerson>();
             Player.Install(this, ArcadeFloor.Start, 0);
-            Tools = new Throwables(this, art, World.Root, 3, 1);
+            Tools = new Throwables(this, art, World.Root, 3, 3);
             ApplySettings();
             Debug.Log($"SHIFT_BUILD_MS {shiftTimer.ElapsedMilliseconds}");
         }

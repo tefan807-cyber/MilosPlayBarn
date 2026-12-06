@@ -67,6 +67,18 @@ namespace PlayBarn
             var path = new NavMeshPath();
             Require(NavMesh.CalculatePath(office.position, hall.position, NavMesh.AllAreas, path) &&
                     path.status == NavMeshPathStatus.PathComplete, "The office and arcade must connect.");
+            Require(game.World.Hides.Count == 14 && game.World.Doors.Count == 8 && game.Tools.Bars == 3,
+                "The expanded map must start with fourteen hides, eight doors and three braces.");
+            foreach (Vector3 point in new[]
+                     {
+                         new Vector3(-10, 0, 12), new Vector3(45, 0, 10.5f), new Vector3(15.5f, 0, 50),
+                         new Vector3(47, 0, 26)
+                     })
+            {
+                Require(NavMesh.SamplePosition(point, out NavMeshHit zone, 0.75f, NavMesh.AllAreas) &&
+                        NavMesh.CalculatePath(office.position, zone.position, NavMesh.AllAreas, path) &&
+                        path.status == NavMeshPathStatus.PathComplete, "No reachable wing floor at " + point);
+            }
             foreach (EvidencePickup item in game.World.Evidence)
             {
                 Vector3 floor = item.transform.position;
@@ -106,7 +118,7 @@ namespace PlayBarn
             // Use the physical door and breaker entry points. A restart must undo both.
             WingDoor door = game.World.Doors[0];
             door.Alternate(game.Player);
-            Require(door.IsBarred && !door.IsOpen && game.Tools.Bars == 0, "Bracing did not close the door.");
+            Require(door.IsBarred && !door.IsOpen && game.Tools.Bars == 2, "Bracing did not close the door.");
             game.World.Root.GetComponentInChildren<BreakerBox>().Use(game.Player);
             Require(!game.World.Power[0].On, "The arcade circuit is still powered.");
 
@@ -133,7 +145,7 @@ namespace PlayBarn
             Require(game.Mode == GameMode.Dead, "The scare never advanced to the death screen.");
 
             game.StartNight(1);
-            Require(game.IsPlaying && game.Objectives.Count == 0 && game.Tools.Bars == 1 &&
+            Require(game.IsPlaying && game.Objectives.Count == 0 && game.Tools.Bars == 3 &&
                     game.Tools.Remaining == 3 && game.World.Power[0].On && game.Player.Torch.Charge == 1,
                 "Retry carried transient state into the fresh night.");
             Require(Mathf.Approximately(game.Player.View.fieldOfView, 71) &&

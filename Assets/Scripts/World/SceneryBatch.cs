@@ -18,7 +18,7 @@ namespace PlayBarn
                 if (filter == null || filter.sharedMesh == null || !filter.sharedMesh.isReadable ||
                     renderer.GetComponentInParent<Interactable>() != null ||
                     renderer.GetComponentInParent<LODGroup>() != null ||
-                    renderer.GetComponent<SwitchableFixture>() != null)
+                    renderer.GetComponentInParent<SwitchableFixture>() != null)
                     continue;
 
                 Vector3 at = renderer.bounds.center;
@@ -53,6 +53,7 @@ namespace PlayBarn
                 var batch = node.gameObject.AddComponent<MeshRenderer>();
                 batch.sharedMaterial = bucket[0].sharedMaterial;
                 batch.shadowCastingMode = ShadowCastingMode.Off;
+                batch.receiveShadows = false;
                 batch.lightProbeUsage = LightProbeUsage.Off;
                 batch.reflectionProbeUsage = ReflectionProbeUsage.Off;
                 foreach (MeshRenderer view in bucket)

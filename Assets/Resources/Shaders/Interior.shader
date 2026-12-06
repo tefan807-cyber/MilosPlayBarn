@@ -35,6 +35,7 @@ Shader "PlayBarn/Interior"
             SAMPLER(sampler_BarnAtlas);
             float4 _BarnBounds;
             float4 _BarnPower;
+            float4 _BarnWingBounds[4];
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseColor;
@@ -102,9 +103,15 @@ Shader "PlayBarn/Interior"
                 float2 mapUV = saturate((input.positionWS.xz - _BarnBounds.xy) * _BarnBounds.zw);
                 half3 baked = SAMPLE_TEXTURE2D(_BarnAtlas, sampler_BarnAtlas, mapUV).rgb;
                 half power = _BarnPower.x;
-                if (input.positionWS.x > 30.16 && input.positionWS.z < 23) power = _BarnPower.y;
-                if (input.positionWS.z > 30.1) power = _BarnPower.z;
-                if (input.positionWS.x < -0.25) power = _BarnPower.w;
+                [unroll] for (int wing = 0; wing < 4; ++wing)
+                {
+                    float4 bounds = _BarnWingBounds[wing];
+                    if (all(input.positionWS.xz >= bounds.xy) && all(input.positionWS.xz <= bounds.zw))
+                    {
+                        power = _BarnPower[wing];
+                        break;
+                    }
+                }
                 half facing = 0.68h + 0.24h * saturate(normal.y) + 0.1h * abs(normal.z);
                 half contact = lerp(0.55h, 1.0h, saturate((input.positionWS.y + 0.06) * 2.3 + normal.y));
                 half3 light = (half3(0.060h, 0.063h, 0.060h) + baked * power * 1.85h) * facing * contact;

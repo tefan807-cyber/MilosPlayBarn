@@ -77,7 +77,7 @@ namespace PlayBarn
             board.gameObject.layer = BarnLayers.Device;
         }
 
-        public void Locker(Transform parent, Vector3 at, float yaw)
+        public void Locker(Transform parent, Vector3 at, float yaw, bool hides = true)
         {
             Transform root = BarnArt.Node("Coat locker", parent, at, yaw);
             Transform frame = BarnArt.Node("Locker shell", root, Vector3.zero);
@@ -107,6 +107,8 @@ namespace PlayBarn
             }
             Art.Box("Latch", hinge, new Vector3(0.74f, 1.07f, -0.05f),
                 new Vector3(0.15f, 0.08f, 0.11f), Art.Brass);
+            if (!hides)
+                return;
             HideSpot hiding = AddHide(root, "locker", new Vector3(0, 1.53f, -0.16f), new Vector3(0, 0.02f, -1.02f));
             hiding.Door = hinge;
             hiding.OpenYaw = -28;
@@ -127,6 +129,41 @@ namespace PlayBarn
                     new Vector3(0.158f, 1.23f - 0.04f * (index % 3), 0.24f), Art.Red, true);
             }
             AddHide(root, "curtain", new Vector3(0, 1.54f, 0.04f), new Vector3(0, 0.02f, -0.92f));
+        }
+
+        public void CrateHide(Transform parent, Vector3 at, float yaw)
+        {
+            Transform root = BarnArt.Node("Slatted packing crate", parent, at, yaw);
+            Art.Box("Crate back", root, Vec(0, 0.63f, 0.56f), Vec(1.43f, 1.26f, 0.11f), Art.Wood, true);
+            Art.Box("Crate lid", root, Vec(0, 1.23f, 0), Vec(1.45f, 0.12f, 1.24f), Art.Wood, true);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Art.Box("Crate side", root, Vec(side * 0.67f, 0.63f, 0), Vec(0.10f, 1.26f, 1.23f), Art.Wood, true);
+                Art.Box("Corner strap", root, Vec(side * 0.59f, 0.63f, -0.64f), Vec(0.12f, 1.26f, 0.06f), Art.Trim);
+            }
+            for (int slat = 0; slat < 5; slat++)
+                Art.Box("Crate slat", root, Vec(0, 0.124f + slat * 0.24f, -0.57f),
+                    Vec(1.38f, 0.15f, 0.10f), Art.Wood, true);
+            var footprint = BarnArt.Node("Crate navigation bounds", root, Vec(0, 0.62f, 0));
+            footprint.localScale = Vec(1.45f, 1.24f, 1.23f);
+            building.AddToNavigation(footprint);
+            AddHide(root, "crate", Vec(0, 0.74f, 0.08f), Vec(0, 0.02f, -1.10f));
+        }
+
+        public void VentGrate(Transform parent, Vector3 at, float yaw)
+        {
+            Transform root = BarnArt.Node("Crawl access grille", parent, at, yaw);
+            Transform hinge = BarnArt.Node("Grille hinge", root, Vec(-0.57f, 0, 0));
+            for (int bar = 0; bar < 6; bar++)
+                Art.Box("Grille bar", hinge, Vec(0.08f + bar * 0.193f, 0.56f, 0),
+                    Vec(0.038f, 1.07f, 0.044f), Art.Metal, true);
+            foreach (float height in new[] { 0.047f, 0.56f, 1.077f })
+                Art.Box("Grille rail", hinge, Vec(0.55f, height, 0), Vec(1.13f, 0.048f, 0.05f), Art.Trim, true);
+
+            HideSpot hiding = AddHide(root, "vent", Vec(0, 0.79f, 0.25f), Vec(0, 0.02f, -0.93f));
+            hiding.Door = hinge;
+            hiding.OpenYaw = -90;
+            hiding.SetDoor(true);
         }
 
         private static Vector3 Vec(float x, float y, float z) => new Vector3(x, y, z);
