@@ -72,6 +72,13 @@ namespace PlayBarn
                 yield break;
             }
 
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnMuseSmoke=5") >= 0)
+            {
+                foreach (object frame in VerifyHollowHiding(game))
+                    yield return frame;
+                yield break;
+            }
+
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnVhsSmoke") >= 0)
             {
                 VerifyCamcorder(game);
@@ -456,6 +463,63 @@ namespace PlayBarn
                     Array.TrueForAll(sounds, source => source.spatialBlend == 1),
                 "Actual walking did not use two different positional footsteps.");
             Debug.Log("MUSE_VARIANT_FOOTSTEPS_OK");
+        }
+
+        private static IEnumerable VerifyHollowHiding(BarnGame game)
+        {
+            game.StartNight(1);
+            var mascots = game.World.Root.GetComponentsInChildren<Animatronic>();
+            var hollow = Array.Find(mascots, actor => actor.Id == Mascot.Hollow);
+            foreach (Animatronic actor in mascots)
+                if (actor != hollow)
+                    actor.enabled = false;
+
+            var agent = hollow.GetComponent<NavMeshAgent>();
+            var path = new NavMeshPath();
+            HideSpot selected = null;
+            foreach (HideSpot spot in game.World.Hides)
+            {
+                if (!NavMesh.SamplePosition(spot.SearchPoint, out NavMeshHit approach, 0.70f, NavMesh.AllAreas))
+                    continue;
+                for (int i = 0; i < 12; i++)
+                {
+                    float angle = i * Mathf.PI / 6;
+                    var offset = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * 2.75f;
+                    if (!NavMesh.SamplePosition(approach.position + offset, out NavMeshHit near, 0.55f, NavMesh.AllAreas) ||
+                        BakedPools.WingAt(near.position) != BakedPools.WingAt(spot.SearchPoint) ||
+                        !NavMesh.CalculatePath(near.position, approach.position, NavMesh.AllAreas, path) ||
+                        path.status != NavMeshPathStatus.PathComplete || !agent.Warp(near.position))
+                        continue;
+                    selected = spot;
+                    break;
+                }
+                if (selected != null)
+                    break;
+            }
+
+            Require(selected != null, "Unable to stage Hollow beside a reachable hiding spot.");
+            selected.Use(game.Player);
+            float listenUntil = Time.time + 0.5f;
+            while (Time.time < listenUntil)
+            {
+                Require(game.Player.IsHidden && game.IsPlaying && hollow.State == MascotState.Patrol &&
+                        !hollow.CanSee(game.Player), "Hollow detected a silent player in cover.");
+                yield return null;
+            }
+
+            game.Noise.Emit(game.Player.Eyes, 7.8f);
+            Require(hollow.State == MascotState.Patrol, "Hollow inspected a hide without a player rustle.");
+            game.Player.RustleInHiding();
+            Require(hollow.State == MascotState.Investigate &&
+                    Mathf.Approximately(agent.speed, hollow.Brain.Walk * hollow.Difficulty),
+                "Hollow did not walk to the exact hiding spot after hearing the player.");
+
+            float deadline = Time.time + 7.4f;
+            while (game.IsPlaying && Time.time < deadline)
+                yield return null;
+            Require(game.Mode == GameMode.Caught && game.LastMascot == Mascot.Hollow,
+                "Hollow did not reach and search the occupied hiding place.");
+            Debug.Log("MUSE_HOLLOW_HIDE_OK");
         }
 
         private static void VerifyAmbience(BarnGame game)

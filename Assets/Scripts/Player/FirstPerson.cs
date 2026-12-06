@@ -266,12 +266,17 @@ namespace PlayBarn
             bool fidget = Controls.Held(WatchAction.Forward) || Controls.Held(WatchAction.Left) || Controls.Held(WatchAction.Back) ||
                           Controls.Held(WatchAction.Right) || Controls.Held(WatchAction.Sprint) ||
                           Controls.Held(WatchAction.LeanLeft) || leanRight;
-            if (!MovementLocked && fidget && Time.time >= nextRustle)
-            {
-                nextRustle = Time.time + 1.15f;
-                Game.Audio.Play("fabric", Eyes, 0.31f);
-                Game.Noise.Emit(Eyes, 7.8f);
-            }
+            if (!MovementLocked && fidget)
+                RustleInHiding();
+        }
+
+        internal void RustleInHiding()
+        {
+            if (Hiding == null || Time.time < nextRustle)
+                return;
+            nextRustle = Time.time + 1.15f;
+            Game.Audio.Play("fabric", Eyes, 0.31f);
+            Game.Noise.Emit(Eyes, 7.8f, NoiseKind.HideFidget, Hiding);
         }
 
         public void Unhide(Vector3 at, float angle)

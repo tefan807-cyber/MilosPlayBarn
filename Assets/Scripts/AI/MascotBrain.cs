@@ -146,7 +146,8 @@ namespace PlayBarn
 
         internal override bool Hears(NoiseEvent sound)
         {
-            if (sound.Kind != NoiseKind.Footstep && sound.Kind != NoiseKind.Door)
+            if (sound.Kind != NoiseKind.Footstep && sound.Kind != NoiseKind.Door &&
+                sound.Kind != NoiseKind.HideFidget)
                 return false;
             Vector3 ear = Owner.Rig.Face;
             return NoiseSystem.IsAudible(sound, ear, 23, 1.35f, Clear(ear, sound.Position) ? 1f : 0.57f);

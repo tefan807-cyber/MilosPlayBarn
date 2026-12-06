@@ -18,6 +18,7 @@ namespace PlayBarn
         private bool footstep;
 
         internal AudioSource Source { get; private set; }
+        internal bool CanPlayCue => !cinematic && !pendingScream && !Source.isPlaying;
 
         internal void Install(BarnGame owner, Mascot mascot)
         {
@@ -61,7 +62,7 @@ namespace PlayBarn
 
         internal void Cue(string id, float volume, float pitch = 1, bool isFootstep = false)
         {
-            if (!cinematic && !pendingScream && !Source.isPlaying)
+            if (CanPlayCue)
                 Play(game.Audio.Clip(id), volume, pitch, isFootstep);
         }
 

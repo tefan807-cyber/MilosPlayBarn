@@ -170,6 +170,8 @@ namespace PlayBarn
 
         internal void StepSound(Surface surface, float gain, float pitch)
         {
+            if (!Voice.CanPlayCue)
+                return;
             var cue = footsteps.Next(surface, pitch, gain);
             Voice.Cue(cue.Clip, cue.Gain, cue.Pitch, isFootstep: true);
         }
@@ -200,6 +202,12 @@ namespace PlayBarn
             if (!Brain.Hears(sound))
                 return;
 
+            if (Id == Mascot.Hollow && sound.Kind == NoiseKind.HideFidget)
+            {
+                InspectHeardHiding(sound);
+                return;
+            }
+
             lastHeard = Time.time;
             if (Id == Mascot.Hollow && State != MascotState.Investigate && State != MascotState.Search)
                 Voice.BeginEncounter();
@@ -212,6 +220,21 @@ namespace PlayBarn
             inspectAt = 0;
             inspected.Clear();
             Investigate(sound.Position, Brain.NoiseSpeed(sound));
+        }
+
+        private void InspectHeardHiding(NoiseEvent sound)
+        {
+            HideSpot spot = sound.Hiding;
+            if (spot == null || game.Player.Hiding != spot || inspection == spot ||
+                BakedPools.WingAt(transform.position) != BakedPools.WingAt(spot.SearchPoint))
+                return;
+
+            if (State != MascotState.Investigate && State != MascotState.Search)
+                Voice.BeginEncounter();
+            memory = sound.Position;
+            lastHeard = Time.time;
+            Enter(MascotState.Investigate, 7.6f);
+            BeginInspection(spot);
         }
 
         private void Investigate(Vector3 point, float speed)
@@ -443,15 +466,20 @@ namespace PlayBarn
             if (nearest == null)
                 return false;
 
-            inspected.Add(nearest);
-            inspection = nearest;
+            BeginInspection(nearest);
+            return true;
+        }
+
+        private void BeginInspection(HideSpot spot)
+        {
+            inspected.Add(spot);
+            inspection = spot;
             inspectAt = 0;
             inspectUntil = Time.time + 7.6f;
             resumeRoute = routeAssigned;
             resumeDestination = destination;
             pauseUntil = 0;
-            MoveTo(nearest.SearchPoint);
-            return true;
+            MoveTo(spot.SearchPoint);
         }
 
         private void Inspect()

@@ -590,7 +590,7 @@
     },
     {
       "key": "report.tip.Hollow",
-      "value": "Hollow follows footsteps and doors. Stop moving and let him search the last noise. A braced door buys {0:0} seconds."
+      "value": "Hollow follows footsteps and doors, and checks hiding places after a rustle. Stay still in cover. A braced door buys {0:0} seconds."
     },
     {
       "key": "report.tip.Milo",
