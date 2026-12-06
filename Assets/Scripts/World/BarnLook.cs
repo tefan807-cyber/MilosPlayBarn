@@ -33,15 +33,17 @@ namespace PlayBarn
 
             var grain = profile.Add<FilmGrain>(true);
             grain.type.value = FilmGrainLookup.Thin2;
-            grain.intensity.value = 0.27f;
+            grain.intensity.value = 0.10f;
             grain.response.value = 0.69f;
 
-            profile.Add<ChromaticAberration>(true).intensity.value = 0.11f;
+            profile.Add<ChromaticAberration>(true).intensity.value = 0.06f;
 
             var bloom = profile.Add<Bloom>(true);
             bloom.threshold.value = 0.83f;
             bloom.intensity.value = 0.18f;
             bloom.scatter.value = 0.57f;
+
+            gameObject.AddComponent<RetroScreen>().Install();
         }
 
         private void OnDestroy()

@@ -60,7 +60,7 @@ namespace PlayBarn
             head.gameObject.AddComponent<AudioListener>();
             UniversalAdditionalCameraData cameraData = View.GetUniversalAdditionalCameraData();
             cameraData.renderPostProcessing = true;
-            cameraData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            cameraData.antialiasing = AntialiasingMode.None;
 
             Torch = BarnArt.Node("Handheld torch", head, new Vector3(0.14f, -0.11f, 0.1f))
                 .gameObject.AddComponent<Flashlight>();
