@@ -28,6 +28,7 @@ namespace PlayBarn
         public string ReportLine { get; private set; }
         public Mascot? LastMascot { get; private set; }
         public bool IsSmokeTest { get; private set; }
+        internal ControlBindings Controls { get; private set; }
 
         private BarnArt art;
         private BarnUI ui;
@@ -36,6 +37,7 @@ namespace PlayBarn
         internal ListeningFocus Listening { get; private set; }
         private ScareSequence scare;
         private PipSpecialJumpscare pipScare;
+        private TitleVista title;
         private string message;
         private float messageUntil;
 
@@ -55,6 +57,7 @@ namespace PlayBarn
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
             Save = IsSmokeTest ? new SaveGame() : SaveGame.Load();
+            Controls = new ControlBindings(IsSmokeTest ? null : "playbarn.controls.");
             art = new BarnArt();
             gameObject.AddComponent<BarnLook>().Install();
             Audio = new BarnAudio(transform, Save.settings);
@@ -72,6 +75,9 @@ namespace PlayBarn
 
         private void Update()
         {
+            if (Mode == GameMode.Title)
+                title.Frame(Time.unscaledTime);
+
             if (Mode == GameMode.Caught)
             {
                 if (scare != null && scare.Tick(Time.unscaledTime))
@@ -97,7 +103,7 @@ namespace PlayBarn
                 // The window system can release the lock without a game mode change.
                 if (!IsSmokeTest && Application.isFocused && Cursor.lockState != CursorLockMode.Locked)
                     UpdateCursor();
-                if (Input.GetKeyDown(KeyCode.Tab))
+                if (Controls.Pressed(WatchAction.Clipboard))
                     ui.ToggleClipboard();
             }
 
@@ -142,12 +148,7 @@ namespace PlayBarn
             IsBarnArcade = false;
             SetMode(GameMode.Title);
             CreateShift();
-            Transform titleModel = BarnArt.Node("Title display", World.Root, new Vector3(7.07f, 0.19f, 19.73f), 185f);
-            var rig = new ArticulatedMascot(titleModel, Mascot.Barnaby);
-            rig.Look(12);
-            Transform camera = Player.View.transform;
-            camera.SetPositionAndRotation(ArcadeFloor.TitleCamera,
-                Quaternion.LookRotation(ArcadeFloor.TitleFocus - ArcadeFloor.TitleCamera));
+            title = new TitleVista(World, Player.View);
         }
 
         private void CreateShift()
@@ -158,6 +159,7 @@ namespace PlayBarn
             scare?.Dispose();
             scare = null;
             pipScare = null;
+            title = null;
             ScareFade = 0;
             Audio.StopEffects();
             Ambience = null;

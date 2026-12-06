@@ -5,8 +5,6 @@ namespace PlayBarn
     public sealed class ArcadeFloor
     {
         public static readonly Vector3 Start = new Vector3(4.45f, 0.03f, -4.95f);
-        public static readonly Vector3 TitleCamera = new Vector3(4.35f, 1.66f, 14.35f);
-        public static readonly Vector3 TitleFocus = new Vector3(5.31f, 2.03f, 20.42f);
 
         private readonly Building building;
         private readonly BarnProps props;

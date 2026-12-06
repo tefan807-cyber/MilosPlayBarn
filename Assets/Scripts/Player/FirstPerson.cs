@@ -20,6 +20,7 @@ namespace PlayBarn
         public Vector3 Eyes => View.transform.position;
         public bool IsHidden => Hiding != null;
         internal bool MovementLocked => Game.Listening.Active;
+        private ControlBindings Controls => Game.Controls;
         public bool IsCrouching { get; private set; }
         public float Stamina { get; private set; } = 1;
 
@@ -80,7 +81,7 @@ namespace PlayBarn
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.L))
+            if (Controls.Pressed(WatchAction.Listen))
                 Game.Listening.TryStart(Time.time);
             ReadLook();
             bool use = ReadUseKey(out bool leanRight);
@@ -96,30 +97,30 @@ namespace PlayBarn
             FindTarget();
             if (use && Target != null)
                 Target.Use(this);
-            if (Game.IsPlaying && Input.GetKeyDown(KeyCode.G) && Target != null)
+            if (Game.IsPlaying && Controls.Pressed(WatchAction.Brace) && Target != null)
                 Target.Alternate(this);
-            if (Game.IsPlaying && Input.GetKeyDown(KeyCode.R))
+            if (Game.IsPlaying && Controls.Pressed(WatchAction.Throw))
                 Game.Tools.Throw(this);
-            if (Game.IsPlaying && Input.GetKeyDown(KeyCode.F))
+            if (Game.IsPlaying && Controls.Pressed(WatchAction.Torch))
                 Torch.Toggle();
-            if (Game.IsPlaying && Input.GetKeyDown(KeyCode.V))
+            if (Game.IsPlaying && Controls.Pressed(WatchAction.Video))
                 Video.Toggle();
         }
 
         private bool ReadUseKey(out bool leanRight)
         {
             float now = Time.unscaledTime;
-            if (Input.GetKeyDown(KeyCode.E))
+            if (Controls.Pressed(WatchAction.Use))
                 useKeyPressedAt = now;
 
             bool tracked = useKeyPressedAt >= 0;
             bool held = tracked && now - useKeyPressedAt >= HoldToLeanSeconds;
-            leanRight = Input.GetKey(KeyCode.X) || (held && Input.GetKey(KeyCode.E));
-            if (Input.GetKey(KeyCode.E))
+            leanRight = Controls.Held(WatchAction.LeanRight) || (held && Controls.Held(WatchAction.Use));
+            if (Controls.Held(WatchAction.Use))
                 return false;
 
             useKeyPressedAt = -1f;
-            return tracked && !held && Input.GetKeyUp(KeyCode.E);
+            return tracked && !held && Controls.Released(WatchAction.Use);
         }
 
         private void ReadLook()
@@ -139,17 +140,17 @@ namespace PlayBarn
 
         private void Move(float delta)
         {
-            float x = Axis(KeyCode.D, KeyCode.A);
-            float z = Axis(KeyCode.W, KeyCode.S);
+            float x = Axis(WatchAction.Right, WatchAction.Left);
+            float z = Axis(WatchAction.Forward, WatchAction.Back);
             Vector3 wish = Vector3.ClampMagnitude(transform.right * x + transform.forward * z, 1);
-            bool wantsCrouch = Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl);
+            bool wantsCrouch = Controls.Held(WatchAction.Crouch) || Controls.Held(WatchAction.CrouchAlternate);
             IsCrouching = wantsCrouch || (IsCrouching && CeilingBlocks());
             float height = IsCrouching ? Crouching : Standing;
             body.height = height;
             body.center = Vector3.up * (height / 2f);
             body.stepOffset = IsCrouching ? 0.16f : 0.25f;
 
-            bool sprint = !IsCrouching && !exhausted && z > 0 && wish.sqrMagnitude > 0 && Input.GetKey(KeyCode.LeftShift);
+            bool sprint = !IsCrouching && !exhausted && z > 0 && wish.sqrMagnitude > 0 && Controls.Held(WatchAction.Sprint);
             Stamina = Mathf.Clamp01(Stamina + (sprint ? -0.19f : 0.15f) * delta);
             if (Stamina <= 0)
                 exhausted = true;
@@ -207,7 +208,7 @@ namespace PlayBarn
         private void Pose(float delta, bool leanRight)
         {
             cameraHeight = Mathf.MoveTowards(cameraHeight, IsCrouching ? 1.0f : 1.65f, delta * 4.1f);
-            float request = (leanRight ? 1 : 0) - (!MovementLocked && Input.GetKey(KeyCode.Q) ? 1 : 0);
+            float request = (leanRight ? 1 : 0) - (!MovementLocked && Controls.Held(WatchAction.LeanLeft) ? 1 : 0);
             float targetLean = request * 0.29f;
 
             if (Mathf.Abs(targetLean) > 0.001f)
@@ -261,9 +262,9 @@ namespace PlayBarn
                 return;
             }
 
-            bool fidget = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.S) ||
-                          Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.LeftShift) ||
-                          Input.GetKey(KeyCode.Q) || leanRight;
+            bool fidget = Controls.Held(WatchAction.Forward) || Controls.Held(WatchAction.Left) || Controls.Held(WatchAction.Back) ||
+                          Controls.Held(WatchAction.Right) || Controls.Held(WatchAction.Sprint) ||
+                          Controls.Held(WatchAction.LeanLeft) || leanRight;
             if (!MovementLocked && fidget && Time.time >= nextRustle)
             {
                 nextRustle = Time.time + 1.15f;
@@ -289,7 +290,7 @@ namespace PlayBarn
             body.enabled = true;
         }
 
-        private static float Axis(KeyCode positive, KeyCode negative) =>
-            (Input.GetKey(positive) ? 1 : 0) - (Input.GetKey(negative) ? 1 : 0);
+        private float Axis(WatchAction positive, WatchAction negative) =>
+            (Controls.Held(positive) ? 1 : 0) - (Controls.Held(negative) ? 1 : 0);
     }
 }

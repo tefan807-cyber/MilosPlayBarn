@@ -47,6 +47,13 @@ namespace PlayBarn
         private static IEnumerator Run(BarnGame game)
         {
             Require(game.Mode == GameMode.Title, "The title screen did not initialize.");
+            Vector3 vista = game.Player.View.transform.position;
+            yield return null;
+            yield return null;
+            Require(game.World.Root.Find("Distant farm exterior") != null &&
+                    (game.Player.View.transform.position - vista).sqrMagnitude > 0.000001f,
+                "The menu did not show the moving farm vista.");
+            VerifyControls();
             game.StartNight(1);
             yield return null;
 
@@ -236,6 +243,33 @@ namespace PlayBarn
             Debug.Log("BARN_ARCADE_SMOKE_OK");
             foreach (object frame in VerifySight(game))
                 yield return frame;
+        }
+
+        private static void VerifyControls()
+        {
+            string prefix = "playbarn.smoke." + Guid.NewGuid().ToString("N") + ".";
+            var controls = new ControlBindings(prefix);
+            try
+            {
+                Require(controls.Key(WatchAction.Forward) == KeyCode.W &&
+                        controls.Key(WatchAction.Video) == KeyCode.V,
+                    "The default bindings were not loaded.");
+                Require(!controls.TryBind(WatchAction.Torch, KeyCode.W) &&
+                        !controls.TryBind(WatchAction.Torch, KeyCode.Escape) &&
+                        controls.TryBind(WatchAction.Torch, KeyCode.F7),
+                    "Binding did not reject duplicates and accept a free key.");
+                var reloaded = new ControlBindings(prefix);
+                Require(reloaded.Key(WatchAction.Torch) == KeyCode.F7,
+                    "The new key did not survive loading from PlayerPrefs.");
+                reloaded.Reset();
+                Require(new ControlBindings(prefix).Key(WatchAction.Torch) == KeyCode.F,
+                    "Reset did not restore and save default bindings.");
+            }
+            finally
+            {
+                controls.Reset();
+            }
+            Debug.Log("CONTROLS_BINDINGS_OK");
         }
 
         private static void VerifyAmbience(BarnGame game)

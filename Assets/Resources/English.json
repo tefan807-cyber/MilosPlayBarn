@@ -22,7 +22,7 @@
     },
     {
       "key": "menu.start",
-      "value": "BEGIN NIGHT {0:00}"
+      "value": "PLAY"
     },
     {
       "key": "menu.settings",
@@ -58,7 +58,7 @@
     },
     {
       "key": "pause.help",
-      "value": "WASD move  ·  Shift sprint  ·  C crouch\nQ/hold E lean  ·  Tap E interact  ·  F torch  ·  R throw"
+      "value": "{0}/{1}/{2}/{3} move  ·  {4} sprint  ·  {5} crouch\nTap {6} interact  ·  {7} torch  ·  {8} VHS  ·  {9} listen"
     },
     {
       "key": "settings.label",
@@ -130,15 +130,15 @@
     },
     {
       "key": "hud.clipboard",
-      "value": "TAB  /  CLIPBOARD"
+      "value": "{0}  /  CLIPBOARD"
     },
     {
       "key": "hud.torch",
-      "value": "F  /  TORCH  {0:000}%"
+      "value": "{1}  /  TORCH  {0:000}%"
     },
     {
       "key": "hud.throws",
-      "value": "R  /  THROWS {0}   G  /  BRACES {1}"
+      "value": "{2}  /  THROWS {0}   {3}  /  BRACES {1}"
     },
     {
       "key": "clipboard.title",
@@ -202,11 +202,11 @@
     },
     {
       "key": "interact",
-      "value": "Tap E   {0}"
+      "value": "Tap {1}   {0}"
     },
     {
       "key": "alternate",
-      "value": "G   {0}"
+      "value": "{1}   {0}"
     },
     {
       "key": "take",
@@ -238,7 +238,7 @@
     },
     {
       "key": "hide.exit",
-      "value": "Tap E   Come out"
+      "value": "Tap {0}   Come out"
     },
     {
       "key": "hide.still",
@@ -644,8 +644,34 @@
     { "key": "video.status", "value": "BAT {0}%  /  CLIPS {1}/3" },
     { "key": "video.battery", "value": "Camcorder battery empty. Switch it off to recharge." },
     { "key": "video.saved", "value": "Footage saved to the shift archive." },
-    { "key": "listen.ready", "value": "L  /  WAIT AND LISTEN" },
+    { "key": "listen.ready", "value": "{1}  /  WAIT AND LISTEN" },
     { "key": "listen.active", "value": "LISTENING  /  {0}s" },
-    { "key": "listen.cooldown", "value": "LISTEN  /  READY IN {0}s" }
+    { "key": "listen.cooldown", "value": "LISTEN  /  READY IN {0}s" },
+    {"key": "menu.controls", "value": "CONTROLS"},
+    {"key": "controls.hint", "value": "Click a binding and press a key. Esc cancels."},
+    {"key": "controls.duplicate", "value": "That key is already assigned. Choose another."},
+    {"key": "controls.reserved", "value": "That key is reserved. Choose another."},
+    {"key": "controls.listening", "value": "PRESS A KEY"},
+    {"key": "controls.reset", "value": "RESET TO DEFAULT"},
+    {"key": "controls.key.left_shift", "value": "LEFT SHIFT"},
+    {"key": "controls.key.right_shift", "value": "RIGHT SHIFT"},
+    {"key": "controls.key.left_control", "value": "LEFT CTRL"},
+    {"key": "controls.key.right_control", "value": "RIGHT CTRL"},
+    {"key": "controls.action.Forward", "value": "Move forward"},
+    {"key": "controls.action.Back", "value": "Move backward"},
+    {"key": "controls.action.Left", "value": "Strafe left"},
+    {"key": "controls.action.Right", "value": "Strafe right"},
+    {"key": "controls.action.Sprint", "value": "Sprint"},
+    {"key": "controls.action.Torch", "value": "Flashlight"},
+    {"key": "controls.action.Use", "value": "Interact"},
+    {"key": "controls.action.Crouch", "value": "Crouch"},
+    {"key": "controls.action.CrouchAlternate", "value": "Crouch alternate"},
+    {"key": "controls.action.Video", "value": "VHS camcorder"},
+    {"key": "controls.action.Listen", "value": "Wait and listen"},
+    {"key": "controls.action.LeanLeft", "value": "Lean left"},
+    {"key": "controls.action.LeanRight", "value": "Lean right"},
+    {"key": "controls.action.Throw", "value": "Throw"},
+    {"key": "controls.action.Brace", "value": "Brace door"},
+    {"key": "controls.action.Clipboard", "value": "Clipboard"}
   ]
 }

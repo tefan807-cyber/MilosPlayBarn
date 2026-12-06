@@ -4,7 +4,7 @@ namespace PlayBarn
 {
     public sealed class BarnUI : MonoBehaviour
     {
-        private enum Page { None, Settings, Testimony, Credits }
+        private enum Page { None, Settings, Testimony, Credits, Controls }
 
         private static readonly Color Ivory = BarnArt.Color(0xeadcc5);
         private static readonly Color Brass = BarnArt.Color(0xd1a572);
@@ -17,6 +17,9 @@ namespace PlayBarn
         private BarnArt art;
         private Page page;
         private bool clipboard;
+        private WatchAction? listeningForKey;
+        private string controlsStatus;
+        private ControlBindings Keys => game.Controls;
         private GUIStyle headline;
         private GUIStyle display;
         private GUIStyle mono;
@@ -47,10 +50,18 @@ namespace PlayBarn
         {
             page = Page.None;
             clipboard = false;
+            listeningForKey = null;
+            controlsStatus = null;
         }
 
         public bool GoBack()
         {
+            if (listeningForKey.HasValue)
+            {
+                listeningForKey = null;
+                controlsStatus = null;
+                return true;
+            }
             if (page == Page.None)
                 return false;
             page = Page.None;
@@ -75,7 +86,7 @@ namespace PlayBarn
 
         private void InitializeStyles()
         {
-            headline = Style(art.Display, 126, TextAnchor.MiddleLeft);
+            headline = Style(Resources.Load<Font>("Fonts/MetalMania-Regular"), 103, TextAnchor.MiddleLeft);
             display = Style(art.Display, 62, TextAnchor.MiddleLeft);
             mono = Style(art.Mono, 16, TextAnchor.MiddleLeft);
             center = Style(art.Mono, 16, TextAnchor.MiddleCenter);
@@ -163,24 +174,24 @@ namespace PlayBarn
             float x = width * 0.065f;
             float y = height * 0.15f;
             Copy(x + 4, y, 500, 27, "title.eyebrow", mono, Brass);
-            Type(new Rect(x - 4, y + 40, 725, 124), Words.Get("title.first"), headline, Ivory);
-            Type(new Rect(x - 4, y + 144, 725, 124), Words.Get("title.second"), headline, Ivory);
+            float flicker = Mathf.Lerp(0.78f, 1f, Mathf.PerlinNoise(14.3f, Time.unscaledTime * 2.1f));
+            Color litTitle = WithAlpha(Ivory, flicker);
+            Type(new Rect(x - 4, y + 40, 725, 124), Words.Get("title.first"), headline, litTitle);
+            Type(new Rect(x - 4, y + 144, 725, 124), Words.Get("title.second"), headline, litTitle);
             Fill(new Rect(x + 4, y + 278, 396, 1), WithAlpha(Ivory, 0.29f));
 
-            if (Button(new Rect(x + 4, y + 316, 305, 58), Words.Format("menu.start", game.Save.unlockedNight),
-                true))
+            if (Button(new Rect(x + 4, y + 316, 305, 58), Words.Get("menu.start"), true))
                 game.StartNight(game.Save.unlockedNight);
-            if (Button(new Rect(x + 4, y + 386, 305, 47), Words.Get("arcade.start")))
-                game.StartBarnArcade();
+            if (Button(new Rect(x + 4, y + 386, 305, 47), Words.Get("menu.controls")))
+                page = Page.Controls;
             if (Button(new Rect(x + 4, y + 441, 305, 47), Words.Get("menu.settings")))
                 page = Page.Settings;
-            if (Button(new Rect(x + 4, y + 494, 305, 47), Words.Get("menu.credits")))
-                page = Page.Credits;
-            if (Button(new Rect(x + 4, y + 547, 305, 47), Words.Get("menu.quit")))
+            if (Button(new Rect(x + 4, y + 496, 305, 47), Words.Get("menu.quit")))
                 game.Quit();
 
             Copy(x + 4, height - 68, 475, 31, "title.location", mono, Dim);
-            Copy(width - 370, height - 68, 312, 31, "title.camera", right, Ivory);
+            if (Button(new Rect(width - 322, height - 85, 257, 43), Words.Get("arcade.start")))
+                game.StartBarnArcade();
             Marks(new Rect(35, 30, width - 70, height - 60), 16, WithAlpha(Ivory, 0.27f));
         }
 
@@ -196,14 +207,16 @@ namespace PlayBarn
                 Clipboard(new Rect(width - 454, 65, 408, 493));
 
             float y = height - 67;
-            Type(new Rect(x, y, 330, 24), Words.Get("hud.clipboard"), mono, Dim);
-            Type(new Rect(width - 356, y - 25, 314, 25), Words.Format("hud.throws", game.Tools.Remaining, game.Tools.Bars),
+            Type(new Rect(x, y, 330, 24), Words.Format("hud.clipboard", Keys.Label(WatchAction.Clipboard)), mono, Dim);
+            Type(new Rect(width - 356, y - 25, 314, 25), Words.Format("hud.throws", game.Tools.Remaining, game.Tools.Bars,
+                Keys.Label(WatchAction.Throw), Keys.Label(WatchAction.Brace)),
                 right, game.Tools.Remaining == 0 ? Dim : Ivory);
-            Type(new Rect(width - 356, y, 314, 25), Words.Format("hud.torch", Mathf.CeilToInt(game.Player.Torch.Charge * 100)),
+            Type(new Rect(width - 356, y, 314, 25), Words.Format("hud.torch", Mathf.CeilToInt(game.Player.Torch.Charge * 100),
+                Keys.Label(WatchAction.Torch)),
                 right, game.Player.Torch.Charge < 0.18f ? Alarm : Ivory);
             float focusTime = game.Listening.SecondsLeft(Time.time);
             string focusKey = game.Listening.Active ? "listen.active" : focusTime > 0 ? "listen.cooldown" : "listen.ready";
-            Type(new Rect(x, y + 26, 350, 23), Words.Format(focusKey, Mathf.CeilToInt(focusTime)),
+            Type(new Rect(x, y + 26, 350, 23), Words.Format(focusKey, Mathf.CeilToInt(focusTime), Keys.Label(WatchAction.Listen)),
                 mono, game.Listening.Active ? Green : Dim);
             if (game.Player.Stamina < 0.99f)
             {
@@ -213,7 +226,7 @@ namespace PlayBarn
 
             if (game.Player.IsHidden)
             {
-                Prompt(Words.Get("hide.exit"), height * 0.57f, Green);
+                Prompt(Words.Format("hide.exit", Keys.Label(WatchAction.Use)), height * 0.57f, Green);
                 Prompt(Words.Get("hide.still"), height * 0.57f + 32, Dim);
             }
             else
@@ -222,9 +235,9 @@ namespace PlayBarn
                 Interactable target = game.Player.Target;
                 if (target != null && target.isActiveAndEnabled)
                 {
-                    Prompt(Words.Format("interact", target.Prompt), height * 0.545f, Ivory);
+                    Prompt(Words.Format("interact", target.Prompt, Keys.Label(WatchAction.Use)), height * 0.545f, Ivory);
                     if (!string.IsNullOrEmpty(target.AlternatePrompt))
-                        Prompt(Words.Format("alternate", target.AlternatePrompt), height * 0.545f + 33, Brass);
+                        Prompt(Words.Format("alternate", target.AlternatePrompt, Keys.Label(WatchAction.Brace)), height * 0.545f + 33, Brass);
                 }
             }
 
@@ -301,7 +314,11 @@ namespace PlayBarn
             if (Button(new Rect(x, y + 311, 460, 49), Words.Get("report.quit")))
                 game.ReturnToTitle();
 
-            Copy(x, y + 397, 459, 45, "pause.help", paragraph, Dim, 15);
+            Type(new Rect(x, y + 397, 459, 65),
+                Words.Format("pause.help", Keys.Label(WatchAction.Forward), Keys.Label(WatchAction.Left),
+                    Keys.Label(WatchAction.Back), Keys.Label(WatchAction.Right), Keys.Label(WatchAction.Sprint),
+                    Keys.Label(WatchAction.Crouch), Keys.Label(WatchAction.Use), Keys.Label(WatchAction.Torch),
+                    Keys.Label(WatchAction.Video), Keys.Label(WatchAction.Listen)), paragraph, Dim, 15);
         }
 
         private void DrawPage()
@@ -317,6 +334,62 @@ namespace PlayBarn
                 case Page.Credits:
                     Credits();
                     break;
+                case Page.Controls:
+                    DrawControls();
+                    break;
+            }
+        }
+
+        private void DrawControls()
+        {
+            Rect panel = Panel(936, 715);
+            float x = panel.x + 42;
+            float top = panel.y + 31;
+            Copy(x, top, 560, 73, "menu.controls", display, Ivory);
+            Type(new Rect(x, top + 74, 832, 36), controlsStatus ?? Words.Get("controls.hint"), mono,
+                controlsStatus == null ? Dim : Alarm);
+
+            Event evt = Event.current;
+            if (listeningForKey.HasValue && evt.type == EventType.KeyDown)
+            {
+                if (evt.keyCode != KeyCode.Escape)
+                {
+                    if (Keys.TryBind(listeningForKey.Value, evt.keyCode))
+                    {
+                        listeningForKey = null;
+                        controlsStatus = null;
+                    }
+                    else
+                        controlsStatus = Words.Get(ControlBindings.CanBind(evt.keyCode)
+                            ? "controls.duplicate" : "controls.reserved");
+                }
+                evt.Use();
+            }
+
+            int index = 0;
+            foreach (WatchAction action in ControlBindings.Actions)
+            {
+                int column = index / 8;
+                float rowX = x + column * 430;
+                float rowY = top + 128 + (index % 8) * 54;
+                Copy(rowX, rowY, 231, 38, "controls.action." + action, mono, Ivory);
+                bool selected = listeningForKey == action;
+                if (Button(new Rect(rowX + 228, rowY, 181, 38),
+                    selected ? Words.Get("controls.listening") : Keys.Label(action), selected))
+                {
+                    listeningForKey = action;
+                    controlsStatus = null;
+                }
+                index++;
+            }
+
+            if (Button(new Rect(x, top + 580, 230, 49), Words.Get("menu.back")))
+                ResetPages();
+            if (Button(new Rect(panel.xMax - 282, top + 580, 240, 49), Words.Get("controls.reset"), true))
+            {
+                Keys.Reset();
+                listeningForKey = null;
+                controlsStatus = null;
             }
         }
 
@@ -343,6 +416,9 @@ namespace PlayBarn
                 game.Store();
                 page = Page.None;
             }
+            if (game.Mode == GameMode.Title &&
+                Button(new Rect(x + 273, top + 468, 250, 48), Words.Get("menu.credits")))
+                page = Page.Credits;
             if (Event.current.type == EventType.MouseUp)
                 game.Store();
         }
