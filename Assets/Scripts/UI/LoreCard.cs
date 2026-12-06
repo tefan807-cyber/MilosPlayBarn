@@ -14,6 +14,7 @@ namespace PlayBarn
         private readonly Canvas canvas;
         private readonly CanvasGroup opacity;
         private readonly TextMeshProUGUI line;
+        private readonly Material matteMaterial;
         private readonly bool remember;
         private Action startShift;
         internal float StartedAt { get; private set; }
@@ -41,6 +42,8 @@ namespace PlayBarn
 
             var matte = AddRect("Black screen", layer.transform, Vector2.zero, Vector2.one).AddComponent<Image>();
             matte.color = Color.black;
+            matteMaterial = new Material(Resources.Load<Shader>("Shaders/LoreMatte"));
+            matte.material = matteMaterial;
             matte.raycastTarget = false;
             line = AddRect("Barn fact", layer.transform, new Vector2(0.13f, 0.33f), new Vector2(0.87f, 0.67f))
                 .AddComponent<TextMeshProUGUI>();
@@ -83,6 +86,8 @@ namespace PlayBarn
             if (opacity.alpha <= 0)
                 canvas.enabled = false;
         }
+
+        internal void Dispose() => UnityEngine.Object.Destroy(matteMaterial);
 
         internal static string Fact(int index) => Words.Get($"lore.{index}");
 

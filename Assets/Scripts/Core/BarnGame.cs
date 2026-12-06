@@ -352,6 +352,7 @@ namespace PlayBarn
             if (World != null)
                 World.Dispose();
             scare?.Dispose();
+            Lore?.Dispose();
             art?.Dispose();
             Time.timeScale = 1;
             AudioListener.pause = false;
