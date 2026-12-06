@@ -140,7 +140,6 @@ namespace PlayBarn
             Transform camera = Player.View.transform;
             camera.SetPositionAndRotation(ArcadeFloor.TitleCamera,
                 Quaternion.LookRotation(ArcadeFloor.TitleFocus - ArcadeFloor.TitleCamera));
-            CameraPractical(camera, World.Root, BarnArt.Color(0xeab07b), 10, 2.1f, 52);
         }
 
         private void CreateShift()
@@ -222,21 +221,6 @@ namespace PlayBarn
             Player.Torch.Extinguish();
             SetMode(GameMode.Caught);
             scare = ScareSequence.Begin(this, mascot.Id);
-        }
-
-        private static void CameraPractical(Transform camera, Transform parent, Color color,
-            float range, float intensity, float angle)
-        {
-            Transform source = BarnArt.Node("Camera practical", parent, parent.InverseTransformPoint(camera.position));
-            source.rotation = camera.rotation;
-            Light light = source.gameObject.AddComponent<Light>();
-            light.type = LightType.Spot;
-            light.color = color;
-            light.range = range;
-            light.intensity = intensity;
-            light.spotAngle = angle;
-            light.innerSpotAngle = angle * 0.55f;
-            light.shadows = LightShadows.None;
         }
 
         public void Pause()

@@ -23,4 +23,4 @@ Original art and sound made for Milo’s Play Barn are dedicated to the public d
 | Asset | Source | License recorded in delivery |
 | --- | --- | --- |
 | Barnaby, Pip, Hollow, and Milo articulated GLBs and `MascotParts.cs` | User attachment `Barn_Arcade_Articulated_Mascots (1).zip` | Unspecified |
-| Barn Arcade layout, palette, base-color textures, sliding-door audio, and `BarnManualDoor.cs` | User attachment `Barn_Arcade_Unity_Environment.zip` | Unspecified |
+| Barn Arcade layout, palette, base-color and normal textures, sliding-door audio, and `BarnManualDoor.cs` | User attachment `Barn_Arcade_Unity_Environment.zip` | Unspecified |

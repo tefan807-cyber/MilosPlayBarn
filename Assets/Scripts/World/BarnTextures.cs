@@ -11,14 +11,17 @@ namespace PlayBarn
         private const int Seed = 1986;
         private readonly Dictionary<string, Texture2D> surfaces = new Dictionary<string, Texture2D>();
 
-        public Texture2D Get(string name)
+        private readonly Dictionary<string, Texture2D> details = new Dictionary<string, Texture2D>();
+
+        public Texture2D Get(string name, out Texture2D detail)
         {
+            details.TryGetValue(name, out detail);
             if (surfaces.TryGetValue(name, out Texture2D texture))
                 return texture;
 
-            // Starting each recipe at the same seed makes load order irrelevant.
+            // Same seed per material makes load order irrelevant.
             var random = new Random(Seed);
-            float[] value = name switch
+            float[] height = name switch
             {
                 "Plaster" => Plaster(random),
                 "Terrazzo" => Terrazzo(random),
@@ -31,33 +34,77 @@ namespace PlayBarn
                 "Noise" => Fill((x, y) => Unit(random)),
                 _ => null
             };
-            if (value == null)
+            if (height == null)
                 return Resources.Load<Texture2D>("Art/" + name);
 
-            var pixels = new Color[value.Length];
-            for (int index = 0; index < value.Length; index++)
+            var albedo = new Color32[height.Length];
+            bool hasDetail = name != "Noise";
+            var packed = hasDetail ? new Color32[height.Length] : null;
+            var finish = Finish(name);
+            Color low = BarnArt.Color(finish.Low);
+            Color high = BarnArt.Color(finish.High);
+            for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
             {
-                float grey = Mathf.Clamp01(value[index]);
-                pixels[index] = new Color(grey, grey, grey, 1);
+                int index = Pixel(x, y);
+                float value = Mathf.Clamp01(height[index]);
+                albedo[index] = hasDetail
+                    ? Color.Lerp(low, high, value)
+                    : new Color(value, value, value);
+                if (!hasDetail)
+                    continue;
+
+                float dx = height[Pixel(x + 1, y)] - height[Pixel(x - 1, y)];
+                float dy = height[Pixel(x, y + 1)] - height[Pixel(x, y - 1)];
+                Vector3 normal = new Vector3(-dx * finish.Relief, -dy * finish.Relief, 1).normalized;
+                float smoothness = Mathf.Clamp(finish.Smoothness + (value - 0.55f) * 0.14f, 0.20f, 0.40f);
+                packed[index] = new Color(normal.x * 0.5f + 0.5f, normal.y * 0.5f + 0.5f,
+                    normal.z * 0.5f + 0.5f, 1 - smoothness);
             }
 
-            texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
-            {
-                name = name,
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Repeat
-            };
-            texture.SetPixels(pixels);
-            texture.Apply(false, true);
+            texture = Upload(name + " albedo", albedo, false);
             surfaces.Add(name, texture);
+            if (hasDetail)
+            {
+                detail = Upload(name + " normal and roughness", packed, true);
+                details.Add(name, detail);
+            }
             return texture;
         }
+
+        private static Texture2D Upload(string name, Color32[] pixels, bool linear)
+        {
+            var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, true, linear)
+            {
+                name = name,
+                filterMode = FilterMode.Trilinear,
+                wrapMode = TextureWrapMode.Repeat
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(true, true);
+            return texture;
+        }
+
+        private static (uint Low, uint High, float Relief, float Smoothness) Finish(string name) => name switch
+        {
+            "Wood" => (0x482a1a, 0xb68a55, 1.30f, 0.27f),
+            "Steel" => (0x354149, 0x9eadaf, 0.55f, 0.36f),
+            "Plaster" => (0x82735e, 0xcfc5ae, 0.90f, 0.25f),
+            "Terrazzo" => (0x515253, 0xc1b49f, 0.60f, 0.31f),
+            "Carpet" => (0x3f2827, 0x937465, 1.20f, 0.24f),
+            "Fabric" => (0x584146, 0xa88d78, 1.00f, 0.24f),
+            "Rubber" => (0x242a27, 0x6b7062, 0.78f, 0.26f),
+            _ => (0x84735a, 0xe0d0ab, 0.55f, 0.25f)
+        };
 
         public void Dispose()
         {
             foreach (Texture2D texture in surfaces.Values)
                 UnityEngine.Object.Destroy(texture);
+            foreach (Texture2D texture in details.Values)
+                UnityEngine.Object.Destroy(texture);
             surfaces.Clear();
+            details.Clear();
         }
 
         private static float[] Plaster(Random random)

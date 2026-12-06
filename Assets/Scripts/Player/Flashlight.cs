@@ -10,7 +10,7 @@ namespace PlayBarn
         private float capacity;
         private Light beam;
         private BarnGame game;
-        private const float Intensity = 7.3f;
+        private const float Intensity = 1.5f;
 
         public void Install(BarnGame owner, float seconds)
         {
@@ -18,9 +18,9 @@ namespace PlayBarn
             remaining = capacity = seconds;
             beam = gameObject.AddComponent<Light>();
             beam.type = LightType.Spot;
-            beam.range = 19;
-            beam.spotAngle = 55;
-            beam.innerSpotAngle = 29;
+            beam.range = 25;
+            beam.spotAngle = 73;
+            beam.innerSpotAngle = 45;
             beam.color = BarnArt.Color(0xffe9bf);
             beam.intensity = Intensity;
             beam.shadows = LightShadows.None;

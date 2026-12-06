@@ -51,6 +51,10 @@ namespace PlayBarn
             yield return null;
 
             Require(game.IsPlaying && game.Objectives.Count == 0, "The night did not start clean.");
+            Require(game.World.Pools.UsesPrebaked, "The original layout did not load its baked static lighting.");
+            var torch = game.Player.Torch.GetComponent<Light>();
+            Require(torch.intensity <= 1.5f && torch.spotAngle >= 70 && torch.range >= 24,
+                "The camera torch did not use the dimmer wide beam.");
             var crew = game.World.Root.GetComponentsInChildren<Animatronic>();
             Require(crew.Length == 4, "The arcade must have four mascots.");
             var names = new HashSet<Mascot>();
@@ -178,6 +182,7 @@ namespace PlayBarn
 
             game.StartBarnArcade();
             yield return null;
+            Require(game.World.Pools.UsesPrebaked, "Barn Arcade did not load its baked static lighting.");
             Require(game.IsBarnArcade && game.World.SlideDoors.Count == 19 && game.World.Evidence.Count == 5,
                 "The selectable Barn Arcade level did not initialize.");
             var imported = game.World.Root.GetComponentsInChildren<Animatronic>();
@@ -259,6 +264,13 @@ namespace PlayBarn
             while (game.Mode == GameMode.Caught && Time.realtimeSinceStartup < deadline)
                 yield return null;
             Require(game.Mode == GameMode.Dead, "The scare never advanced to the death screen for " + actor.Id);
+            Require(game.LastMascot == actor.Id && !string.IsNullOrWhiteSpace(BarnUI.DeathTip(actor.Id)),
+                "The death screen did not have counterplay for " + actor.Id);
+            Debug.Log("DEATH_GUIDE_OK " + actor.Id);
+            float guideUntil = Time.realtimeSinceStartup +
+                (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null ? 0 : 1.30f);
+            while (Time.realtimeSinceStartup < guideUntil)
+                yield return null;
         }
 
         private static bool HasClearRay(EvidencePickup item)

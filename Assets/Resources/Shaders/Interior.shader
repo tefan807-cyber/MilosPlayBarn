@@ -9,6 +9,10 @@ Shader "PlayBarn/Interior"
         _Glow ("Self illumination", Float) = 0
         _Shine ("Specular", Range(0,1)) = 0.06
         _VertexColors ("Use vertex color", Float) = 0
+        _NormalRoughnessMap ("Normal RGB / Roughness A", 2D) = "bump" {}
+        _SurfaceDetail ("Use surface detail map", Float) = 0
+        _Smoothness ("Smoothness", Range(0.2,0.4)) = 0.28
+        _Metallic ("Metallic", Range(0,1)) = 0
         [HideInInspector] _SrcBlend ("Source blend", Float) = 1
         [HideInInspector] _DstBlend ("Destination blend", Float) = 0
         [HideInInspector] _DepthWrite ("Depth write", Float) = 1
@@ -38,9 +42,13 @@ Shader "PlayBarn/Interior"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_NormalRoughnessMap);
+            SAMPLER(sampler_NormalRoughnessMap);
             TEXTURE2D(_BarnAtlas);
             SAMPLER(sampler_BarnAtlas);
             float4 _BarnBounds;
+            float4 _BarnAtlasSlices;
+            float4 _BarnAmbient;
             float4 _BarnPower;
             float4 _BarnWingBounds[4];
 
@@ -51,6 +59,9 @@ Shader "PlayBarn/Interior"
                 float _Glow;
                 float _Shine;
                 float _VertexColors;
+                float _SurfaceDetail;
+                float _Smoothness;
+                float _Metallic;
             CBUFFER_END
 
             struct Attributes
@@ -91,13 +102,39 @@ Shader "PlayBarn/Interior"
             {
                 float brightness = max(light.r, max(light.g, light.b));
                 // Packing more bands into the low end preserves the shape of the practical pools.
-                float shifted = saturate(brightness + BarnBayer4x4(pixel) * 0.018);
+                float shifted = saturate(brightness + BarnBayer4x4(pixel) * 0.008);
                 float band = min(3.0, floor(sqrt(shifted) * 4.0));
                 float threshold = (band + 1.0) / 4.0;
                 threshold *= threshold;
                 float transition = smoothstep(threshold - 0.02, threshold, shifted) * step(band, 2.0);
                 float level = (band + transition + 0.55) / 4.0;
-                return light * (max(0.045, level * level) / max(0.001, brightness));
+                return light * (max(0.007, level * level) / max(0.001, brightness));
+            }
+
+            half3 SampleIrradiance(float3 position)
+            {
+                float2 uv = saturate((position.xz - _BarnBounds.xy) * _BarnBounds.zw);
+                float slice = clamp((position.y - _BarnAtlasSlices.x) * _BarnAtlasSlices.y, 0, _BarnAtlasSlices.z - 1);
+                float bottom = floor(slice);
+                float top = min(bottom + 1, _BarnAtlasSlices.z - 1);
+                // Clamp inside each band so bilinear taps never sample its neighbor.
+                float v = lerp(_BarnAtlasSlices.w, 1 - _BarnAtlasSlices.w, uv.y);
+                half3 lower = SAMPLE_TEXTURE2D(_BarnAtlas, sampler_BarnAtlas, float2(uv.x, (bottom + v) / _BarnAtlasSlices.z)).rgb;
+                half3 upper = SAMPLE_TEXTURE2D(_BarnAtlas, sampler_BarnAtlas, float2(uv.x, (top + v) / _BarnAtlasSlices.z)).rgb;
+                return lerp(lower, upper, frac(slice));
+            }
+
+            half3 DetailedNormal(float3 position, float3 normal, float2 uv, half3 detail)
+            {
+                // Derivatives build the surface basis for both projected tiles and mesh UVs.
+                float3 dx = ddx(position);
+                float3 dy = ddy(position);
+                float2 du = ddx(uv);
+                float2 dv = ddy(uv);
+                float3 tangent = cross(dy, normal) * du.x + cross(normal, dx) * dv.x;
+                float3 bitangent = cross(dy, normal) * du.y + cross(normal, dx) * dv.y;
+                float scale = rsqrt(max(1e-8, max(dot(tangent, tangent), dot(bitangent, bitangent))));
+                return normalize(normal * max(0.1h, detail.z) + scale * (detail.x * tangent + detail.y * bitangent));
             }
 
             half4 Frag(Varyings input) : SV_Target
@@ -113,8 +150,17 @@ Shader "PlayBarn/Interior"
                 baseColor *= vertexTint.rgb;
                 baseColor *= lerp(0.55, 1.0, saturate(input.positionWS.y / 1.4));
 
-                float2 mapUV = saturate((input.positionWS.xz - _BarnBounds.xy) * _BarnBounds.zw);
-                half3 baked = SAMPLE_TEXTURE2D(_BarnAtlas, sampler_BarnAtlas, mapUV).rgb;
+                half smoothness = _Smoothness;
+                if (_SurfaceDetail > 0.5)
+                {
+                    half4 material = SAMPLE_TEXTURE2D(_NormalRoughnessMap, sampler_NormalRoughnessMap, uv);
+                    normal = DetailedNormal(input.positionWS, normal, uv, material.rgb * 2 - 1);
+                    smoothness = clamp(1 - material.a, 0.20h, 0.40h);
+                }
+                BRDFData response;
+                half alpha = vertexTint.a;
+                InitializeBRDFData(baseColor, _Metallic, half3(0.04h, 0.04h, 0.04h), smoothness, alpha, response);
+                half3 baked = SampleIrradiance(input.positionWS);
                 half power = _BarnPower.x;
                 [unroll] for (int wing = 0; wing < 4; ++wing)
                 {
@@ -127,7 +173,7 @@ Shader "PlayBarn/Interior"
                 }
                 half facing = 0.68h + 0.24h * saturate(normal.y) + 0.1h * abs(normal.z);
                 half contact = lerp(0.55h, 1.0h, saturate((input.positionWS.y + 0.06) * 2.3 + normal.y));
-                half3 light = (half3(0.060h, 0.063h, 0.060h) + baked * power * 1.85h) * facing * contact;
+                half3 light = (_BarnAmbient.rgb + baked * power * 1.9h) * facing * contact;
                 half3 specular = 0;
                 half3 viewDirection = normalize(GetWorldSpaceViewDir(input.positionWS));
 
@@ -137,14 +183,15 @@ Shader "PlayBarn/Interior"
                 {
                     Light local = GetAdditionalLight(index, input.positionWS);
                     half ndotl = saturate(dot(normal, local.direction));
-                    half3 energy = local.color * local.distanceAttenuation * local.shadowAttenuation;
-                    light += energy * (0.12h + 0.88h * ndotl);
-                    half3 halfAngle = normalize(local.direction + viewDirection);
-                    specular += energy * pow(saturate(dot(normal, halfAngle)), 19.0h) * ndotl * _Shine;
+                    half3 energy = min(local.color * local.distanceAttenuation * local.shadowAttenuation, 1.55h);
+                    light += energy * (0.08h + 0.92h * ndotl);
+                    half lobe = min(DirectBRDFSpecular(response, normal, local.direction, viewDirection), 6.0h);
+                    specular += energy * response.specular * lobe * ndotl * (0.22h + _Shine);
                 }
                 #endif
 
-                half3 result = baseColor * (BandLighting(light, (uint2)input.positionCS.xy) + _Glow) + specular;
+                half3 fill = lerp(light, BandLighting(light, (uint2)input.positionCS.xy), 0.32h);
+                half3 result = (response.diffuse + response.specular * 0.24h) * fill + baseColor * _Glow + specular;
                 return half4(MixFog(result, input.fog), vertexTint.a);
             }
             ENDHLSL

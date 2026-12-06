@@ -384,27 +384,46 @@ namespace PlayBarn
 
         private void Report(string title, string eyebrow, string note, Color color)
         {
-            Rect panel = Panel(736, 454);
+            Mascot? killer = game.Mode == GameMode.Dead ? game.LastMascot : null;
+            float inset = killer.HasValue ? 113 : 0;
+            Rect panel = Panel(736, 454 + inset);
             float x = panel.x + 42;
             float y = panel.y + 38;
             Copy(x, y, 650, 29, eyebrow, mono, color);
             Copy(x, y + 30, 650, 87, title, display, Ivory);
             string detail = note == null ? game.ReportLine : Words.Get(note);
             Type(new Rect(x, y + 132, 641, 79), detail, paragraph, Dim);
-            Type(new Rect(x, y + 220, 642, 29), Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total),
+            if (killer is Mascot mascot)
+            {
+                Fill(new Rect(x, y + 216, 642, 99), new Color(0.025f, 0.034f, 0.028f, 0.94f));
+                Fill(new Rect(x, y + 216, 2, 99), Brass);
+                Type(new Rect(x + 16, y + 228, 610, 21),
+                    Words.Format("report.tip.header", mascot.ToString().ToUpperInvariant()), mono, Brass);
+                Type(new Rect(x + 16, y + 257, 607, 51), DeathTip(mascot), paragraph, Ivory);
+            }
+            Type(new Rect(x, y + 220 + inset, 642, 29), Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total),
                 mono, color);
 
             bool clear = game.Mode == GameMode.ShiftClear;
-            if (Button(new Rect(x, y + 285, 300, 52), Words.Get(clear ? "report.file" : "report.retry"), true))
+            if (Button(new Rect(x, y + 285 + inset, 300, 52), Words.Get(clear ? "report.file" : "report.retry"), true))
             {
                 if (clear)
                     game.ReturnToTitle();
                 else
                     game.Retry();
             }
-            if (!clear && Button(new Rect(x + 318, y + 285, 300, 52), Words.Get("report.quit")))
+            if (!clear && Button(new Rect(x + 318, y + 285 + inset, 300, 52), Words.Get("report.quit")))
                 game.ReturnToTitle();
         }
+
+        internal static string DeathTip(Mascot mascot) => mascot switch
+        {
+            Mascot.Barnaby => Words.Get("report.tip.Barnaby"),
+            Mascot.Pip => Words.Get("report.tip.Pip"),
+            Mascot.Hollow => Words.Get("report.tip.Hollow"),
+            Mascot.Milo => Words.Get("report.tip.Milo"),
+            _ => throw new System.ArgumentOutOfRangeException(nameof(mascot))
+        };
 
         private void Scare()
         {

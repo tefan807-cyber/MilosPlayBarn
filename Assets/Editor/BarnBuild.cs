@@ -13,9 +13,73 @@ namespace PlayBarn
     {
         private const string ScenePath = "Assets/Scenes/PlayBarn.unity";
         private const string PipelinePath = "Assets/Rendering/BarnURP.asset";
+        private const string BakeFlag = "PlayBarn.BakeStaticLighting";
 
         [InitializeOnLoadMethod]
-        private static void Initialize() => EditorApplication.delayCall += Prepare;
+        private static void Initialize()
+        {
+            EditorApplication.delayCall += Prepare;
+            EditorApplication.update += TryBakeLighting;
+        }
+
+        [MenuItem("Play Barn/Bake Static Lighting")]
+        public static void BakeStaticLighting()
+        {
+            Prepare();
+            SessionState.SetBool(BakeFlag, true);
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void TryBakeLighting()
+        {
+            if (!EditorApplication.isPlaying || !SessionState.GetBool(BakeFlag, false))
+                return;
+
+            var game = UnityEngine.Object.FindAnyObjectByType<BarnGame>();
+            if (game == null || game.World == null)
+                return;
+
+            SessionState.EraseBool(BakeFlag);
+            bool success = false;
+            try
+            {
+                WriteLightingAtlas(game, 1);
+                game.StartBarnArcade();
+                WriteLightingAtlas(game, 2);
+                Debug.Log("PLAY_BARN_LIGHT_BAKE_OK");
+                success = true;
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+            }
+            finally
+            {
+                if (Application.isBatchMode)
+                    EditorApplication.Exit(success ? 0 : 1);
+                else
+                    EditorApplication.ExitPlaymode();
+            }
+        }
+
+        private static void WriteLightingAtlas(BarnGame game, int layout)
+        {
+            Texture2D atlas = game.World.Pools.BakeAtlas(layout, true);
+            string assetPath = "Assets/Resources/" + BakedPools.ResourcePath(layout) + ".png";
+            Directory.CreateDirectory(Path.GetDirectoryName(assetPath));
+            File.WriteAllBytes(assetPath, atlas.EncodeToPNG());
+            UnityEngine.Object.Destroy(atlas);
+
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(assetPath);
+            importer.sRGBTexture = false;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.SaveAndReimport();
+        }
 
         private static void Prepare()
         {

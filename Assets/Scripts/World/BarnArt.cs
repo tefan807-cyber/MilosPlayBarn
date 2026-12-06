@@ -82,7 +82,15 @@ namespace PlayBarn
             var material = new Material(interior) { name = texture ?? "Solid colour" };
             material.SetColor("_BaseColor", NearestTint(tint));
             if (texture != null)
-                material.SetTexture("_BaseMap", textures.Get(texture));
+            {
+                material.SetTexture("_BaseMap", textures.Get(texture, out Texture2D detail));
+                if (detail != null)
+                {
+                    // Retain each surface's albedo hues through the trim colorways.
+                    material.SetColor("_BaseColor", UnityEngine.Color.Lerp(UnityEngine.Color.white, NearestTint(tint), 0.32f));
+                    SetSurfaceDetail(material, detail, texture == "Steel" ? 0.53f : 0.02f);
+                }
+            }
             material.SetFloat("_Repeat", repeat);
             material.SetFloat("_WorldUV", repeat > 0 ? 1 : 0);
             material.SetFloat("_Glow", glow);
@@ -99,14 +107,25 @@ namespace PlayBarn
             var map = Resources.Load<Texture2D>("BarnArcade/Textures/" + name);
             if (map != null)
             {
-                map.filterMode = FilterMode.Point;
+                map.filterMode = FilterMode.Trilinear;
+                map.wrapMode = TextureWrapMode.Repeat;
                 material.SetTexture("_BaseMap", map);
             }
             material.SetColor("_BaseColor", map != null ? UnityEngine.Color.white : tint);
             material.SetFloat("_WorldUV", name.StartsWith("sign_", StringComparison.Ordinal) ? 0 : 1);
-            material.SetFloat("_Glow", name == "light" || name == "screen" ? 0.42f : 0);
+            material.SetFloat("_Glow", name == "light" || name == "screen" ? 0.32f : 0);
+            var detail = Resources.Load<Texture2D>("BarnArcade/SurfaceDetail/" + name);
+            if (detail != null)
+                SetSurfaceDetail(material, detail, name == "steel" || name == "roof" ? 0.53f : 0.02f);
             arcadeMaterials.Add(name, material);
             return material;
+        }
+
+        private static void SetSurfaceDetail(Material material, Texture2D detail, float metallic)
+        {
+            material.SetTexture("_NormalRoughnessMap", detail);
+            material.SetFloat("_SurfaceDetail", 1);
+            material.SetFloat("_Metallic", metallic);
         }
 
         private static Color NearestTint(uint tint)

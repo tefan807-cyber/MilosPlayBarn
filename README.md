@@ -42,9 +42,9 @@ Unity -batchmode -nographics -quit -projectPath <project-directory> -buildTarget
 - The map has eight usable doors, fourteen hiding places, twenty-two practical fixtures, and one breaker per wing. The two original arcade swing doors became open frames to fit the eight-door budget. The kitchen connects to the maintenance arm to complete the building loop. A low crawl connects the north arcade to maintenance and the rim ledge lets the player step into and out of the ball pit.
 - Each attempt has three throwables and three braces. A brace normally lasts 16 seconds. Hollow can open the door after 6 seconds. The torch has about five minutes of charge while powered. Carpet is quieter than tile, metal, or glass. Fidgeting in hiding makes noise.
 - URP renders the scene at 426×240 in a 1600×900 window and uses its nearest-neighbor upscale. The Render Graph pass applies a 4×4 Bayer pattern at one eighth of a color step before reducing display color to five bits per channel. FXAA is disabled, and IMGUI stays at full resolution.
-- Nine deterministic 64×64 point-filtered material tiles replace the grayscale detail textures. The palette adds ochre, gold, rust, CRT green, and white where the supplied twenty colors would lose the material hue. The surface shader bands light into four levels, darkens walls toward the floor, and caps shine at 0.2. The three illustration files and existing audio clips are retained.
+- The original layout uses deterministic colored albedo, normal, and roughness maps for its patterned surfaces. Barn Arcade uses its supplied albedo and normal maps with added roughness. The shared URP shader uses roughness-driven highlights and a smoothness range of 0.20–0.40. Wood has a softer highlight than steel.
 - The scare lasts 3.10 seconds. The set sits above both maps within the baked atlas in XZ. Separate amber key, cool fill, and rim lights shape the face. The fill ramps in over 0.45–0.70 s with the rim, the overlay thins during the reveal, and the final fade starts from 0.85 at 2.60 s. The layered stinger starts after the lunge begins. Milo holds at 1.60 m in his own portrait. Retry returns the player to a 71° field of view.
-- The larger map uses fog density 0.018, the 280×192 irradiance atlas, NavMesh tile size 128, and 5.5 m merge cells. Shift construction remains synchronous. Baked light, distance-based cabinet LODs, static batches, and unshadowed realtime torch and scare lights keep the rendering cost down.
+- The maps use fog density 0.018, NavMesh tile size 128, and 5.5 m merge cells. Each map loads a shipped 280×768 irradiance atlas with four height slices. **Play Barn → Bake Static Lighting** regenerates these assets from the fixed practical fixtures and scene colliders. The unshadowed player torch and scare lights remain realtime.
 - Barnaby’s warning uses a 1.5 s projected zone crossing. Geometry determines when he first becomes visible. Milo advances or retreats only to clear, connected NavMesh points.
 - Player-facing copy lives in `Assets/Resources/English.json`. [ASSETS.md](ASSETS.md) records sources and licences. [STORY.md](STORY.md) records the Night 1 clues and campaign outline.
 
@@ -93,3 +93,10 @@ Choose **Barn Arcade** on the title screen to start the second playable layout. 
 The four supplied GLBs now render the patrol actors in both levels. The editor importer keeps the joint hierarchy and vertex colors. The supplied `MascotParts` animates the models as the existing NavMesh actors move. The title and all four scares use the same imported GLBs with portrait framing for each character. Milo also walks his patrol in Barn Arcade when far from the player and out of view, between unseen advances.
 
 The Windows player smoke test checks the original shift and Barn Arcade, joint movement, all four patrols, the stair route, evidence reach, sliding-door bracing, and retry. Barn Arcade reports 4,226.80 m² of navigable area.
+
+
+## Lighting and counterplay update
+
+The player torch uses intensity 1.5, a 73° cone, and a 25 m range. Flat ambient fill remains low. Post-processing uses contrast +15, saturation −5, neutral tonemapping, bloom threshold 0.70 and intensity 0.065, vignette 0.25, and film grain 0.065.
+
+The death report shows a separate counterplay panel for the mascot that caught the player. Its localized copy follows the implemented sensing and pursuit rules for Barnaby, Pip, Hollow, and Milo.
