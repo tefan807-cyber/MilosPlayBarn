@@ -88,7 +88,7 @@ namespace PlayBarn
                 }
             }
 
-            AudioClip slide = Resources.Load<AudioClip>("BarnArcade/door_slide");
+            AudioClip slide = BarnAudio.OptionalClip("BarnArcade/door_slide");
             foreach (DoorDef door in layout.doors)
                 CreateDoor(door, materials, slide);
             foreach (LightDef light in layout.lights)

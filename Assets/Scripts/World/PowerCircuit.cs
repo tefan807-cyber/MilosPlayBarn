@@ -44,7 +44,7 @@ namespace PlayBarn
             if (!On)
                 return;
             foreach (Speaker speaker in speakers)
-                speaker.Source.Play();
+                BarnAudio.PlayConfigured(speaker.Source);
         }
 
         public void Refresh()

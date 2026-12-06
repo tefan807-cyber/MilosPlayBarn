@@ -59,6 +59,13 @@ namespace PlayBarn
                 yield break;
             }
 
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnMuseSmoke=3") >= 0)
+            {
+                foreach (object frame in VerifyMissingContent(game))
+                    yield return frame;
+                yield break;
+            }
+
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnVhsSmoke") >= 0)
             {
                 VerifyCamcorder(game);
@@ -354,6 +361,64 @@ namespace PlayBarn
 
             Require(BarnUI.DeathTip(Mascot.Hollow).Contains("6 seconds"), "Hollow's death tip reported the wrong duration.");
             Debug.Log("MUSE_BRACE_SIX_SECONDS_OK");
+        }
+
+        private static IEnumerable VerifyMissingContent(BarnGame game)
+        {
+            const string absent = "muse.absent_content";
+            const string badFormat = "hud.throws";
+            Require(Words.Get(absent) == "[" + absent + "]" &&
+                    Words.Format(badFormat) == "[" + badFormat + "]",
+                "Missing text and invalid format did not return readable fallbacks.");
+            int warnings = 0;
+            void Count(string message, string trace, LogType kind)
+            {
+                if (kind == LogType.Warning && message.Contains(absent))
+                    warnings++;
+            }
+            Application.logMessageReceived += Count;
+            try
+            {
+                game.Audio.Play(absent, Vector3.zero);
+                game.Audio.Play(absent, Vector3.zero);
+                Require(game.Audio.Clip(absent) == null && warnings == 1,
+                    "Missing effects were not skipped or flooded the console.");
+            }
+            finally
+            {
+                Application.logMessageReceived -= Count;
+            }
+
+            var library = Resources.Load<MascotVoiceLibrary>("BarnArcade/MascotVoices");
+            var speech = library.speech;
+            var screams = library.screams;
+            var pipScream = library.pipScare;
+            var pipMetal = library.pipMetal;
+            try
+            {
+                library.speech = null;
+                library.screams = Array.Empty<AudioClip>();
+                library.pipScare = null;
+                library.pipMetal = null;
+                game.StartNight(1);
+                var actors = game.World.Root.GetComponentsInChildren<Animatronic>();
+                foreach (Animatronic actor in actors)
+                    actor.Voice.BeginEncounter();
+                game.Caught(Array.Find(actors, actor => actor.Id == Mascot.Pip));
+                float deadline = Time.unscaledTime + 4;
+                while (game.Mode == GameMode.Caught && Time.unscaledTime < deadline)
+                    yield return null;
+                Require(game.Mode == GameMode.Dead, "Pip's silent scare did not proceed to the death screen.");
+            }
+            finally
+            {
+                library.speech = speech;
+                library.screams = screams;
+                library.pipScare = pipScream;
+                library.pipMetal = pipMetal;
+            }
+
+            Debug.Log("MUSE_MISSING_CONTENT_OK");
         }
 
         private static void VerifyAmbience(BarnGame game)

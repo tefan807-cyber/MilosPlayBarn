@@ -62,7 +62,8 @@ namespace PlayBarn
         private void MoveDoor(bool open, NoiseKind noise = NoiseKind.Other)
         {
             door.SetOpen(open);
-            door.slideAudio.volume = game.Save.settings.effects * game.Save.settings.master * 0.65f;
+            if (door.slideAudio != null)
+                door.slideAudio.volume = game.Save.settings.effects * game.Save.settings.master * 0.65f;
             game.Noise.Emit(transform.position + Vector3.up, 7.8f, noise);
         }
     }

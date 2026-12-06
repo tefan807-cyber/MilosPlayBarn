@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace PlayBarn
@@ -24,10 +23,8 @@ namespace PlayBarn
         {
             game = owner;
             var library = Resources.Load<MascotVoiceLibrary>("BarnArcade/MascotVoices");
-            if (library == null)
-                throw new InvalidOperationException("Missing mascot voice library.");
-            speech = library.speech[(int)mascot];
-            scream = library.screams[(int)mascot];
+            speech = VoiceClip(library?.speech, mascot, "");
+            scream = VoiceClip(library?.screams, mascot, "sc_");
 
             Source = GetComponent<AudioSource>();
             Source.playOnAwake = false;
@@ -39,14 +36,26 @@ namespace PlayBarn
             Refresh();
         }
 
+        private static AudioClip VoiceClip(AudioClip[] clips, Mascot id, string prefix)
+        {
+            int index = (int)id;
+            AudioClip clip = clips != null && index < clips.Length ? clips[index] : null;
+            return BarnAudio.CheckClip(clip, "BarnArcade/Audio/" + prefix + id.ToString().ToLowerInvariant());
+        }
+
         internal void BeginEncounter()
         {
             if (cinematic || pendingScream || Time.time < nextSpeech ||
                 Time.time < nextScream || Source.clip == scream && Source.isPlaying)
                 return;
 
-            pendingScream = true;
             nextSpeech = Time.time + Cooldown;
+            if (speech == null)
+            {
+                TryScream();
+                return;
+            }
+            pendingScream = true;
             Play(speech, 0.96f);
         }
 
@@ -97,6 +106,8 @@ namespace PlayBarn
 
         private void Play(AudioClip clip, float volume, float pitch = 1, bool isFootstep = false)
         {
+            if (clip == null)
+                return;
             Source.Stop();
             Source.clip = clip;
             Source.pitch = pitch;

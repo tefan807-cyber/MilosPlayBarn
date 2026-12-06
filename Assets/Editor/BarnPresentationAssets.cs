@@ -42,7 +42,7 @@ namespace PlayBarn
         {
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(file);
             if (clip == null)
-                throw new InvalidOperationException("Missing supplied mascot audio: " + file);
+                Debug.LogWarning("Missing supplied mascot audio: " + file);
             return clip;
         }
 

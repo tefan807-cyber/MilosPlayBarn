@@ -22,8 +22,8 @@ namespace PlayBarn
             scare.parts = model.Parts;
             scare.playerCamera = camera;
             scare.disableDuringScare = new Behaviour[] { game.Player, attacker };
-            scare.sc_pip = clipLibrary.pipScare;
-            scare.metalBreak = clipLibrary.pipMetal;
+            scare.sc_pip = BarnAudio.CheckClip(clipLibrary?.pipScare, "PipSpecial/Audio/sc_pip");
+            scare.metalBreak = BarnAudio.CheckClip(clipLibrary?.pipMetal, "PipSpecial/Audio/sc_pip_metal");
             scare.volume *= game.Save.settings.effects;
             scare.builtInGameOver = false;
             scare.onGameOver.AddListener(game.FinishCapture);

@@ -12,6 +12,7 @@ namespace PlayBarn
         }
 
         private const int Voices = 16;
+        private static readonly HashSet<string> missing = new HashSet<string>();
         private readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         private readonly Slot[] slots = new Slot[Voices];
         private readonly BarnSettings settings;
@@ -28,18 +29,36 @@ namespace PlayBarn
             BarnCues.Install(this);
         }
 
-        internal void Register(AudioClip clip) => clips.Add(clip.name, clip);
+        internal void Register(AudioClip clip)
+        {
+            if (clip != null)
+                clips.TryAdd(clip.name, clip);
+        }
 
         public AudioClip Clip(string id)
         {
+            id ??= string.Empty;
             if (!clips.TryGetValue(id, out AudioClip clip))
             {
-                clip = Resources.Load<AudioClip>("Audio/" + id);
-                if (clip == null)
-                    throw new System.InvalidOperationException("Missing audio resource " + id);
-                clips.Add(id, clip);
+                clip = OptionalClip("Audio/" + id);
+                clips[id] = clip;
             }
             return clip;
+        }
+
+        internal static AudioClip OptionalClip(string path) => CheckClip(Resources.Load<AudioClip>(path), path);
+
+        internal static AudioClip CheckClip(AudioClip clip, string label)
+        {
+            if (clip == null && missing.Add(label))
+                Debug.LogWarning("Missing audio clip: [" + label + "]");
+            return clip;
+        }
+
+        internal static void PlayConfigured(AudioSource source)
+        {
+            if (source != null && source.clip != null)
+                source.Play();
         }
 
         public static AudioSource CreateSource(string name, Transform parent, Vector3 position, bool spatial)
@@ -60,6 +79,10 @@ namespace PlayBarn
         public void Play(string id, Vector3 position, float gain = 0.65f, float pitch = 1f, bool spatial = true,
             float maxDistance = 27f)
         {
+            AudioClip clip = Clip(id);
+            if (clip == null)
+                return;
+
             int index = cursor;
             for (int attempt = 0; attempt < slots.Length; attempt++)
             {
@@ -80,7 +103,7 @@ namespace PlayBarn
             source.maxDistance = maxDistance;
             source.pitch = pitch;
             source.volume = gain * settings.effects;
-            source.clip = Clip(id);
+            source.clip = clip;
             source.Play();
             slot.Gain = gain;
         }

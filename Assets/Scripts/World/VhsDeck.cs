@@ -32,7 +32,7 @@ namespace PlayBarn
 
             started = true;
             game.Audio.Play("static", transform.position, 0.58f);
-            motor.Play();
+            BarnAudio.PlayConfigured(motor);
             image.gameObject.SetActive(true);
             game.Noise.Emit(transform.position, 7.8f);
         }

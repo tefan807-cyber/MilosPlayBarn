@@ -53,7 +53,7 @@ namespace BarnArcade.Environment
             else IsMoving=false;
             if (slideAudio)
             {
-                if (IsMoving && !slideAudio.isPlaying) slideAudio.Play();
+                if (IsMoving && !slideAudio.isPlaying && slideAudio.clip) slideAudio.Play();
                 if (!IsMoving && slideAudio.isPlaying) slideAudio.Stop();
             }
         }

@@ -179,7 +179,7 @@ namespace PlayBarn
             Listening = new ListeningFocus(this);
             roomtone.Stop();
             roomtone.transform.position = IsBarnArcade ? new Vector3(0, 2.9f, -14) : new Vector3(7, 2.6f, 7);
-            roomtone.Play();
+            BarnAudio.PlayConfigured(roomtone);
             LastMascot = null;
             ReportLine = string.Empty;
             messageUntil = 0;
