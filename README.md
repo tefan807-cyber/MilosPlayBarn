@@ -1,22 +1,10 @@
 # Milo’s Play Barn
 
-A first-person stealth horror game set during the overnight shift at a family entertainment centre. This repository contains **Night 1**, the arcade-floor vertical slice. The project targets Windows x64 and pins **Unity 6.0 LTS 6000.0.85f2**, URP **17.0.4**, and the Mono scripting backend.
+Night 1 is a first-person stealth horror shift in a derelict family entertainment centre. Search the arcade, ball pit, party rooms, and maintenance wing for five pieces of evidence. Each mascot rewards a different way of moving through the building.
 
-## Play in the editor
+## Play on Windows
 
-1. In Unity Hub, install and activate **6000.0.85f2**. For a Windows release, include Windows Build Support (Mono) if Hub lists it as an optional module on your host.
-2. Use **Add project from disk** and select the folder containing `Assets`, `Packages`, and `ProjectSettings`.
-3. Open `Assets/Scenes/PlayBarn.unity`, enter Play Mode, and select **Begin Night 01**. The scene assembles the arcade, collision, navigation, lights, and UI at startup. Its geometry and placements are defined in `Assets/Scripts/World`.
-
-Use **Play Barn → Build Windows x64** in the Unity editor. The build folder is `Builds/Windows`. Keep the generated data directory and libraries next to `MilosPlayBarn.exe`.
-
-For an activated Unity editor, the batch build uses:
-
-```text
-Unity -batchmode -nographics -quit -projectPath <project-directory> -buildTarget Win64 -executeMethod PlayBarn.BarnBuild.Windows -logFile <build-log>
-```
-
-## Controls
+Extract the Windows x64 ZIP and open `MilosPlayBarn.exe`. Keep the executable, data directory, and libraries together. The player runs without a Unity installation.
 
 | Input | Action |
 | --- | --- |
@@ -31,35 +19,68 @@ Unity -batchmode -nographics -quit -projectPath <project-directory> -buildTarget
 | Tab | Show or hide the clipboard |
 | Escape | Pause or go back |
 
-The shift starts in the watch office. The clipboard gives five item locations. Open the watch desk drawer for the tape. The VHS player logs the tape after you spend 16 seconds facing its monitor at close range. The deck makes audible motor noise while it is running.
+The shift starts in the watch office. The clipboard gives the five item locations. Open the watch desk drawer for the tape. The VHS player logs the tape after you spend 16 seconds facing its monitor at close range. The deck makes audible motor noise while it runs. The office monitor is dedicated to the VHS deck and there are no live security feeds.
 
-Collecting the fifth item files a completed shift immediately. The office exit ends a shift early and files the inventory as incomplete. Retry recreates the same item set, sound routes, battery, tools, and power state. Progress, watched tapes, and settings are stored in `watchman.json` under Unity’s per-user persistent data directory.
+Collecting the fifth item files a completed shift immediately. The office exit ends a shift early and files the inventory as incomplete. Retry restores the starting item set, patrol routes, battery, tools, and power. Progress, watched tapes, and settings are stored in `watchman.json` under Unity’s per-user persistent data directory.
 
-## Implementation decisions
+## Build from source
 
-- Patrols listen for noise first. An alerted mascot can confirm a target inside its own torch cone with an unobstructed ray. Every mascot has a separate route, pursuit pace, hearing range, search duration, and spatial audio cue. Barnaby alone inspects hiding places close to the last noise or sighting.
-- Walking over carpet is quieter than moving over tile, metal, and broken glass. Crouching suppresses footsteps. Fidgeting in cover makes a fabric rustle, including when the player is inside a locker. Closed walls shorten effective hearing distance.
-- Each attempt has three throwables, one 16-second door brace, and one irreversible arcade blackout. The breaker switches off CRTs, fixtures, and the show speakers. The torch has about five minutes of charge while it is on.
-- The arcade and office are the accessible areas in Night 1. The other wing doors and enclosure have physical shutters. One scripted scare occurs when the watchman is caught, followed by Retry and Quit to Title.
-- Static geometry uses an occlusion-sampled irradiance texture per layout. The renderer batches nearby static props with shared materials and uses distance-based cabinet LODs. Mascot torches and the player torch are unshadowed realtime spots. The game caps at 60 fps and targets midrange Windows hardware. Hardware performance still needs measurement on a built player.
-- All displayed game copy lives in `Assets/Resources/English.json`. [ASSETS.md](ASSETS.md) records sources and licences. [STORY.md](STORY.md) records the deployed clues and the campaign narrative brief.
+1. Install and activate Unity **6.0 LTS 6000.0.85f2** with **Windows Build Support (Mono)**. The project pins URP **17.0.4** and uses Linear color space.
+2. Open the folder containing `Assets`, `Packages`, and `ProjectSettings` in Unity Hub.
+3. Open `Assets/Scenes/PlayBarn.unity`, enter Play Mode, and select **Begin Night 01**. The scene assembles the map, lighting, navigation, audio, and UI at runtime.
+4. Use **Play Barn → Build Windows x64**. The player goes to `Builds/Windows/MilosPlayBarn.exe`.
 
-## Verification and phase gate
+The same build runs from an activated editor in batch mode.
 
-`python Tools/check_content.py` checks localisation references, resource containers, and scene and asset GUIDs without Unity. The C# source was checked with Unity 6 reference assemblies and URP API signatures. Both custom shader passes were compiled separately against the pinned URP shader includes. Inventory, hearing attenuation, and progression bit flags passed managed-code checks.
-
-The first Unity smoke launch stopped at **“No valid Unity Editor license found”** before Play Mode. Unity rendering, physical input, NavMesh behaviour, and the Windows player build still require verification in an activated editor. This is the Phase 1 source milestone. Nights 2–6, voiced testimonies, and the ending require the Phase 1 playability gate.
-
-Run the in-engine smoke check from a shell with **an activated Unity 6000.0 editor**:
-
-```sh
-Tools/verify.sh /path/to/Unity
+```text
+Unity -batchmode -nographics -quit -projectPath <project-directory> -buildTarget Win64 -executeMethod PlayBarn.BarnBuild.Windows -logFile <build-log>
 ```
 
-On Windows PowerShell, the equivalent is:
+## Night 1 decisions
 
-```powershell
-& "C:\Program Files\Unity\Hub\Editor\6000.0.85f2\Editor\Unity.exe" -batchmode -nographics -projectPath "$PWD" -logFile "shift-smoke.log" -barnSmokeTest -executeMethod PlayBarn.BarnBuild.HeadlessSmoke
-```
+- The map has eight usable doors, fourteen hiding places, twenty-two practical fixtures, and one breaker per wing. The two original arcade swing doors became open frames to fit the eight-door budget. The kitchen connects to the maintenance arm to complete the building loop. A low crawl connects the north arcade to maintenance and the rim ledge lets the player step into and out of the ball pit.
+- Each attempt has three throwables and three braces. A brace normally lasts 16 seconds. Hollow can open the door after 6 seconds. The torch has about five minutes of charge while powered. Carpet is quieter than tile, metal, or glass. Fidgeting in hiding makes noise.
+- URP renders the scene at 426×240 in a 1600×900 window and uses its nearest-neighbor upscale. The Render Graph pass applies a 4×4 Bayer pattern at one eighth of a color step before reducing display color to five bits per channel. FXAA is disabled, and IMGUI stays at full resolution.
+- Nine deterministic 64×64 point-filtered material tiles replace the grayscale detail textures. The palette adds ochre, gold, rust, CRT green, and white where the supplied twenty colors would lose the material hue. The surface shader bands light into four levels, darkens walls toward the floor, and caps shine at 0.2. The three illustration files and existing audio clips are retained.
+- The scare lasts 3.10 seconds. The set sits above the arcade roof within the baked atlas. Separate amber key, cool fill, and rim lights shape the face. The fill ramps in over 0.45–0.70 s with the rim, the overlay thins during the reveal, and the final fade starts from 0.85 at 2.60 s. The layered stinger starts after the lunge begins. Milo holds at 1.60 m in his own portrait. Retry returns the player to a 71° field of view.
+- The larger map uses fog density 0.018, the 280×192 irradiance atlas, NavMesh tile size 128, and 5.5 m merge cells. Shift construction remains synchronous. Baked light, distance-based cabinet LODs, static batches, and unshadowed realtime torch and scare lights keep the rendering cost down.
+- Barnaby’s warning uses a 1.5 s projected zone crossing. Geometry determines when he first becomes visible. Milo advances or retreats only to clear, connected NavMesh points.
+- Player-facing copy lives in `Assets/Resources/English.json`. [ASSETS.md](ASSETS.md) records sources and licences. [STORY.md](STORY.md) records the Night 1 clues and campaign outline.
 
-The smoke check validates the office connection, approach paths to all five items, four agents on the NavMesh, raycast reach, drawer, hiding, door brace, breaker, throwable impact, noise alert, battery, pause, scare, retry, early exit, and save reload. It reports `PLAY_BARN_SMOKE_OK` on success. A manual Play Mode pass should also cover mouse capture, raycast prompt placement, tape playback, the handoffs between AI states, and audio and lighting on the gameplay camera.
+## Windows verification
+
+The clean Windows build succeeded with Unity **6000.0.85f2** (revision `b028303d8e7d`) and an assigned Unity Personal license. The Windows player smoke test exited **0** and logged `PLAY_BARN_SMOKE_OK`.
+
+A graphical keyboard run lasted 143 seconds with live patrols. A separate repeatable route used the player collider and interaction rays to collect all five items and watch the tape for 16.02 seconds. That route paused the other mascots to isolate the objectives. The fifth pickup completes the shift automatically, so the office exit was exercised in a separate attempt. A real Hollow encounter then reached the death screen and keyboard Retry confirmed the starting inventory, camera, tools, and power were reset. The map pass exercised all fourteen hiding places and the entire vent crawl.
+
+The timings below come from the Windows player at 1600×900 on Wine 10.0 with software-rendered D3D11. The game caps at 60 fps. Performance on a native Windows GPU remains unmeasured.
+
+| Shift construction | Total | Geometry | NavMesh | Light bake | Mesh merge |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cold | 249 ms | 104 ms | 23 ms | 76 ms | 18 ms |
+| Warm | 70 ms | 12 ms | 24 ms | 0 ms (cached) | 29 ms |
+
+| Room | Torch off median / p95 | Torch on median / p95 |
+| --- | ---: | ---: |
+| Arcade | 39.43 / 52.41 ms | 42.58 / 53.37 ms |
+| Party wing | 36.75 / 48.34 ms | 31.53 / 42.50 ms |
+| Boiler room | 34.02 / 42.37 ms | 29.82 / 39.55 ms |
+
+- Walkable NavMesh area is **2,599.92 m²** from **183 sources**. The gross floor envelope is **3,488 m²** before walls, obstacles, and agent clearance.
+- Phase 3 reported **4,712,974 bytes (4.49 MiB)** in `Texture.currentTextureMemory`.
+- Phase 1 baseline in the same software graphics environment was **58 ms** for the first shift and **146.61 ms median / 181.43 ms p95** in the arcade with the torch on. There were **1,044 active MeshRenderers** (828 enabled, 1,050 including inactive objects).
+
+The mascot probe placed the player about eight metres away with the torch off and used the normal sprint input on tile.
+
+| Mascot | Standing | Sprinting | Counterplay |
+| --- | --- | --- | --- |
+| Barnaby | Patrol | Investigate | Move quietly, use a table or curtain, or throw a distraction. He checks lockers. |
+| Pip | Chase | Chase | Break sight with a corner or closed door and turn the torch off. |
+| Hollow | Patrol | Patrol | Stay beyond 6 m, break sight, and hide out of view. A brace buys 6 seconds. |
+| Milo | Patrol | Patrol | Keep him in view. Hold the torch on him for 3 seconds to send him back 8 m for 6 seconds. |
+
+### Repeat the checks
+
+Run `Builds\Windows\MilosPlayBarn.exe -barnSmokeTest` from a command line. Check the exit code and look for `PLAY_BARN_SMOKE_OK` in `%USERPROFILE%\AppData\LocalLow\County Road Studio\Milo's Play Barn\Player.log`. The smoke test covers map connectivity, five evidence targets, four agents, interaction reach, hiding, bracing, breakers, throws, noise, battery, pause, scare, retry, exit, and save reload.
+
+`Tools/verify.sh /path/to/Unity` runs the corresponding editor smoke test. `python Tools/check_content.py` checks localisation, audio resources, and asset and scene GUIDs without Unity.
