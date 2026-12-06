@@ -36,7 +36,7 @@ namespace PlayBarn
         private float nextRustle;
         private float lean;
         private float useKeyPressedAt = -1f;
-        private int foot;
+        private readonly FootstepPattern footsteps = new FootstepPattern();
         private bool exhausted;
 
         public void Install(BarnGame game, Vector3 position, float angle)
@@ -186,14 +186,15 @@ namespace PlayBarn
                 QueryTriggerInteraction.Ignore);
         }
 
-        private void Step(bool sprint, bool crouch)
+        internal void Step(bool sprint, bool crouch)
         {
             Surface surface = SurfaceUnderfoot(transform.position);
             var point = transform.position + Vector3.up * 0.19f;
             float multiplier = surface == Surface.Glass ? 1.52f : surface == Surface.Steel ? 1.22f :
                 surface == Surface.Carpet ? 0.67f : surface == Surface.Dirt ? 0.82f : 1f;
             Game.Noise.Emit(point, (sprint ? 16.5f : crouch ? 1.45f : 5.8f) * multiplier, NoiseKind.Footstep);
-            Game.Audio.Play("foot_" + surface + (foot++ & 1), point, sprint ? 0.75f : crouch ? 0.23f : 0.49f);
+            var cue = footsteps.Next(surface, 1f, sprint ? 0.75f : crouch ? 0.23f : 0.49f);
+            Game.Audio.Play(cue.Clip, point, cue.Gain, cue.Pitch);
         }
 
         internal static Surface SurfaceUnderfoot(Vector3 position)

@@ -39,7 +39,7 @@ namespace PlayBarn
         private float lastHeard = float.NegativeInfinity;
         private bool pipLit;
         private float strideDistance;
-        private int foot;
+        private readonly FootstepPattern footsteps = new FootstepPattern();
         private float inspectAt;
         private float inspectUntil;
         private int waypoint;
@@ -163,10 +163,15 @@ namespace PlayBarn
                 {
                     strideDistance -= Rig.Parts.strideMetres;
                     Surface surface = FirstPerson.SurfaceUnderfoot(transform.position);
-                    Voice.Cue("foot_" + surface + (foot++ & 1), 0.31f,
-                        Id == Mascot.Pip ? 1.23f : 0.81f, isFootstep: true);
+                    StepSound(surface, 0.31f, Id == Mascot.Pip ? 1.23f : 0.81f);
                 }
             }
+        }
+
+        internal void StepSound(Surface surface, float gain, float pitch)
+        {
+            var cue = footsteps.Next(surface, pitch, gain);
+            Voice.Cue(cue.Clip, cue.Gain, cue.Pitch, isFootstep: true);
         }
 
         private bool LitByTorch(FirstPerson player)

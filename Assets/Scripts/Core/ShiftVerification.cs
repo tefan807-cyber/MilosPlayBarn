@@ -66,6 +66,12 @@ namespace PlayBarn
                 yield break;
             }
 
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnMuseSmoke=4") >= 0)
+            {
+                VerifyVariantFootsteps(game);
+                yield break;
+            }
+
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnVhsSmoke") >= 0)
             {
                 VerifyCamcorder(game);
@@ -419,6 +425,37 @@ namespace PlayBarn
             }
 
             Debug.Log("MUSE_MISSING_CONTENT_OK");
+        }
+
+        private static void VerifyVariantFootsteps(BarnGame game)
+        {
+            game.StartNight(1);
+            foreach (Surface surface in Enum.GetValues(typeof(Surface)))
+            {
+                var clips = new HashSet<AudioClip>();
+                for (int variant = 0; variant < FootstepPattern.Variants; variant++)
+                    Require(clips.Add(game.Audio.Clip("foot_" + surface + variant)), "A footstep clip was duplicated.");
+                Require(clips.Count == 5 && !clips.Contains(null), "A floor did not have five steps.");
+
+                var selection = new FootstepPattern();
+                string previous = null;
+                for (int i = 0; i < 64; i++)
+                {
+                    var cue = selection.Next(surface, 1, 0.5f);
+                    Require(cue.Clip != previous && cue.Pitch >= 0.9f && cue.Pitch <= 1.1f &&
+                            cue.Gain >= 0.469f && cue.Gain <= 0.531f, "Footstep variation was outside its range.");
+                    previous = cue.Clip;
+                }
+            }
+
+            game.Player.Step(false, false);
+            game.Player.Step(false, false);
+            var sounds = Array.FindAll(game.GetComponentsInChildren<AudioSource>(), source => source.isPlaying &&
+                source.clip != null && source.clip.name.StartsWith("foot_", StringComparison.Ordinal));
+            Require(sounds.Length == 2 && sounds[0].clip != sounds[1].clip &&
+                    Array.TrueForAll(sounds, source => source.spatialBlend == 1),
+                "Actual walking did not use two different positional footsteps.");
+            Debug.Log("MUSE_VARIANT_FOOTSTEPS_OK");
         }
 
         private static void VerifyAmbience(BarnGame game)
