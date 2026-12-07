@@ -46,6 +46,68 @@ namespace PlayBarn
 
         private static IEnumerator Run(BarnGame game)
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnOfficeInput") >= 0)
+            {
+                game.Save.FileArcadeTestimonies();
+                game.StartOffice(0);
+                var inputShift = game.Office;
+                Debug.Log("OFFICE_INPUT_READY");
+                float until = Time.unscaledTime + 15f;
+                while (inputShift.Cameras.Channel != 1 && Time.unscaledTime < until)
+                    yield return null;
+                Require(inputShift.Cameras.Channel == 1, "The real Right Arrow press did not choose camera two.");
+                Debug.Log("OFFICE_INPUT_RIGHT_OK");
+                until = Time.unscaledTime + 15f;
+                while (inputShift.Cameras.Channel != 4 && Time.unscaledTime < until)
+                    yield return null;
+                Require(inputShift.Cameras.Channel == 4, "The real number-key press did not choose camera five.");
+                Debug.Log("OFFICE_INPUT_NUMBER_OK");
+                until = Time.unscaledTime + 15f;
+                while (!game.TestMode && Time.unscaledTime < until)
+                    yield return null;
+                Require(game.TestMode && inputShift.Cameras.Channel == 4, "The typed code did not preserve the selected camera.");
+                Debug.Log("OFFICE_INPUT_CODE_ON_OK");
+                until = Time.unscaledTime + 15f;
+                while (!inputShift.DoorClosed && Time.unscaledTime < until)
+                    yield return null;
+                Require(inputShift.DoorClosed, "Test mode consumed the real door key.");
+                Debug.Log("OFFICE_INPUT_DOOR_OK");
+                until = Time.unscaledTime + 15f;
+                while (game.TestMode && Time.unscaledTime < until)
+                    yield return null;
+                Require(!game.TestMode && inputShift.DoorClosed && inputShift.Cameras.Channel == 4,
+                    "Typing the code twice did not restore the normal rules.");
+                Debug.Log("OFFICE_INPUT_CODE_OFF_OK");
+                yield break;
+            }
+
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnOfficeSmoke") >= 0)
+            {
+                game.StartOffice();
+                Require(game.Office == null, "The final shift opened before Barn Arcade was filed.");
+                game.Save.FileArcadeTestimonies();
+                foreach (object frame in VerifyOfficeShift(game))
+                    yield return frame;
+                yield break;
+            }
+
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnOfficeSoak") >= 0)
+            {
+                game.Save.FileArcadeTestimonies();
+                EnterPracticeCode(game);
+                game.StartOffice(2);
+                var elapsed = System.Diagnostics.Stopwatch.StartNew();
+                while (game.IsPlaying)
+                    yield return null;
+                Require(game.Mode == GameMode.ShiftEnded && game.Office.Elapsed == OfficeShift.Duration &&
+                        elapsed.Elapsed.TotalSeconds >= 359.75 && elapsed.Elapsed.TotalSeconds < 363.0,
+                    "The final shift did not run for six real minutes.");
+                Require(game.TestMode && Mathf.Approximately(game.Office.Power, 40f),
+                    "Test mode changed the normal clock, battery drain or ending.");
+                Debug.Log($"OFFICE_REALTIME_OK {elapsed.Elapsed.TotalSeconds:F2}s");
+                yield break;
+            }
+
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnMuseSmoke=1") >= 0)
             {
                 VerifySpeakerLog(game);
@@ -291,6 +353,178 @@ namespace PlayBarn
             Debug.Log("BARN_ARCADE_SMOKE_OK");
             foreach (object frame in VerifySight(game))
                 yield return frame;
+            foreach (object frame in VerifyOfficeShift(game))
+                yield return frame;
+        }
+
+        private static IEnumerable VerifyOfficeShift(BarnGame game)
+        {
+            game.ReturnToTitle();
+            EnterPracticeCode(game);
+            Require(game.TestMode && game.Office == null && !JsonUtility.ToJson(game.Save).Contains("testMode"),
+                "The practice code was unavailable on the title or was stored in a save.");
+            game.StartOffice(0);
+            var office = game.Office;
+            Require(office != null && game.IsPlaying && office.Power == 100 && !office.DoorClosed &&
+                    !game.Player.enabled && !game.Player.GetComponent<CharacterController>().enabled,
+                "The office shift did not start seated with full battery and an open door.");
+
+            office.Advance(5.98f);
+            Require(office.Power == 100, "The first idle battery tick fired before six seconds.");
+            office.Advance(0.02f);
+            Require(office.Power == 99 && office.Hour == 0, "An open door did not drain one battery point in six seconds.");
+            office.ToggleDoor();
+            Require(office.DoorClosed, "The door input did not close the physical door.");
+            office.Advance(1.98f);
+            Require(office.Power == 99, "The closed-door battery tick fired before two seconds.");
+            office.Advance(0.02f);
+            Require(office.Power == 98, "The closed door did not drain one battery point in two seconds.");
+            office.Cycle(-1);
+            Require(office.Cameras.Channel == 4 && office.Power == 97.5f, "Left did not wrap one channel at half a battery point.");
+            office.Cycle(1);
+            Require(office.Cameras.Channel == 0 && office.Power == 97, "Right did not wrap one channel and charge once.");
+            game.PracticeDigit('3');
+            Require(office.Cameras.Channel == 2 && office.Power == 96.5f, "The number key did not select its camera.");
+            office.Select(office.Cameras.Channel);
+            Require(office.Power == 96.5f, "Reselecting the current camera consumed power.");
+            office.Advance(194f);
+            Require(office.Power == 0 && !office.DoorClosed && !game.Player.Video.On,
+                "Blackout did not release the physical door and disable recording.");
+            office.ToggleDoor();
+            office.Select(4);
+            Require(!office.DoorClosed && office.Cameras.Channel == 2, "Blackout still accepted a door or camera command.");
+            Debug.Log("OFFICE_POWER_AND_SWITCHING_OK");
+
+            bool graphical = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+            for (int channel = 0; channel < OfficeCameras.Count; channel++)
+            {
+                game.StartOffice(channel);
+                office = game.Office;
+                office.Select(channel);
+                office.Advance(OfficeShift.HauntStart - 0.02f);
+                Require(!office.Cameras.HauntArrived && office.Hour == 4, "The fifth figure arrived before the last ninety seconds.");
+                office.Advance(0.02f);
+                Require(office.Cameras.CanFilmFifth(), "The fifth figure could not be filmed on camera " + (channel + 1));
+                if (graphical)
+                    for (int frame = 0; frame < 4; frame++)
+                        yield return null;
+                Debug.Log("OFFICE_CAMERA_READY " + (channel + 1));
+                if (graphical)
+                {
+                    float until = Time.unscaledTime + 1.15f;
+                    while (Time.unscaledTime < until)
+                        yield return null;
+                }
+                int other = (channel + 1) % OfficeCameras.Count;
+                office.ToggleCamcorder();
+                office.Select(other);
+                office.Advance(4);
+                Require(!office.Cameras.HauntOnScreen && !office.Captured && !game.Player.Video.Recording,
+                    "A second camera carried or recorded the fifth figure.");
+                office.Select(channel);
+                office.Advance(1.45f);
+                office.Select(other);
+                office.Select(channel);
+                office.Advance(2.95f);
+                Require(!office.Captured && game.Player.Video.Recording, "A channel switch did not reset partial recording.");
+                office.Advance(0.10f);
+                Require(office.Captured && game.Save.OfficeEvidenceFiled && !game.Player.Video.Recording,
+                    "Three uninterrupted seconds of camcorder footage did not file evidence.");
+            }
+            office = game.Office;
+            office.Advance(OfficeShift.Duration - office.Elapsed);
+            Require(game.Mode == GameMode.ShiftClear && office.Hour == 6 &&
+                    game.ReportLine == "EVIDENCE FILED — COUNTY RECORDS, 11/86.",
+                "Six o'clock with recorded evidence did not show the filed ending.");
+            Debug.Log("OFFICE_FIFTH_AND_FILED_ENDING_OK");
+
+            game.Retry();
+            office = game.Office;
+            Require(!office.Captured && game.Save.OfficeEvidenceFiled && game.TestMode,
+                "Retry did not reset only the live shift evidence.");
+            office.Advance(OfficeShift.Duration);
+            Require(game.Mode == GameMode.ShiftEnded && office.Hour == 6 &&
+                    game.ReportLine == "SHIFT COMPLETE — INVENTORY INCOMPLETE.",
+                "Six o'clock without the figure did not show the incomplete ending.");
+            Debug.Log("OFFICE_INCOMPLETE_ENDING_OK");
+
+            EnterPracticeCode(game);
+            Require(!game.TestMode, "Entering 2004 twice did not switch test mode off.");
+            game.StartOffice(2);
+            office = game.Office;
+            var patrols = office.Patrols;
+            var pip = patrols.Statue(Mascot.Pip);
+            var pipRenderer = pip.Rig.Eyes;
+            Require(!pipRenderer.enabled, "Pip was visible with the aisle torch off.");
+            office.Select(1);
+            office.Cameras.ToggleTorch();
+            office.Advance(0);
+            Require(pipRenderer.enabled, "The aisle torch did not reveal Pip in his normal patrol lane.");
+            office.Select(0);
+            office.Advance(0);
+            Require(!pipRenderer.enabled, "Pip was rendered on another camera.");
+            var hollow = patrols.Statue(Mascot.Hollow);
+            WarpOfficeActor(hollow, new Vector3(4.52f, 0, 6));
+            office.Advance(18f);
+            Require(!patrols.Threatening(Mascot.Hollow), "Blind Hollow approached without a sound.");
+            office.ToggleDoor();
+            Require(patrols.Threatening(Mascot.Hollow), "Hollow did not follow the sound of the office door.");
+            Debug.Log("OFFICE_HOLLOW_DOOR_REACTION_OK");
+
+            EnterPracticeCode(game);
+            Require(game.TestMode && !patrols.Threatening(Mascot.Hollow),
+                "Test mode did not cancel an active route toward the player.");
+            game.Caught(hollow);
+            Require(game.IsPlaying, "Test mode allowed a mascot to kill the player.");
+            Vector3 barnabyStart = patrols.Statue(Mascot.Barnaby).transform.position;
+            float routeDeadline = Time.unscaledTime + 21f;
+            while (!patrols.LoftInspectionSeen && Time.unscaledTime < routeDeadline)
+                yield return null;
+            Require(patrols.LoftInspectionSeen &&
+                    (patrols.Statue(Mascot.Barnaby).transform.position - barnabyStart).sqrMagnitude > 4 &&
+                    !patrols.Threatening(Mascot.Milo),
+                $"Incorrect patrol in test mode. Loft inspected {patrols.LoftInspectionSeen}, " +
+                $"Barnaby moved from {barnabyStart} to {patrols.Statue(Mascot.Barnaby).transform.position}, " +
+                $"Milo approaching {patrols.Threatening(Mascot.Milo)}.");
+            Debug.Log("OFFICE_TEST_MODE_AND_LOFT_PATROL_OK");
+            EnterPracticeCode(game);
+
+            game.StartOffice(1);
+            office = game.Office;
+            var milo = office.Patrols.Statue(Mascot.Milo);
+            WarpOfficeActor(milo, new Vector3(4.55f, 0, 5.40f));
+            office.ToggleDoor();
+            office.Advance(42f);
+            float doorDeadline = Time.unscaledTime + 6.2f;
+            while (game.IsPlaying && milo.transform.position.z > 1.3f && Time.unscaledTime < doorDeadline)
+                yield return null;
+            Require(game.IsPlaying && milo.transform.position.z > 0 && milo.transform.position.z <= 1.3f,
+                "Milo did not wait outside the closed office door.");
+            office.ToggleDoor();
+            float attackDeadline = Time.unscaledTime + 7f;
+            while (game.IsPlaying && Time.unscaledTime < attackDeadline)
+                yield return null;
+            Require(game.Mode == GameMode.Caught && game.LastMascot == Mascot.Milo,
+                "An open door did not let the statue enter and trigger the old scare.");
+            while (game.Mode == GameMode.Caught && Time.unscaledTime < attackDeadline + 6f)
+                yield return null;
+            Require(game.Mode == GameMode.Dead && game.Office != null, "The office scare skipped the existing death screen.");
+            Debug.Log("OFFICE_PHYSICAL_DOOR_AND_DEATH_OK");
+        }
+
+        private static void WarpOfficeActor(Animatronic actor, Vector3 at)
+        {
+            var agent = actor.GetComponent<NavMeshAgent>();
+            Require(NavMesh.SamplePosition(at, out NavMeshHit point, 1.2f, NavMesh.AllAreas) && agent.Warp(point.position),
+                "No office test position for " + actor.Id);
+            agent.ResetPath();
+            Physics.SyncTransforms();
+        }
+
+        private static void EnterPracticeCode(BarnGame game)
+        {
+            foreach (char digit in "2004")
+                game.PracticeDigit(digit);
         }
 
         private static void VerifyControls()

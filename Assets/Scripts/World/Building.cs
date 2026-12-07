@@ -20,6 +20,8 @@ namespace PlayBarn
         public Transform Stage { get; set; }
         internal BreakerBox ArcadeAccess { get; private set; }
         internal ArcadeAnnex Annex { get; set; }
+        internal WingDoor SecurityDoor { get; set; }
+        internal HideSpot LoftLocker { get; set; }
         internal bool LinkArcade { get; }
         public VhsDeck Deck { get; set; }
 
@@ -130,7 +132,7 @@ namespace PlayBarn
             Door(parent, at, yaw, width, true);
         }
 
-        public void Door(Transform parent, Vector3 at, float yaw, float width, bool open)
+        public WingDoor Door(Transform parent, Vector3 at, float yaw, float width, bool open)
         {
             Transform node = DoorFrame(parent, at, yaw, width);
             Transform hinge = BarnArt.Node("Hinge", node, Vector3.left * width / 2);
@@ -154,6 +156,7 @@ namespace PlayBarn
             // Give paths room around the parked leaf. WingDoor carves the opening when it closes.
             if (open)
                 AddToNavigation(slab);
+            return door;
         }
 
         public Transform DoorFrame(Transform parent, Vector3 at, float yaw, float width)

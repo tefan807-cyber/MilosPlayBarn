@@ -54,15 +54,7 @@ namespace PlayBarn
             art.Box("Door panel", door, new Vector3(0, 1.10f, -0.10f), new Vector3(0.93f, 2.08f, 0.055f), art.Wood);
             art.Box("Door handle", door, new Vector3(0.28f, 0.99f, -0.15f), new Vector3(0.10f, 0.05f, 0.04f), doorway);
 
-            silhouette = BarnArt.Node("Fifth figure", showStage, new Vector3(0.18f, 0, 3.05f));
-            var shadow = art.Material(null, 0x55443a, 0, glow: 0.42f);
-            art.Shape("Head", silhouette, PrimitiveType.Sphere, new Vector3(0, 1.57f, 0),
-                new Vector3(0.36f, 0.43f, 0.34f), shadow);
-            art.Shape("Body", silhouette, PrimitiveType.Capsule, new Vector3(0, 0.91f, 0),
-                new Vector3(0.52f, 0.56f, 0.31f), shadow);
-            for (int side = -1; side <= 1; side += 2)
-                art.Shape("Arm", silhouette, PrimitiveType.Capsule, new Vector3(side * 0.31f, 0.89f, 0),
-                    new Vector3(0.14f, 0.36f, 0.14f), shadow);
+            silhouette = PlaceFifthFigure(art, showStage, new Vector3(0.18f, 0, 3.05f));
 
             for (int i = 0; i < crew.Length; i++)
             {
@@ -145,6 +137,20 @@ namespace PlayBarn
                 crew[i].Look(afterShow ? 0 : Mathf.Sin(phase + i) * 12);
             }
             Aim(showStage, new Vector3(-0.1f, 1.98f, -9.3f), new Vector3(cue == 1 ? -0.72f : 0, 1.32f, 1.3f));
+        }
+
+        internal static Transform PlaceFifthFigure(BarnArt art, Transform parent, Vector3 at)
+        {
+            Transform figure = BarnArt.Node("Fifth figure", parent, at);
+            var shadow = art.Material(null, 0x55443a, 0, glow: 0.42f);
+            art.Shape("Head", figure, PrimitiveType.Sphere, new Vector3(0, 1.57f, 0),
+                new Vector3(0.36f, 0.43f, 0.34f), shadow);
+            art.Shape("Body", figure, PrimitiveType.Capsule, new Vector3(0, 0.91f, 0),
+                new Vector3(0.52f, 0.56f, 0.31f), shadow);
+            for (int side = -1; side <= 1; side += 2)
+                art.Shape("Arm", figure, PrimitiveType.Capsule, new Vector3(side * 0.31f, 0.89f, 0),
+                    new Vector3(0.14f, 0.36f, 0.14f), shadow);
+            return figure;
         }
 
         private void Aim(Transform stage, Vector3 from, Vector3 at)

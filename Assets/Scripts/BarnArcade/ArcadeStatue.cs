@@ -122,6 +122,12 @@ namespace PlayBarn
             foreach (BarnArcadeDoor door in world.SlideDoors)
                 door.AllowMascotThrough(transform.position, WingDoor.BarSeconds);
 
+            if (world.Game.TestMode)
+            {
+                if (Arrived())
+                    ContinuePatrol();
+                return;
+            }
             if (inspection != null)
             {
                 Inspect(now, player);
@@ -189,17 +195,34 @@ namespace PlayBarn
                 return;
             hasGuard = false;
             if (arrived && !FindHiding(now))
-            {
-                waypoint = (waypoint + 1) % patrol.Length;
-                if (waypoint == 0)
-                    checkedHides.Clear();
+                ContinuePatrol();
+        }
+
+        private void ContinuePatrol()
+        {
+            waypoint = (waypoint + 1) % patrol.Length;
+            if (waypoint == 0)
+                checkedHides.Clear();
+            Navigate(patrol[waypoint], 1.16f);
+        }
+
+        internal void CancelPlayerTracking()
+        {
+            hasGuard = false;
+            searching = false;
+            atPanel = false;
+            inspection = null;
+            inspectStarted = 0;
+            searchUntil = 0;
+            memoryUntil = 0;
+            Voice.Silence();
+            if (agent.isOnNavMesh)
                 Navigate(patrol[waypoint], 1.16f);
-            }
         }
 
         private void Hear(NoiseEvent sound)
         {
-            if (!world.Game.IsPlaying || !annex.Open || !annex.Contains(sound.Position) || !agent.isOnNavMesh)
+            if (!world.Game.IsPlaying || world.Game.TestMode || !annex.Open || !annex.Contains(sound.Position) || !agent.isOnNavMesh)
                 return;
             Vector3 ear = model.Face.position;
             if (!NoiseSystem.IsAudible(sound, ear, 24, 1.2f, MascotBrain.Clear(ear, sound.Position) ? 1 : 0.52f))

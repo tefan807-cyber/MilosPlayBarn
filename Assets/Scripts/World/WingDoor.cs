@@ -42,6 +42,8 @@ namespace PlayBarn
                 SetOpen(!IsOpen, false, NoiseKind.Door);
         }
 
+        internal void SetOfficeLatch(bool closed) => SetOpen(!closed, false, NoiseKind.Door);
+
         public override void Alternate(FirstPerson player)
         {
             if (IsBarred || !game.Tools.ConsumeBar())

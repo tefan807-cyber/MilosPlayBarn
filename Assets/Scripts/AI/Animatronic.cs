@@ -46,12 +46,14 @@ namespace PlayBarn
         private int searchStep;
         private bool routeAssigned;
         private bool resumeRoute;
+        private bool officeControlled;
 
-        public bool Install(Building world, MascotPatrol patrol, float difficulty)
+        public bool Install(Building world, MascotPatrol patrol, float difficulty, bool office = false)
         {
             building = world;
             game = world.Game;
             tuning = patrol;
+            officeControlled = office;
             gameObject.layer = BarnLayers.Mascot;
             agent = GetComponent<NavMeshAgent>();
             agent.enabled = false;
@@ -105,7 +107,8 @@ namespace PlayBarn
             beam.intensity = 2.1f;
             beam.enabled = false;
             nextThink = Time.time + 0.043f * (int)patrol.Id;
-            game.Noise.Heard += OnNoise;
+            if (!officeControlled)
+                game.Noise.Heard += OnNoise;
             Difficulty = difficulty;
             State = MascotState.Patrol;
             return true;
@@ -130,7 +133,7 @@ namespace PlayBarn
             if (!game.IsPlaying || !agent.isOnNavMesh)
                 return;
 
-            if (Id == Mascot.Pip)
+            if (Id == Mascot.Pip && !officeControlled)
             {
                 pipLit = LitByTorch(game.Player);
                 Rig.SetModelVisible(pipLit);
@@ -138,10 +141,13 @@ namespace PlayBarn
                     agent.isStopped = pipLit;
             }
 
-            if (Time.time >= nextThink)
+            if (!officeControlled && Time.time >= nextThink)
             {
                 nextThink = Time.time + 0.13f + (int)Id * 0.011f;
-                Think();
+                if (game.TestMode)
+                    Patrol();
+                else
+                    Think();
             }
             if (!game.IsPlaying)
                 return;
@@ -196,7 +202,7 @@ namespace PlayBarn
 
         private void OnNoise(NoiseEvent sound)
         {
-            if (!game.IsPlaying || !agent.isOnNavMesh || inspectAt > 0 || State == MascotState.Chase)
+            if (!game.IsPlaying || game.TestMode || !agent.isOnNavMesh || inspectAt > 0 || State == MascotState.Chase)
                 return;
 
             if (!Brain.Hears(sound))
@@ -220,6 +226,19 @@ namespace PlayBarn
             inspectAt = 0;
             inspected.Clear();
             Investigate(sound.Position, Brain.NoiseSpeed(sound));
+        }
+
+        internal void CancelPlayerTracking()
+        {
+            if (officeControlled || !agent.isOnNavMesh)
+                return;
+            inspection = null;
+            inspectAt = 0;
+            pauseUntil = 0;
+            lastHeard = float.NegativeInfinity;
+            inspected.Clear();
+            Voice.Silence();
+            GoHome(MascotState.Patrol);
         }
 
         private void InspectHeardHiding(NoiseEvent sound)

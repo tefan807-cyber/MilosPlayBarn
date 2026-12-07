@@ -37,6 +37,10 @@ namespace PlayBarn
         public bool IsSmokeTest { get; private set; }
         internal ControlBindings Controls { get; private set; }
         internal LoreCard Lore { get; private set; }
+        internal OfficeShift Office { get; private set; }
+        internal bool TestMode { get; private set; }
+        internal bool ContinueToOffice { get; private set; }
+        private readonly PracticeCode practiceCode = new PracticeCode();
 
         private BarnArt art;
         private BarnUI ui;
@@ -85,6 +89,7 @@ namespace PlayBarn
 
         private void Update()
         {
+            ReadPracticeKeys();
             Lore.Tick(Time.unscaledTime);
             if (Lore.Visible)
                 return;
@@ -112,6 +117,12 @@ namespace PlayBarn
 
             if (IsPlaying)
             {
+                if (Office != null)
+                {
+                    Office.ReadControls();
+                    Office.Advance(Time.unscaledDeltaTime);
+                    return;
+                }
                 if (World.Annex?.CrossedExit(Player.transform.position) == true)
                 {
                     EndFromExit();
@@ -133,7 +144,49 @@ namespace PlayBarn
             else if (Mode == GameMode.Dead || Mode == GameMode.ShiftEnded)
                 Retry();
             else if (Mode == GameMode.ShiftClear)
-                ReturnToTitle();
+                ContinueFromClear();
+        }
+
+        private void ReadPracticeKeys()
+        {
+            SelectOfficeNumber(practiceCode.Expire(Time.unscaledTime));
+            bool gotDigit = false;
+            foreach (char key in Input.inputString)
+                if (key >= '0' && key <= '9')
+                {
+                    gotDigit = true;
+                    PracticeDigit(key);
+                }
+            if (gotDigit)
+                return;
+            for (int digit = 0; digit <= 5; digit++)
+                if (Input.GetKeyDown(KeyCode.Alpha0 + digit) || Input.GetKeyDown(KeyCode.Keypad0 + digit))
+                    PracticeDigit((char)('0' + digit));
+        }
+
+        internal void PracticeDigit(char key)
+        {
+            int next = practiceCode.Accept(key, Time.unscaledTime, out bool toggle);
+            if (toggle)
+            {
+                TestMode = !TestMode;
+                if (TestMode && World != null && Mode != GameMode.Caught)
+                {
+                    Office?.Patrols.ClearThreats();
+                    foreach (Animatronic mascot in World.Root.GetComponentsInChildren<Animatronic>())
+                        mascot.CancelPlayerTracking();
+                    if (World.Annex?.Statues is ArcadeStatue[] statues)
+                        foreach (ArcadeStatue statue in statues)
+                            statue.CancelPlayerTracking();
+                }
+            }
+            SelectOfficeNumber(next);
+        }
+
+        private void SelectOfficeNumber(int number)
+        {
+            if (number > 0 && IsPlaying)
+                Office?.Select(number - 1);
         }
 
         internal void PlayFromTitle(bool barnArcade)
@@ -148,7 +201,42 @@ namespace PlayBarn
 
         public void StartBarnArcade() => StartShift(1, true);
 
-        public void Retry() => StartShift(Night, standaloneArcade);
+        public void Retry()
+        {
+            if (Office != null)
+                StartOffice();
+            else
+                StartShift(Night, standaloneArcade);
+        }
+
+        internal void ContinueFromClear()
+        {
+            if (ContinueToOffice)
+                StartOffice();
+            else
+                ReturnToTitle();
+        }
+
+        internal void StartOffice(int? testChannel = null)
+        {
+            if (!Save.ArcadeTestimoniesFiled)
+                return;
+            standaloneArcade = false;
+            Night = 1;
+            SetMode(GameMode.Playing);
+            CreateShift(finalOffice: true);
+            Office = new OfficeShift(this, World.SecurityDoor, World.LoftLocker,
+                testChannel ?? UnityEngine.Random.Range(0, OfficeCameras.Count));
+            roomtone.transform.position = Player.Eyes - Vector3.right * 3f;
+            foreach (PowerCircuit circuit in World.Power)
+                circuit.StartSpeakers();
+        }
+
+        internal void FinishOfficeShift(bool recorded)
+        {
+            ReportLine = Words.Get(recorded ? "office.ending.filed" : "office.ending.incomplete");
+            FinishShift(recorded);
+        }
 
         private void StartShift(int night, bool standalone, bool startInAnnex = false)
         {
@@ -179,9 +267,12 @@ namespace PlayBarn
             title = new TitleVista(World, Player.View);
         }
 
-        private void CreateShift(bool startInAnnex = false)
+        private void CreateShift(bool startInAnnex = false, bool finalOffice = false)
         {
             var shiftTimer = System.Diagnostics.Stopwatch.StartNew();
+            Office?.Dispose();
+            Office = null;
+            ContinueToOffice = false;
             if (World != null)
                 World.Dispose();
             scare?.Dispose();
@@ -213,6 +304,12 @@ namespace PlayBarn
                 new BarnWings(World).Construct();
                 if (World.LinkArcade)
                     World.Annex = new ArcadeAnnex(World);
+            }
+            if (finalOffice)
+            {
+                World.SecurityDoor = World.Door(World.Root, new Vector3(4.48f, 0, -0.14f), 0, 2.34f, true);
+                new BarnProps(World).Locker(World.Root, World.Annex.Point(new Vector3(-5.9f, 3.5f, 10.88f)), 180);
+                World.LoftLocker = World.Hides[World.Hides.Count - 1];
             }
             if (startInAnnex)
             {
@@ -334,6 +431,7 @@ namespace PlayBarn
             {
                 Save.ClearNight(Night, LastNight);
                 Save.FileArcadeTestimonies();
+                ContinueToOffice = true;
             }
             Store();
             FinishShift(complete);
@@ -349,7 +447,7 @@ namespace PlayBarn
 
         public void Caught(Animatronic mascot)
         {
-            if (!IsPlaying)
+            if (!IsPlaying || TestMode)
                 return;
 
             LastMascot = mascot.Id;
@@ -372,7 +470,7 @@ namespace PlayBarn
 
         internal void Caught(ArcadeStatue attacker)
         {
-            if (!IsPlaying)
+            if (!IsPlaying || TestMode)
                 return;
 
             LastStatue = attacker.Kind;
@@ -454,6 +552,7 @@ namespace PlayBarn
         private void SetMode(GameMode mode)
         {
             Mode = mode;
+            Office?.Cameras.SetLive(IsPlaying);
             Time.timeScale = mode == GameMode.Lore || mode == GameMode.Paused || mode == GameMode.Dead ||
                 mode == GameMode.ShiftClear || mode == GameMode.ShiftEnded ? 0 : 1;
             AudioListener.pause = Time.timeScale == 0;
@@ -480,6 +579,7 @@ namespace PlayBarn
 
         private void OnDestroy()
         {
+            Office?.Dispose();
             if (World != null)
                 World.Dispose();
             scare?.Dispose();

@@ -96,6 +96,16 @@ The four supplied GLBs now render the patrol actors in both levels. The editor i
 
 The Windows player smoke test checks the connected shift from the first pickup to the arcade exit, including the return to the original office. Add `-barnReelSmoke` to verify that route, Claw’s blocking behavior, and Switch’s breaker toggles.
 
+## Final office shift
+
+Filing all three Barn Arcade sites unlocks **Final Office Shift** in the end report and on the title screen. Stay seated and use **1–5** or **Left/Right** to select a feed. Use **E** to operate the office door, **F** to light the arcade aisle camera for Pip, and **V** to point the camcorder at the monitor. The door, torch, and camcorder use the existing Use, Torch, and Camcorder bindings.
+
+Each in-game hour takes one real minute of unpaused play. Power drops by one point every six seconds with the door open, one every two seconds with the door closed, and half a point for each changed feed. Losing power releases the door and cuts the feeds. In the final ninety seconds, the fifth figure appears on one random camera. Keep the camcorder on that feed for three uninterrupted seconds to file the recording. The ending is determined at 06:00.
+
+Type **2004** to toggle the session-only **TEST MODE**. Mascots patrol and appear on camera while approaches to the player and captures are disabled. The clock, power, and recording continue to run. The setting starts off each time the executable launches.
+
+Use `-barnSmokeTest -barnOfficeSmoke` for the office checks and `-barnSmokeTest -barnOfficeSoak` for a six-minute wall-clock run.
+
 
 ## Lighting and counterplay update
 

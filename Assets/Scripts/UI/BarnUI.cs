@@ -146,7 +146,10 @@ namespace PlayBarn
                         Title();
                         break;
                     case GameMode.Playing:
-                        Hud();
+                        if (game.Office != null)
+                            OfficeHud(game.Office);
+                        else
+                            Hud();
                         break;
                     case GameMode.Paused:
                         PauseCard();
@@ -162,9 +165,17 @@ namespace PlayBarn
                         Report("report.clear", "report.clear.label", null, Green);
                         break;
                     case GameMode.ShiftEnded:
-                        Report("report.ended", "report.ended.label", "report.ended.note", Brass);
+                        Report("report.ended", "report.ended.label", game.Office == null ? "report.ended.note" : null, Brass);
                         break;
                 }
+            }
+
+            if (game.TestMode)
+            {
+                var badge = new Rect(width - 170, 13, 151, 29);
+                Fill(badge, WithAlpha(Ink, 0.94f));
+                Fill(new Rect(badge.x, badge.y, 2, badge.height), Brass);
+                Copy(badge.x + 12, badge.y, badge.width - 18, badge.height, "office.test_mode", mono, Brass, 15);
             }
 
             GUI.depth = oldDepth;
@@ -202,7 +213,51 @@ namespace PlayBarn
             }
             else
                 Copy(width - 409, height - 71, 344, 26, "reel.arcade_locked", right, Dim);
+            if (game.Save.ArcadeTestimoniesFiled &&
+                Button(new Rect(width - 322, height - 140, 257, 43), Words.Get("office.start")))
+                game.StartOffice();
             Marks(new Rect(35, 30, width - 70, height - 60), 16, WithAlpha(Ivory, 0.27f));
+        }
+
+        private void OfficeHud(OfficeShift night)
+        {
+            Copy(43, 35, 400, 28, "office.hud", mono, Ivory);
+            Type(new Rect(43, 67, 400, 25), Words.Format("office.clock", night.Hour), mono, Brass);
+            Color power = night.Power < 18 ? Alarm : Green;
+            Type(new Rect(43, 96, 400, 24), Words.Format("office.power", night.Power), mono, power);
+            Fill(new Rect(43, 123, 141, 3), WithAlpha(power, 0.30f));
+            Fill(new Rect(43, 123, 141 * night.Power / 100f, 3), power);
+            string door = !night.Powered ? "office.door_failed" : night.DoorClosed ? "office.door_closed" : "office.door_open";
+            Type(new Rect(43, 144, 390, 24), Words.Format(door, Keys.Label(WatchAction.Use)), mono,
+                night.DoorClosed ? Green : Brass);
+
+            float panelWidth = 970;
+            var panel = new Rect((width - panelWidth) / 2, height - 126, panelWidth, 91);
+            Fill(panel, WithAlpha(Ink, 0.94f));
+            for (int i = 0; i < OfficeCameras.Count; i++)
+            {
+                float left = panel.x + 17 + i * 188;
+                bool selected = night.Powered && night.Cameras.Channel == i;
+                if (selected)
+                    Fill(new Rect(left, panel.y + 9, 178, 3), Green);
+                Type(new Rect(left, panel.y + 17, 180, 26), Words.Format("office.channel", i + 1, OfficeCameras.Label(i)),
+                    mono, selected ? Ivory : Dim, 14);
+            }
+            string controls = night.Powered
+                ? Words.Format("office.controls", Keys.Label(WatchAction.Video), Keys.Label(WatchAction.Torch))
+                : Words.Get("office.offline");
+            Type(new Rect(panel.x + 17, panel.y + 54, 936, 25), controls, mono, night.Powered ? Dim : Alarm, 13);
+
+            Camcorder video = game.Player.Video;
+            if (video.On || night.Captured)
+            {
+                var track = new Rect(width / 2 - 128, height - 184, 256, 34);
+                Fill(track, WithAlpha(Ink, 0.94f));
+                string state = night.Captured ? "office.saved" : video.Recording ? "office.recording" : "office.record_ready";
+                Copy(track.x + 11, track.y + 1, track.width - 22, 26, state, mono, night.Captured ? Green : Alarm, 14);
+                if (video.Recording)
+                    Fill(new Rect(track.x + 11, track.yMax - 6, (track.width - 22) * video.Progress, 2), Alarm);
+            }
         }
 
         private void Hud()
@@ -548,11 +603,13 @@ namespace PlayBarn
 
             string tape = game.Save.HasTape(slot) ? "testimony.tape.watched" :
                 game.Save.TapeUnlocked(slot) ? "testimony.tape.unfiled" : "testimony.tape.missing";
-            Copy(x, y + 568, 740, 28, tape, mono, Green);
+            if (game.Save.OfficeEvidenceFiled)
+                Copy(x, row + 5, 740, 26, "office.archive", paragraph, Green, 16);
+            Copy(x, y + 594, 740, 28, tape, mono, Green);
             int footageSlot = game.World.Annex?.Open == true ? 2 : game.EvidenceSlot;
-            Type(new Rect(x, y + 596, 740, 26), Words.Format("testimony.video", game.Save.RecordingCount(footageSlot)),
+            Type(new Rect(x, y + 622, 740, 26), Words.Format("testimony.video", game.Save.RecordingCount(footageSlot)),
                 mono, Dim);
-            if (Button(new Rect(x, y + 645, 240, 45), Words.Get("menu.back"), true))
+            if (Button(new Rect(x, y + 662, 240, 45), Words.Get("menu.back"), true))
                 page = Page.None;
         }
 
@@ -589,20 +646,23 @@ namespace PlayBarn
                 string tip = killer is Mascot mascot ? DeathTip(mascot) : Words.Get($"report.tip.{statue}");
                 Type(new Rect(x + 16, y + 257, 607, 51), tip, paragraph, Ivory);
             }
-            string check = inset == 0 && game.World.Annex?.Open == true
+            string check = game.Office != null
+                ? Words.Get(game.Office.Captured ? "office.saved" : "office.no_recording")
+                : inset == 0 && game.World.Annex?.Open == true
                 ? Words.Format("testimony.video", game.World.Annex.Recorded)
                 : Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total);
             Type(new Rect(x, y + 220 + inset, 642, 29), check, mono, color);
 
             bool clear = game.Mode == GameMode.ShiftClear;
-            if (Button(new Rect(x, y + 285 + inset, 300, 52), Words.Get(clear ? "report.file" : "report.retry"), true))
+            string primary = game.ContinueToOffice ? "office.start" : clear ? "report.file" : "report.retry";
+            if (Button(new Rect(x, y + 285 + inset, 300, 52), Words.Get(primary), true))
             {
                 if (clear)
-                    game.ReturnToTitle();
+                    game.ContinueFromClear();
                 else
                     game.Retry();
             }
-            if (!clear && Button(new Rect(x + 318, y + 285 + inset, 300, 52), Words.Get("report.quit")))
+            if ((!clear || game.ContinueToOffice) && Button(new Rect(x + 318, y + 285 + inset, 300, 52), Words.Get("report.quit")))
                 game.ReturnToTitle();
         }
 

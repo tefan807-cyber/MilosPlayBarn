@@ -9,6 +9,7 @@ namespace PlayBarn
         internal const float Capacity = 90f;
         private const float Recharge = 0.25f;
         private const float RecordTime = 1.25f;
+        internal const float MonitorRecordTime = 3f;
         private static readonly Vector3[] Original =
         {
             new Vector3(0.29f, 1.65f, -4.84f), new Vector3(6.5f, 2.96f, 19.20f),
@@ -20,11 +21,11 @@ namespace PlayBarn
             new Vector3(0, 4.32f, 11.72f)
         };
 
-        public bool On => vision.enabled;
+        public bool On => monitorMode ? monitorOn : vision.enabled;
         public float Charge => remaining / Capacity;
         public bool Recording => target >= 0;
-        public float Progress => recordedTime / RecordTime;
-        public int Recorded => game.RecordedFootage;
+        public float Progress => recordedTime / (monitorMode ? MonitorRecordTime : RecordTime);
+        public int Recorded => monitorMode ? (game.Office?.Captured == true ? 1 : 0) : game.RecordedFootage;
         private BarnGame game;
         private Light vision;
         private Volume filter;
@@ -33,6 +34,8 @@ namespace PlayBarn
         private float recordedTime;
         private int target = -1;
         private int lastSlot;
+        private bool monitorMode;
+        private bool monitorOn;
 
         internal void Install(BarnGame owner)
         {
@@ -61,6 +64,13 @@ namespace PlayBarn
 
         internal void Toggle()
         {
+            if (monitorMode)
+            {
+                monitorOn = !monitorOn;
+                target = -1;
+                recordedTime = 0;
+                return;
+            }
             if (On)
             {
                 Stop();
@@ -77,6 +87,7 @@ namespace PlayBarn
 
         internal void Stop()
         {
+            monitorOn = false;
             vision.enabled = false;
             filter.weight = 0;
             target = -1;
@@ -85,8 +96,30 @@ namespace PlayBarn
 
         private void Update()
         {
-            if (game.IsPlaying)
+            if (game.IsPlaying && !monitorMode)
                 Advance(Time.deltaTime);
+        }
+
+        internal void UseMonitor()
+        {
+            Stop();
+            monitorMode = true;
+        }
+
+        internal bool RecordMonitor(float seconds, bool visible)
+        {
+            if (!monitorOn || !visible)
+            {
+                target = -1;
+                recordedTime = 0;
+                return false;
+            }
+            target = 0;
+            recordedTime += seconds;
+            if (recordedTime < MonitorRecordTime)
+                return false;
+            Stop();
+            return true;
         }
 
         internal void Advance(float seconds)

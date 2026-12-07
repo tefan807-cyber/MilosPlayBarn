@@ -22,6 +22,18 @@ namespace PlayBarn
         internal bool Reviewing => Reel != null && Reel.Inserted && !Reel.Ready && Focused(game.Player);
         internal Vector3 ScreenCenter => transform.TransformPoint(screenCenter);
 
+        internal void SetSecurityFeed(Material feed)
+        {
+            image.GetComponent<Renderer>().sharedMaterial = feed;
+            image.gameObject.SetActive(true);
+        }
+
+        internal void ShowSecurityChannel(string label, bool powered)
+        {
+            image.gameObject.SetActive(powered);
+            SetCaption(label);
+        }
+
         public override string Prompt
         {
             get
