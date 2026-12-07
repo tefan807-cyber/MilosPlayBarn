@@ -231,6 +231,7 @@ namespace PlayBarn
             roomtone.transform.position = Player.Eyes - Vector3.right * 3f;
             foreach (PowerCircuit circuit in World.Power)
                 circuit.StartSpeakers();
+            World.Phone.PrepareCall(seated: true, ring: false);
             Office.ResetClock();
         }
 
@@ -257,6 +258,7 @@ namespace PlayBarn
             Ambience = new ShiftAmbience(this, roomtone, standalone);
             foreach (PowerCircuit circuit in World.Power)
                 circuit.StartSpeakers();
+            World.Phone?.PrepareCall(seated: false, ring: !startInAnnex);
             Say(IsBarnArcade ? "arcade.intro" : "shift.intro", 6.8f);
         }
 

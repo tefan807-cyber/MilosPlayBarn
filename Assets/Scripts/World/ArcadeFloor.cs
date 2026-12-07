@@ -202,6 +202,7 @@ namespace PlayBarn
 
             AddNoticeboard(office);
             building.Deck = VhsDeck.Place(building, desk, V(0.46f, 1.25f, 0.035f));
+            building.Phone = OfficePhone.Place(building, desk, V(-0.58f, 1.25f, -0.13f));
         }
 
         private void AddNoticeboard(Transform office)

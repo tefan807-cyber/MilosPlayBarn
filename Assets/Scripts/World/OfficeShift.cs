@@ -58,6 +58,8 @@ namespace PlayBarn
                 Cameras.ToggleTorch();
             if (keys.Pressed(WatchAction.Video))
                 ToggleCamcorder();
+            if (keys.Pressed(WatchAction.Clipboard))
+                game.World.Phone.Use(game.Player);
         }
 
         internal void Cycle(int direction) =>

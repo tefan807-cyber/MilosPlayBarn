@@ -24,6 +24,8 @@ Extract the Windows x64 ZIP and open `MilosPlayBarn.exe`. Keep the executable, d
 
 The shift starts in the watch office. Follow the clipboard to collect the five items. The tape is in the watch desk drawer. Load it in the office deck, then use **A/D** to seek and **E** to play or pause. Pause and press **G** to pin the anomalies at **03:12**, **11:40**, and **27:40**. The monitor holds its position while you leave the office.
 
+The desk phone rings at the start of the shift. Face it and tap **E** to answer or replay the call. Each line stays on screen for four seconds while the shift continues.
+
 The three pins light the Arcade Floor breaker in the repair corner. Use it to raise the lobby shutter, then take the passage behind the office into Barn Arcade. Record the three sites on the arcade clipboard and leave through the rear exit. The passage stays open for trips back to the watch office. The office exit can end an incomplete attempt. Retry restores the item set, current arcade footage count, patrol routes, battery, tools, and power. The Speaker Log, watched tapes, and settings persist in `watchman.json`.
 
 ## Build from source
@@ -99,6 +101,8 @@ The Windows player smoke test checks the connected shift from the first pickup t
 ## Final office shift
 
 Filing all three Barn Arcade sites unlocks **Final Office Shift** in the end report and on the title screen. Stay seated and use **1–5** or **Left/Right** to select a feed. Use **E** to operate the office door, **F** to light the arcade aisle camera for Pip, and **V** to point the camcorder at the monitor. The door, torch, and camcorder use the existing Use, Torch, and Camcorder bindings.
+
+The second desk call starts automatically. Press **Tab** to replay it from the chair using the existing Clipboard binding.
 
 Each in-game hour takes one real minute of unpaused play. Power drops by one point every six seconds with the door open, one every two seconds with the door closed, and half a point for each changed feed. Losing power releases the door and cuts the feeds. In the final ninety seconds, the fifth figure appears on one random camera. Keep the camcorder on that feed for three uninterrupted seconds to file the recording. The ending is determined at 06:00.
 

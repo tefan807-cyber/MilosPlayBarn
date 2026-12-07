@@ -746,6 +746,24 @@
     { "key": "office.archive", "value": "SECURITY FOOTAGE / FIFTH FIGURE FILED" },
     { "key": "office.ending.filed", "value": "EVIDENCE FILED — COUNTY RECORDS, 11/86." },
     { "key": "office.ending.incomplete", "value": "SHIFT COMPLETE — INVENTORY INCOMPLETE." },
-    { "key": "office.test_mode", "value": "TEST MODE" }
+    { "key": "office.test_mode", "value": "TEST MODE" },
+    { "key": "phone.answer", "value": "Answer the office phone" },
+    { "key": "phone.replay", "value": "Replay the office call" },
+    { "key": "phone.ringing", "value": "OFFICE PHONE RINGING" },
+    { "key": "phone.seated_replay", "value": "{0} / REPLAY DESK PHONE" },
+    { "key": "phone.call.1.0", "value": "Hello? You're the new one. I'll be quick." },
+    { "key": "phone.call.1.1", "value": "Milo sees you from across the room. Kill the torch and walk." },
+    { "key": "phone.call.1.2", "value": "Pip only exists in your beam. If you see him, look away." },
+    { "key": "phone.call.1.3", "value": "Barnaby checks the hiding places. Don't hide where he's standing." },
+    { "key": "phone.call.1.4", "value": "Hollow is blind. He hears you. Walk slow. Don't run." },
+    { "key": "phone.call.1.5", "value": "The brace on the door buys you six seconds. Use them." },
+    { "key": "phone.call.1.6", "value": "Five items on the clipboard. Same list every night. Nobody has finished it." },
+    { "key": "phone.call.1.7", "value": "Good luck." },
+    { "key": "phone.call.2.0", "value": "Still there? Good." },
+    { "key": "phone.call.2.1", "value": "You can't walk now. You watch." },
+    { "key": "phone.call.2.2", "value": "The cameras drain the battery. The door drains it faster." },
+    { "key": "phone.call.2.3", "value": "Milo works the show floor. Barnaby takes the hayloft. Pip is in the arcade aisle when the light finds him. Hollow follows the door." },
+    { "key": "phone.call.2.4", "value": "In the last ninety seconds, look for the fifth one. Record it. That is the whole job." },
+    { "key": "phone.call.2.5", "value": "If the battery dies, the door opens." }
   ]
 }

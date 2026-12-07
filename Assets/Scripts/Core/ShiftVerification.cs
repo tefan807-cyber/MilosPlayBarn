@@ -78,6 +78,22 @@ namespace PlayBarn
                 Require(!game.TestMode && inputShift.DoorClosed && inputShift.Cameras.Channel == 4,
                     "Typing the code twice did not restore the normal rules.");
                 Debug.Log("OFFICE_INPUT_CODE_OFF_OK");
+                double originalCall = game.World.Phone.PlaybackAt;
+                Debug.Log("OFFICE_INPUT_PHONE_READY");
+                until = Time.unscaledTime + 15f;
+                while (game.World.Phone.PlaybackAt == originalCall && Time.unscaledTime < until)
+                    yield return null;
+                Require(game.World.Phone.PlaybackAt > originalCall &&
+                        game.World.Phone.Caption == Words.Get("phone.call.2.0") && inputShift.DoorClosed,
+                    "The actual Tab key did not replay the seated call independently of the door.");
+                Debug.Log("OFFICE_INPUT_PHONE_OK");
+                yield break;
+            }
+
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnPhoneSmoke") >= 0)
+            {
+                foreach (object frame in VerifyTelephone(game))
+                    yield return frame;
                 yield break;
             }
 
@@ -357,6 +373,90 @@ namespace PlayBarn
                 yield return frame;
             foreach (object frame in VerifyOfficeShift(game))
                 yield return frame;
+            foreach (object frame in VerifyTelephone(game))
+                yield return frame;
+        }
+
+        private static IEnumerable VerifyTelephone(BarnGame game)
+        {
+            if (!game.TestMode)
+                EnterPracticeCode(game);
+
+            game.StartNight(1);
+            OfficePhone first = game.World.Phone;
+            Require(first.Available && first.Ringing && string.IsNullOrEmpty(first.Caption),
+                "The first call did not wait for the player to answer the ringing phone.");
+            FirstPerson player = game.Player;
+            Vector3 near = first.transform.position - first.transform.forward * 1.1f;
+            near.y = 0.03f;
+            player.Unhide(near, 90);
+            player.enabled = false;
+            player.View.transform.rotation = Quaternion.LookRotation(first.transform.position + Vector3.up * 0.08f - player.Eyes);
+            Physics.SyncTransforms();
+            Require(Physics.Raycast(player.Eyes, player.View.transform.forward, out RaycastHit hit, 2.25f,
+                        BarnLayers.Occlusion, QueryTriggerInteraction.Ignore) &&
+                    hit.collider.GetComponentInParent<OfficePhone>() == first,
+                $"The desk telephone was unreachable through the normal interact ray from {player.Eyes}.");
+            first.Use(player);
+            Require(first.Caption == Words.Get("phone.call.1.0") && !first.Ringing &&
+                    player.GetComponent<CharacterController>().enabled && Time.timeScale == 1,
+                "Answering the desk phone did not start the subtitles while movement remained available.");
+            VerifyCallLines(first, 1, 8);
+            var barnaby = Array.Find(game.World.Root.GetComponentsInChildren<Animatronic>(),
+                actor => actor.Id == Mascot.Barnaby);
+            Vector3 barnabyStart = barnaby.transform.position;
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                for (int frame = 0; frame < 5; frame++)
+                    yield return null;
+            Debug.Log("PHONE_OPENING_VIEW");
+            float until = Time.time + OfficePhone.LineSeconds + 0.08f;
+            while (Time.time < until)
+                yield return null;
+            Require(first.Caption == Words.Get("phone.call.1.1") && game.IsPlaying &&
+                    Vector3.Distance(barnabyStart, barnaby.transform.position) > 0.15f,
+                "The opening call did not advance after four seconds with Barnaby still patrolling.");
+            first.Use(player);
+            Require(first.Caption == Words.Get("phone.call.1.0"), "The opening call did not replay from the first line.");
+            Debug.Log("PHONE_OPENING_AND_REPLAY_OK");
+
+            game.Save.FileArcadeTestimonies();
+            game.StartOffice(4);
+            OfficePhone second = game.World.Phone;
+            Require(second.Caption == Words.Get("phone.call.2.0") && !second.Ringing && game.IsPlaying,
+                "The security office call did not start automatically.");
+            VerifyCallLines(second, 2, 6);
+            var night = game.Office;
+            var milo = night.Patrols.Statue(Mascot.Milo);
+            Vector3 miloStart = milo.transform.position;
+            night.Select(2);
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                for (int frame = 0; frame < 5; frame++)
+                    yield return null;
+            Debug.Log("PHONE_SECURITY_VIEW");
+            until = Time.time + OfficePhone.LineSeconds + 0.08f;
+            while (Time.time < until)
+                yield return null;
+            Require(second.Caption == Words.Get("phone.call.2.1") && night.Elapsed >= 4f && night.Cameras.Channel == 2 &&
+                    Vector3.Distance(miloStart, milo.transform.position) > 0.15f,
+                "The second call interrupted the security clock, camera controls or patrol.");
+            second.Use(game.Player);
+            Require(second.Caption == Words.Get("phone.call.2.0"), "The seated desk phone did not replay its own call.");
+            Debug.Log("PHONE_SECURITY_AND_REPLAY_OK");
+            EnterPracticeCode(game);
+        }
+
+        private static void VerifyCallLines(OfficePhone phone, int call, int count)
+        {
+            for (int index = 0; index < count; index++)
+            {
+                double starts = phone.PlaybackAt + index * OfficePhone.LineSeconds;
+                string expected = Words.Get($"phone.call.{call}.{index}");
+                Require(phone.LineAt(starts + 0.001) == expected &&
+                        phone.LineAt(starts + OfficePhone.LineSeconds - 0.001) == expected,
+                    $"Call {call} line {index + 1} was not held for four seconds.");
+            }
+            Require(string.IsNullOrEmpty(phone.LineAt(phone.PlaybackAt + count * OfficePhone.LineSeconds + 0.001)),
+                "Telephone subtitles remained after the last line.");
         }
 
         private static IEnumerable VerifyOfficeShift(BarnGame game)

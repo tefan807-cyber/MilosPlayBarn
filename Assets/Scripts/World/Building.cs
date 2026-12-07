@@ -22,6 +22,7 @@ namespace PlayBarn
         internal ArcadeAnnex Annex { get; set; }
         internal WingDoor SecurityDoor { get; set; }
         internal HideSpot LoftLocker { get; set; }
+        internal OfficePhone Phone { get; set; }
         internal bool LinkArcade { get; }
         public VhsDeck Deck { get; set; }
 

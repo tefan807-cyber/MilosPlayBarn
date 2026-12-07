@@ -230,23 +230,25 @@ namespace PlayBarn
             string door = !night.Powered ? "office.door_failed" : night.DoorClosed ? "office.door_closed" : "office.door_open";
             Type(new Rect(43, 144, 390, 24), Words.Format(door, Keys.Label(WatchAction.Use)), mono,
                 night.DoorClosed ? Green : Brass);
+            Type(new Rect(43, 177, 390, 24), Words.Format("phone.seated_replay", Keys.Label(WatchAction.Clipboard)),
+                mono, Dim, 14);
 
             float panelWidth = 970;
-            var panel = new Rect((width - panelWidth) / 2, height - 126, panelWidth, 91);
+            var panel = new Rect((width - panelWidth) / 2, height - 126, panelWidth, 52);
             Fill(panel, WithAlpha(Ink, 0.94f));
             for (int i = 0; i < OfficeCameras.Count; i++)
             {
                 float left = panel.x + 17 + i * 188;
                 bool selected = night.Powered && night.Cameras.Channel == i;
                 if (selected)
-                    Fill(new Rect(left, panel.y + 9, 178, 3), Green);
-                Type(new Rect(left, panel.y + 17, 180, 26), Words.Format("office.channel", i + 1, OfficeCameras.Label(i)),
+                    Fill(new Rect(left, panel.y + 3, 178, 2), Green);
+                Type(new Rect(left, panel.y + 7, 180, 21), Words.Format("office.channel", i + 1, OfficeCameras.Label(i)),
                     mono, selected ? Ivory : Dim, 14);
             }
             string controls = night.Powered
                 ? Words.Format("office.controls", Keys.Label(WatchAction.Video), Keys.Label(WatchAction.Torch))
                 : Words.Get("office.offline");
-            Type(new Rect(panel.x + 17, panel.y + 54, 936, 25), controls, mono, night.Powered ? Dim : Alarm, 13);
+            Type(new Rect(panel.x + 17, panel.y + 29, 936, 18), controls, mono, night.Powered ? Dim : Alarm, 13);
 
             Camcorder video = game.Player.Video;
             if (video.On || night.Captured)
@@ -258,6 +260,7 @@ namespace PlayBarn
                 if (video.Recording)
                     Fill(new Rect(track.x + 11, track.yMax - 6, (track.width - 22) * video.Progress, 2), Alarm);
             }
+            PhoneCaption(height - 70);
         }
 
         private void Hud()
@@ -268,6 +271,9 @@ namespace PlayBarn
                 ? Words.Format("testimony.video", game.RecordedFootage)
                 : Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total);
             Type(new Rect(x, 62, 370, 22), inventory, mono, Brass);
+            OfficePhone phone = game.World.Phone;
+            if (phone != null && phone.Ringing && (phone.transform.position - game.Player.Eyes).sqrMagnitude < 100f)
+                Copy(x, 87, 320, 23, "phone.ringing", mono, Brass, 14);
             if (game.Player.Video.On)
                 VideoHud(game.Player.Video);
             if (clipboard)
@@ -320,6 +326,7 @@ namespace PlayBarn
                     game.Message, center, Ivory);
                 center.wordWrap = false;
             }
+            PhoneCaption(height - (string.IsNullOrEmpty(game.Message) ? 149 : 196));
             if (Time.unscaledTime < arcadeCardUntil)
             {
                 float alpha = Mathf.Clamp01((arcadeCardUntil - Time.unscaledTime) / 0.55f);
@@ -328,6 +335,21 @@ namespace PlayBarn
                 Fill(new Rect(card.x, card.y, card.width, 2), WithAlpha(Brass, alpha));
                 Copy(card.x + 24, card.y + 9, card.width - 48, 64, "arcade.start", display, WithAlpha(Ivory, alpha), 51);
             }
+        }
+
+        private void PhoneCaption(float top)
+        {
+            string line = game.World.Phone?.Caption;
+            if (string.IsNullOrEmpty(line))
+                return;
+
+            float span = Mathf.Min(width - 100, 1300);
+            var box = new Rect((width - span) / 2, top, span, 39);
+            Fill(box, WithAlpha(Ink, 0.95f));
+            Fill(new Rect(box.x, box.y + 6, 2, box.height - 12), Brass);
+            center.wordWrap = true;
+            Type(new Rect(box.x + 16, box.y, box.width - 32, box.height), line, center, Ivory, 16);
+            center.wordWrap = false;
         }
 
         private void ReelTransport(OfficeReel reel)
