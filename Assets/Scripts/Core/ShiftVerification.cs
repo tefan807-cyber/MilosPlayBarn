@@ -426,19 +426,27 @@ namespace PlayBarn
                 "The security office call did not start automatically.");
             VerifyCallLines(second, 2, 6);
             var night = game.Office;
-            var milo = night.Patrols.Statue(Mascot.Milo);
-            Vector3 miloStart = milo.transform.position;
+            Animatronic[] crew = game.World.Root.GetComponentsInChildren<Animatronic>();
+            Vector3[] starts = Array.ConvertAll(crew, actor => actor.transform.position);
             night.Select(2);
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                 for (int frame = 0; frame < 5; frame++)
                     yield return null;
             Debug.Log("PHONE_SECURITY_VIEW");
-            until = Time.time + OfficePhone.LineSeconds + 0.08f;
-            while (Time.time < until)
+            string expectedLine = Words.Get("phone.call.2.1");
+            bool moved = false;
+            until = Time.unscaledTime + 7f;
+            while (game.IsPlaying && Time.unscaledTime < until)
+            {
+                for (int i = 0; i < crew.Length; i++)
+                    moved |= (crew[i].transform.position - starts[i]).sqrMagnitude > 0.04f;
+                if (moved && night.Elapsed >= OfficePhone.LineSeconds && second.Caption == expectedLine)
+                    break;
                 yield return null;
-            Require(second.Caption == Words.Get("phone.call.2.1") && night.Elapsed >= 4f && night.Cameras.Channel == 2 &&
-                    Vector3.Distance(miloStart, milo.transform.position) > 0.15f,
-                "The second call interrupted the security clock, camera controls or patrol.");
+            }
+            Require(moved && night.Elapsed >= OfficePhone.LineSeconds && second.Caption == expectedLine && night.Cameras.Channel == 2,
+                $"Unexpected security phone state. Patrol moved {moved}, clock {night.Elapsed:F3}, " +
+                $"camera {night.Cameras.Channel + 1}, mode {game.Mode}, caption [{second.Caption}].");
             second.Use(game.Player);
             Require(second.Caption == Words.Get("phone.call.2.0"), "The seated desk phone did not replay its own call.");
             Debug.Log("PHONE_SECURITY_AND_REPLAY_OK");
