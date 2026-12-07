@@ -28,9 +28,9 @@ namespace PlayBarn
 
             var ids = (Mascot[])Enum.GetValues(typeof(Mascot));
             library.speech = Array.ConvertAll(ids, id => Clip(id, ""));
-            library.screams = Array.ConvertAll(ids, id => Clip(id, "sc_"));
             const string pip = "Assets/BarnArcade/Mascots/PipSpecial/Audio/";
             library.pipScare = Clip(pip + "sc_pip.ogg");
+            library.screams = Array.ConvertAll(ids, id => id == Mascot.Pip ? library.pipScare : Clip(id, "sc_"));
             library.pipMetal = Clip(pip + "sc_pip_metal.ogg");
             EditorUtility.SetDirty(library);
         }
