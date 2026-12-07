@@ -12,10 +12,12 @@ namespace PlayBarn
         private readonly WingDoor door;
         private readonly Camcorder camcorder;
         private double drain;
+        private double elapsed;
+        private double lastFrame;
 
         internal OfficeCameras Cameras { get; }
         internal OfficePatrols Patrols { get; }
-        internal float Elapsed { get; private set; }
+        internal float Elapsed => (float)elapsed;
         internal float Power { get; private set; } = 100f;
         internal bool Powered => Power > 0;
         internal bool DoorClosed => !door.IsOpen;
@@ -84,14 +86,30 @@ namespace PlayBarn
                 camcorder.Toggle();
         }
 
-        internal void Advance(float seconds)
+        internal void ResetClock() => lastFrame = Time.realtimeSinceStartupAsDouble;
+
+        internal void SetLive(bool active)
+        {
+            ResetClock();
+            Cameras.SetLive(active);
+        }
+
+        internal void Tick()
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            double seconds = now - lastFrame;
+            lastFrame = now;
+            Advance(seconds);
+        }
+
+        internal void Advance(double seconds)
         {
             if (!game.IsPlaying)
                 return;
 
-            float before = Elapsed;
-            Elapsed = Mathf.Min(Duration, Elapsed + seconds);
-            float advance = Elapsed - before;
+            double before = elapsed;
+            elapsed = Math.Min(Duration, elapsed + seconds);
+            double advance = elapsed - before;
             if (Powered)
             {
                 drain += advance / (DoorClosed ? 2.0 : 6.0);
@@ -100,10 +118,10 @@ namespace PlayBarn
                 if (whole > 0)
                     Spend(whole);
             }
-            if (!Cameras.HauntArrived && Elapsed >= HauntStart)
+            if (!Cameras.HauntArrived && elapsed >= HauntStart)
                 Cameras.RevealFifth();
 
-            float available = Mathf.Max(0, Elapsed - Mathf.Max(before, HauntStart));
+            float available = (float)Math.Max(0, elapsed - Math.Max(before, HauntStart));
             if (!Captured && camcorder.RecordMonitor(available, Cameras.CanFilmFifth()))
             {
                 Captured = true;
@@ -112,7 +130,7 @@ namespace PlayBarn
                 game.Audio.Play("switch", game.World.Deck.ScreenCenter, 0.44f);
             }
             Cameras.Tick(Elapsed);
-            if (Elapsed >= Duration)
+            if (elapsed >= Duration)
             {
                 game.FinishOfficeShift(Captured);
                 return;

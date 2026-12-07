@@ -119,8 +119,9 @@ namespace PlayBarn
             {
                 if (Office != null)
                 {
-                    Office.ReadControls();
-                    Office.Advance(Time.unscaledDeltaTime);
+                    Office.Tick();
+                    if (IsPlaying)
+                        Office.ReadControls();
                     return;
                 }
                 if (World.Annex?.CrossedExit(Player.transform.position) == true)
@@ -230,6 +231,7 @@ namespace PlayBarn
             roomtone.transform.position = Player.Eyes - Vector3.right * 3f;
             foreach (PowerCircuit circuit in World.Power)
                 circuit.StartSpeakers();
+            Office.ResetClock();
         }
 
         internal void FinishOfficeShift(bool recorded)
@@ -552,7 +554,7 @@ namespace PlayBarn
         private void SetMode(GameMode mode)
         {
             Mode = mode;
-            Office?.Cameras.SetLive(IsPlaying);
+            Office?.SetLive(IsPlaying);
             Time.timeScale = mode == GameMode.Lore || mode == GameMode.Paused || mode == GameMode.Dead ||
                 mode == GameMode.ShiftClear || mode == GameMode.ShiftEnded ? 0 : 1;
             AudioListener.pause = Time.timeScale == 0;

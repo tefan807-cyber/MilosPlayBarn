@@ -99,6 +99,8 @@ namespace PlayBarn
                 var elapsed = System.Diagnostics.Stopwatch.StartNew();
                 while (game.IsPlaying)
                     yield return null;
+                Debug.Log($"OFFICE_REALTIME_RESULT {elapsed.Elapsed.TotalSeconds:F3}s " +
+                    $"clock={game.Office.Elapsed:F3} mode={game.Mode} power={game.Office.Power:F1}");
                 Require(game.Mode == GameMode.ShiftEnded && game.Office.Elapsed == OfficeShift.Duration &&
                         elapsed.Elapsed.TotalSeconds >= 359.75 && elapsed.Elapsed.TotalSeconds < 363.0,
                     "The final shift did not run for six real minutes.");
@@ -432,7 +434,7 @@ namespace PlayBarn
                     "Three uninterrupted seconds of camcorder footage did not file evidence.");
             }
             office = game.Office;
-            office.Advance(OfficeShift.Duration - office.Elapsed);
+            office.Advance(OfficeShift.Duration - office.Elapsed + 0.25f);
             Require(game.Mode == GameMode.ShiftClear && office.Hour == 6 &&
                     game.ReportLine == "EVIDENCE FILED — COUNTY RECORDS, 11/86.",
                 "Six o'clock with recorded evidence did not show the filed ending.");
