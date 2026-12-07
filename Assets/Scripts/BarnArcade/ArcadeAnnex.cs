@@ -39,16 +39,8 @@ namespace PlayBarn
             new BarnArcadeLevel(world, root, Circuit);
 
             Transform hall = BarnArt.Node("Arcade lobby passage", world.Root, Vector3.zero);
-            world.CrossWall(hall, HallLeft, EntranceZ, -7, world.Art.Green);
-            world.CrossWall(hall, HallRight, EntranceZ, -7, world.Art.Green);
-            world.Ceiling(hall, new Vector3(HallCenter, 3.5f, -10), new Vector3(2.66f, 0.28f, 6));
-            world.Lamp(hall, new Vector3(HallCenter, 3.24f, -9.95f), BarnArt.Color(0x819465), 4f, 0);
-            Light guide = BarnArt.Node("Lobby utility light", hall, new Vector3(HallCenter, 3.0f, -10)).gameObject.AddComponent<Light>();
-            guide.type = LightType.Point;
-            guide.color = BarnArt.Color(0x83956b);
-            guide.range = 5f;
-            guide.intensity = 1.3f;
-            world.Power[0].Register(guide.gameObject);
+            ArcadeDressing.Lobby(world, hall, HallCenter);
+            ArcadeDressing.Aisle(world, root, Circuit);
             shutter = Gate(hall, "Lobby shutter", new Vector3(HallCenter, 0, -7.08f), 0, 2.48f, 2.68f, true);
             world.Sign(hall, "arcade.label.barn_arcade", new Vector3(HallCenter, 2.91f, -7.14f), 180, 2.4f, 0.32f);
 
@@ -90,6 +82,8 @@ namespace PlayBarn
         }
 
         internal Vector3 Point(Vector3 local) => root.TransformPoint(local);
+        internal bool InStyledArea(Vector3 point) => Contains(point) ||
+            point.x >= HallLeft && point.x <= HallRight && point.z <= -7;
         internal bool Contains(Vector3 point) => point.z < EntranceZ;
         internal bool CrossedExit(Vector3 worldPosition)
         {
@@ -108,9 +102,9 @@ namespace PlayBarn
         {
             Statues = new[]
             {
-                ArcadeStatue.Place(world, this, ArcadeStatueKind.Claw, new Vector3(0, 0, -3), new Vector3(0, 0, -15),
+                ArcadeStatue.Place(world, this, ArcadeStatueKind.Claw, new Vector3(-1.40f, 0, -22.4f), new Vector3(0, 0, -15),
                     new Vector3(-14, 0, -11), new Vector3(-13, 0, 6), new Vector3(0, 0, 8)),
-                ArcadeStatue.Place(world, this, ArcadeStatueKind.Switch, new Vector3(32, 0, 1), new Vector3(33, 0, 9),
+                ArcadeStatue.Place(world, this, ArcadeStatueKind.Switch, new Vector3(1.40f, 0, -22.4f), new Vector3(33, 0, 9),
                     new Vector3(30, 0, 10), new Vector3(25, 0, 6))
             };
         }

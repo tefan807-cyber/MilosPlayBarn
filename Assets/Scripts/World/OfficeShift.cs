@@ -7,7 +7,9 @@ namespace PlayBarn
     {
         internal const float Duration = 360f;
         internal const float HauntStart = Duration - 90f;
-        private const float ChannelCost = 0.5f;
+        private const float ChannelCost = 0.25f;
+        private const double IdleSecondsPerPoint = 12.0;
+        private const double LatchedSecondsPerPoint = 2.5;
         private readonly BarnGame game;
         private readonly WingDoor door;
         private readonly Camcorder camcorder;
@@ -30,14 +32,25 @@ namespace PlayBarn
             this.door = door;
             FirstPerson player = game.Player;
             VhsDeck deck = game.World.Deck;
-            Vector3 seat = deck.ScreenCenter - deck.transform.forward * 0.88f;
-            seat.y = 0.03f;
-            player.Unhide(seat, deck.transform.eulerAngles.y);
+            var seat = new Vector3(4.89f, 0.03f, -5.37f);
+            deck.PlaceForSecurity(game.World, new Vector3(4.14f, 1.11f, -4.25f), 328f);
+            player.Unhide(seat, 340f);
             player.enabled = false;
             player.GetComponent<CharacterController>().enabled = false;
             player.View.transform.position = seat + Vector3.up * 1.44f;
-            player.View.transform.rotation = Quaternion.LookRotation(deck.ScreenCenter - player.Eyes);
-            player.View.fieldOfView = 43f;
+            player.View.transform.rotation = Quaternion.Euler(0, 340f, 0);
+            player.View.fieldOfView = 62f;
+            player.View.cullingMask &= ~(1 << OfficeCameras.FigureLayer);
+
+            var lamp = BarnArt.Node("Security door spill", game.World.Root, new Vector3(4.9f, 2.8f, -2.15f))
+                .gameObject.AddComponent<Light>();
+            lamp.type = LightType.Spot;
+            lamp.transform.rotation = Quaternion.LookRotation(new Vector3(-0.38f, -0.8f, 1.55f));
+            lamp.color = BarnArt.Color(0xd28e53);
+            lamp.spotAngle = 78f;
+            lamp.range = 5f;
+            lamp.intensity = 5.8f;
+            lamp.shadows = LightShadows.None;
             camcorder = player.Video;
             camcorder.UseMonitor();
 
@@ -114,7 +127,7 @@ namespace PlayBarn
             double advance = elapsed - before;
             if (Powered)
             {
-                drain += advance / (DoorClosed ? 2.0 : 6.0);
+                drain += advance / (DoorClosed ? LatchedSecondsPerPoint : IdleSecondsPerPoint);
                 int whole = (int)Math.Floor(drain + 1e-7);
                 drain -= whole;
                 if (whole > 0)

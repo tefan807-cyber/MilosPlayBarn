@@ -11,7 +11,6 @@ namespace PlayBarn
         internal const float SearchSeconds = 10f;
         private const float InspectRange = 5.0f;
         private readonly HashSet<HideSpot> checkedHides = new HashSet<HideSpot>();
-        private readonly FootstepPattern steps = new FootstepPattern();
         private NavMeshPath path;
         private ArcadeAnnex annex;
         private Building world;
@@ -36,6 +35,8 @@ namespace PlayBarn
         private bool searching;
         private bool hasGuard;
         private HideSpot inspection;
+        private float enteredAt = -1;
+        private bool panelIntroDone;
 
         internal ArcadeStatueKind Kind { get; private set; }
         internal MascotVoice Voice { get; private set; }
@@ -52,7 +53,7 @@ namespace PlayBarn
                     throw new System.InvalidOperationException($"No walkable {kind} route near {position}.");
                 stops[i] = surface.position;
             }
-            Transform root = BarnArt.Node(kind.ToString(), world.Root, stops[0], 180);
+            Transform root = BarnArt.Node(kind.ToString(), world.Root, stops[0]);
             root.gameObject.layer = BarnLayers.Mascot;
             var actor = root.gameObject.AddComponent<ArcadeStatue>();
             actor.Install(world, annex, kind, stops);
@@ -93,17 +94,22 @@ namespace PlayBarn
             if (!world.Game.IsPlaying || !annex.Open || !agent.isOnNavMesh)
                 return;
             float now = Time.time;
+            FirstPerson player = world.Game.Player;
+            if (enteredAt < 0 && annex.Contains(player.transform.position))
+                enteredAt = now;
+            if (Kind == ArcadeStatueKind.Claw)
+                agent.isStopped = !world.Game.TestMode && (enteredAt < 0 || WatchedBy(player));
             if (now >= nextThink)
             {
                 nextThink = now + 0.16f;
-                Think(now, world.Game.Player);
+                Think(now, player);
             }
             if (!world.Game.IsPlaying)
                 return;
             Vector3 heading = inspection != null && inspectStarted > 0
                 ? inspection.SearchPoint - transform.position : agent.desiredVelocity;
             heading.y = 0;
-            if (heading.sqrMagnitude > 0.024f)
+            if (!agent.isStopped && heading.sqrMagnitude > 0.024f)
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(heading), 150f * Time.deltaTime);
             float speed = agent.velocity.magnitude;
             float reach = now < switchingUntil ? Mathf.Sin((switchingUntil - now) * Mathf.PI / 0.65f) : 0;
@@ -112,8 +118,8 @@ namespace PlayBarn
             if (stride >= 0.66f)
             {
                 stride -= 0.66f;
-                var step = steps.Next(FirstPerson.SurfaceUnderfoot(transform.position), 0.64f, 0.36f);
-                Voice.Cue(step.Clip, step.Gain, step.Pitch, isFootstep: true);
+                string clip = Kind == ArcadeStatueKind.Claw ? BarnCues.ClawStep : BarnCues.SwitchStep;
+                Voice.Cue(clip, 0.57f, Random.Range(0.94f, 1.06f), isFootstep: true);
             }
         }
 
@@ -121,6 +127,20 @@ namespace PlayBarn
         {
             foreach (BarnArcadeDoor door in world.SlideDoors)
                 door.AllowMascotThrough(transform.position, WingDoor.BarSeconds);
+
+            if (Kind == ArcadeStatueKind.Switch && !panelIntroDone)
+            {
+                // Start where the watchman can see the route, then head to the actual panel.
+                bool stillAtEntrance = (transform.position - patrol[0]).sqrMagnitude < 2f && !atPanel;
+                if (stillAtEntrance && (enteredAt < 0 || now < enteredAt + 0.65f))
+                    return;
+                panelIntroDone = true;
+                if (stillAtEntrance)
+                {
+                    ContinuePatrol();
+                    return;
+                }
+            }
 
             if (world.Game.TestMode)
             {
@@ -245,6 +265,16 @@ namespace PlayBarn
                 searchUntil = Time.time + SearchSeconds;
                 FindHiding(Time.time);
             }
+        }
+
+        private bool WatchedBy(FirstPerson player)
+        {
+            if (player.IsHidden || !annex.Contains(player.transform.position))
+                return false;
+            Vector3 offset = model.Face.position - player.Eyes;
+            return offset.sqrMagnitude < 22f * 22f &&
+                Vector3.Dot(player.View.transform.forward, offset.normalized) >= 0.80f &&
+                MascotBrain.Clear(player.Eyes, model.Face.position);
         }
 
         private bool Sees(FirstPerson player)

@@ -96,8 +96,7 @@ namespace PlayBarn
                 game.Save.WatchTape(game.EvidenceSlot);
                 game.ReelFiled();
             }
-            else
-                game.Say("reel.frame_saved", 2.4f);
+            game.QueueStoryCaption($"reel.comment.{cue}");
             game.Store();
             return true;
         }

@@ -121,6 +121,23 @@ namespace PlayBarn
             return material;
         }
 
+        internal Material ArcadeAtmosphere(string name, float repeat = 1, float metallic = 0, float glow = 0)
+        {
+            if (arcadeMaterials.TryGetValue(name, out Material material))
+                return material;
+            material = new Material(interior) { name = name };
+            string asset = "BarnArcade/Atmosphere/" + name;
+            material.SetTexture("_BaseMap", Resources.Load<Texture2D>(asset));
+            material.SetFloat("_Repeat", repeat);
+            material.SetFloat("_WorldUV", repeat > 0 ? 1 : 0);
+            material.SetFloat("_Glow", glow);
+            Texture2D detail = Resources.Load<Texture2D>(asset + "Detail");
+            if (detail != null)
+                SetSurfaceDetail(material, detail, metallic);
+            arcadeMaterials.Add(name, material);
+            return material;
+        }
+
         private static void SetSurfaceDetail(Material material, Texture2D detail, float metallic)
         {
             material.SetTexture("_NormalRoughnessMap", detail);

@@ -228,10 +228,27 @@ namespace PlayBarn
             Fill(new Rect(43, 123, 141, 3), WithAlpha(power, 0.30f));
             Fill(new Rect(43, 123, 141 * night.Power / 100f, 3), power);
             string door = !night.Powered ? "office.door_failed" : night.DoorClosed ? "office.door_closed" : "office.door_open";
-            Type(new Rect(43, 144, 390, 24), Words.Format(door, Keys.Label(WatchAction.Use)), mono,
-                night.DoorClosed ? Green : Brass);
-            Type(new Rect(43, 177, 390, 24), Words.Format("phone.seated_replay", Keys.Label(WatchAction.Clipboard)),
+            if (night.Powered)
+            {
+                if (Button(new Rect(width - 292, height - 188, 252, 45),
+                    Words.Format(door, Keys.Label(WatchAction.Use)), night.DoorClosed))
+                    night.ToggleDoor();
+            }
+            else
+                Copy(width - 340, height - 181, 300, 32, door, mono, Alarm, 15);
+
+            Type(new Rect(43, 145, 390, 24), Words.Format("phone.seated_replay", Keys.Label(WatchAction.Clipboard)),
                 mono, Dim, 14);
+
+            if (night.Elapsed >= game.World.Phone.Lines * OfficePhone.LineSeconds)
+            {
+                var guide = new Rect(width - 361, 36, 321, 120);
+                Fill(guide, WithAlpha(Ink, 0.89f));
+                Copy(guide.x + 15, guide.y + 8, 292, 20, "office.guide.cameras", mono, Ivory, 14);
+                Copy(guide.x + 15, guide.y + 29, 292, 20, "office.guide.battery", mono, Ivory, 14);
+                Copy(guide.x + 15, guide.y + 50, 292, 20, "office.guide.door", mono, Ivory, 14);
+                Copy(guide.x + 15, guide.y + 78, 292, 31, "office.guide.objective", mono, Green, 14);
+            }
 
             float panelWidth = 970;
             var panel = new Rect((width - panelWidth) / 2, height - 126, panelWidth, 52);
@@ -657,8 +674,16 @@ namespace PlayBarn
             float y = panel.y + 38;
             Copy(x, y, 650, 29, eyebrow, mono, color);
             Copy(x, y + 30, 650, 87, title, display, Ivory);
-            string detail = note == null ? game.ReportLine : Words.Get(note);
-            Type(new Rect(x, y + 132, 641, 79), detail, paragraph, Dim);
+            if (game.Mode == GameMode.Dead)
+                Copy(x, y + 132, 641, 79, note, paragraph, Dim);
+            else
+            {
+                bool complete = game.Mode == GameMode.ShiftClear;
+                string ending = game.Office != null ? "ending.office." : "ending.arcade.";
+                ending += complete ? "filed" : "incomplete";
+                Copy(x, y + 127, 640, 35, ending + ".first", paragraph, Ivory, 21);
+                Copy(x, y + 169, 640, 35, ending + ".second", paragraph, Dim, 18);
+            }
             if (inset > 0)
             {
                 Fill(new Rect(x, y + 216, 642, 99), new Color(0.025f, 0.034f, 0.028f, 0.94f));

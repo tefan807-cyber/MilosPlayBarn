@@ -6,6 +6,7 @@ namespace PlayBarn
     [RequireComponent(typeof(CharacterController))]
     public sealed class FirstPerson : MonoBehaviour
     {
+        internal const float DefaultFieldOfView = 71f;
         private const float Standing = 1.79f;
         private const float Crouching = 1.12f;
         private const float Reach = 2.25f;
@@ -55,7 +56,7 @@ namespace PlayBarn
 
             head = BarnArt.Node("Head", transform, Vector3.up * cameraHeight);
             View = head.gameObject.AddComponent<Camera>();
-            View.fieldOfView = 71;
+            View.fieldOfView = DefaultFieldOfView;
             View.nearClipPlane = 0.035f;
             View.farClipPlane = 90;
             View.clearFlags = CameraClearFlags.SolidColor;

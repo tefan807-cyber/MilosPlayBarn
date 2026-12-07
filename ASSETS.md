@@ -31,3 +31,15 @@ Original art and sound made for Milo’s Play Barn are dedicated to the public d
 | Barn Arcade layout, palette, base-color and normal textures, sliding-door audio, and `BarnManualDoor.cs` | User attachment `Barn_Arcade_Unity_Environment.zip` | Unspecified |
 | Eight spoken and scream recordings in [Assets/BarnArcade/Audio](Assets/BarnArcade/Audio) | User attachment `mascot_voices.zip`, transcoded from Opus to Vorbis for Unity import | Unspecified |
 | Pip V3 GLB and its doll scream and breaking metal cues | User attachment `Pip_V3.zip` | Unspecified |
+
+### Linked arcade atmosphere
+
+| Use | Source | License |
+| --- | --- | --- |
+| Concrete wall and ceiling color, normal, and roughness | [AmbientCG Concrete030](https://ambientcg.com/view?id=Concrete030) | CC0 1.0 |
+| Rusted hardware and claw assembly color, normal, and roughness | [AmbientCG Metal064](https://ambientcg.com/view?id=Metal064) | CC0 1.0 |
+| Checker tile color, normal, and roughness, with increased color contrast | [AmbientCG Tiles139](https://ambientcg.com/view?id=Tiles139) | CC0 1.0 |
+
+The torn Milo poster, cable runs, CRT stacks, warning stripes, neon fixtures, salvaged claw,
+and electrician's tools are original to this project. Claw and Switch reuse the existing
+Milo and Barnaby rigs. Their positional footsteps are generated in `BarnCues.cs`.

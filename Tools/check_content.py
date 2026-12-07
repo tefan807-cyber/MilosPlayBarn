@@ -14,12 +14,17 @@ assert all(row["value"].strip() for row in rows), "Empty localisation text"
 
 source = "\n".join(path.read_text(encoding="utf-8") for path in (ASSETS / "Scripts").rglob("*.cs"))
 lookups = set(re.findall(r'Words\.(?:Get|Format)\("([a-zA-Z0-9_.]+)"', source))
-lookups -= {"item.", "hide.", "archive.1."}
+lookups -= {"item.", "hide.", "archive.1.", "story.pickup."}
 for item in ("Tape", "Fuse", "Doll", "Drawing", "Key"):
-    lookups.update((f"item.{item}", f"where.1.{item}", f"beat.1.{item}"))
+    lookups.update((f"item.{item}", f"where.1.{item}", f"beat.1.{item}", f"story.pickup.{item}"))
 lookups.update(f"hide.{item}" for item in ("locker", "table", "curtain"))
 lookups.update(f"archive.1.{index}" for index in range(3))
-for prefix in ("sign.", "memo.", "gate.", "cabinet.", "testimony.", "report."):
+lookups.update(f"reel.comment.{index}" for index in range(3))
+lookups.update(f"ending.{stage}.{result}.{line}"
+               for stage in ("arcade", "office")
+               for result in ("filed", "incomplete")
+               for line in ("first", "second"))
+for prefix in ("sign.", "memo.", "gate.", "cabinet.", "testimony.", "report.", "office.guide."):
     lookups.update(re.findall(r'"(' + re.escape(prefix) + r'[a-zA-Z0-9_.]+)"', source))
 assert lookups <= keys, f"Missing text: {sorted(lookups - keys)}"
 

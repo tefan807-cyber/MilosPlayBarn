@@ -211,9 +211,9 @@ namespace PlayBarn
             Art.Box("Cork board", board, Vector3.zero, V(2.20f, 1.16f, 0.075f), Art.Ochre);
             Art.Box("Header rail", board, V(0, 0.48f, -0.05f), V(2.21f, 0.16f, 0.045f), Art.Trim);
             Art.Type(board, "sign.staff", V(0, 0.488f, -0.079f), 0, 0.093f, BarnArt.Color(0xcbbd9c));
-            props.Paper(board, V(-0.66f, 0.11f, -0.05f), 0, false, "memo.rules");
-            props.Paper(board, V(-0.07f, -0.15f, -0.05f), 0, false, "memo.show");
-            props.Paper(board, V(0.63f, -0.01f, -0.05f), 0, true);
+            props.Paper(board, V(-0.66f, 0.11f, -0.05f), 0, false, "memo.child");
+            props.Paper(board, V(-0.07f, -0.15f, -0.05f), 0, false, "memo.watchman");
+            props.Paper(board, V(0.63f, -0.01f, -0.05f), 0, false, "memo.unmapped");
         }
 
         private static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);

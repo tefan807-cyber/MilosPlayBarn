@@ -7,6 +7,12 @@ namespace PlayBarn
     public sealed class BarnLook : MonoBehaviour
     {
         private VolumeProfile profile;
+        private ColorAdjustments color;
+        private Vignette vignette;
+        private FilmGrain grain;
+        private Bloom bloom;
+        private ShadowsMidtonesHighlights split;
+        private bool arcade;
 
         public void Install()
         {
@@ -25,31 +31,50 @@ namespace PlayBarn
             volume.isGlobal = true;
             volume.sharedProfile = profile;
 
-            var color = profile.Add<ColorAdjustments>(true);
+            color = profile.Add<ColorAdjustments>(true);
             color.saturation.value = -5;
             color.contrast.value = 15;
             color.postExposure.value = -0.10f;
 
-            var vignette = profile.Add<Vignette>(true);
+            vignette = profile.Add<Vignette>(true);
             vignette.color.value = BarnArt.Color(0x13100f);
             vignette.intensity.value = 0.25f;
             vignette.smoothness.value = 0.53f;
 
-            var grain = profile.Add<FilmGrain>(true);
+            grain = profile.Add<FilmGrain>(true);
             grain.type.value = FilmGrainLookup.Thin2;
             grain.intensity.value = 0.065f;
             grain.response.value = 0.69f;
 
             profile.Add<ChromaticAberration>(true).intensity.value = 0.06f;
 
-            var bloom = profile.Add<Bloom>(true);
+            bloom = profile.Add<Bloom>(true);
             bloom.threshold.value = 0.70f;
             bloom.intensity.value = 0.065f;
             bloom.scatter.value = 0.38f;
             bloom.clamp.value = 1.15f;
             profile.Add<Tonemapping>(true).mode.value = TonemappingMode.Neutral;
 
+            split = profile.Add<ShadowsMidtonesHighlights>(true);
+            split.active = false;
+            split.shadows.value = new Vector4(0.88f, 1.04f, 0.93f, 0);
+            split.shadowsStart.value = 0;
+            split.shadowsEnd.value = 0.38f;
             gameObject.AddComponent<RetroScreen>().Install();
+        }
+
+        internal void SetArcadeStyle(bool enabled)
+        {
+            if (arcade == enabled)
+                return;
+            arcade = enabled;
+            color.colorFilter.value = enabled ? BarnArt.Color(0xffe8ce) : Color.white;
+            color.postExposure.value = enabled ? -0.22f : -0.10f;
+            vignette.intensity.value = enabled ? 0.48f : 0.25f;
+            vignette.smoothness.value = enabled ? 0.57f : 0.53f;
+            grain.intensity.value = enabled ? 0.08f : 0.065f;
+            bloom.intensity.value = enabled ? 0.035f : 0.065f;
+            split.active = enabled;
         }
 
         private void OnDestroy()

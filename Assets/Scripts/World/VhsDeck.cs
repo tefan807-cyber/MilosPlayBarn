@@ -22,6 +22,18 @@ namespace PlayBarn
         internal bool Reviewing => Reel != null && Reel.Inserted && !Reel.Ready && Focused(game.Player);
         internal Vector3 ScreenCenter => transform.TransformPoint(screenCenter);
 
+        internal void PlaceForSecurity(Building world, Vector3 position, float yaw)
+        {
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+            transform.localScale = Vector3.one * 1.45f;
+            Transform stand = BarnArt.Node("Security monitor stand", world.Root, position, yaw);
+            world.Art.Box("Monitor shelf", stand, new Vector3(0, -0.04f, 0),
+                new Vector3(1.05f, 0.08f, 0.72f), world.Art.Wood);
+            world.Art.Box("Monitor shelf support", stand, new Vector3(0, -0.57f, 0),
+                new Vector3(0.55f, 1.06f, 0.62f), world.Art.Trim);
+            display.transform.localPosition = new Vector3(0, 0.595f, -0.257f);
+        }
+
         internal void SetSecurityFeed(Material feed)
         {
             image.GetComponent<Renderer>().sharedMaterial = feed;

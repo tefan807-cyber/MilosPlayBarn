@@ -29,11 +29,12 @@ namespace PlayBarn
             model = new ArcadeStatueModel(game.World.Art, figure, attacker.Kind);
             voice.MountForScare(model.Face);
             Transform camera = game.Player.View.transform;
-            camera.SetPositionAndRotation(stage.position + Vector3.up * 1.74f, Quaternion.identity);
+            camera.SetPositionAndRotation(new Vector3(stage.position.x, model.Face.position.y - 0.12f, stage.position.z),
+                Quaternion.identity);
             game.Player.View.backgroundColor = Color.black;
             game.World.Art.Box("Dark insert", stage, new Vector3(0, 2, 4.1f), new Vector3(17, 10, 0.15f),
                 game.World.Art.Charcoal);
-            lamp = BarnArt.Node("Capture light", stage, new Vector3(-0.38f, 2.08f, 0.16f)).gameObject.AddComponent<Light>();
+            lamp = BarnArt.Node("Capture light", stage, new Vector3(-0.38f, model.Face.position.y - stage.position.y + 0.31f, 0.16f)).gameObject.AddComponent<Light>();
             lamp.type = LightType.Point;
             lamp.shadows = LightShadows.None;
             lamp.range = 4f;

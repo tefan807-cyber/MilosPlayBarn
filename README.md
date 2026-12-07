@@ -92,7 +92,7 @@ Run `Builds\Windows\MilosPlayBarn.exe -barnSmokeTest` from a command line. Check
 
 ## Barn Arcade expansion
 
-The supplied Barn Arcade floor plan, upper loft, and sliding doors form a connected wing in Night 1. Once the office reel is filed, the title’s **Barn Arcade** shortcut starts at the arcade lobby with the passage open. Claw guards a reachable exit, stair, or hiding place along the player’s route after a sighting. Switch follows audible disturbances to the arcade electrical panel and toggles its power. Both can inspect nearby hiding places.
+The supplied Barn Arcade floor plan, upper loft, and sliding doors form a connected wing in Night 1. Once the office reel is filed, the title’s **Barn Arcade** shortcut starts at the arcade lobby with the passage open. Claw waits on the left at the lobby entrance. Looking straight at it holds it in place. Once the player looks away, it can guard an exit, stair, or hiding place along their route. Switch walks toward the arcade electrical panel on entry and toggles it in response to audible disturbances. Both can inspect nearby hiding places.
 
 The four supplied GLBs now render the patrol actors in both levels. The editor importer keeps the joint hierarchy and vertex colors. The supplied `MascotParts` animates the models as the existing NavMesh actors move. The title and all four scares use the same imported GLBs with portrait framing for each character. Milo also walks his patrol in Barn Arcade when far from the player and out of view, between unseen advances.
 
@@ -100,11 +100,11 @@ The Windows player smoke test checks the connected shift from the first pickup t
 
 ## Final office shift
 
-Filing all three Barn Arcade sites unlocks **Final Office Shift** in the end report and on the title screen. Stay seated and use **1–5** or **Left/Right** to select a feed. Use **E** to operate the office door, **F** to light the arcade aisle camera for Pip, and **V** to point the camcorder at the monitor. The door, torch, and camcorder use the existing Use, Torch, and Camcorder bindings.
+Filing all three Barn Arcade sites unlocks **Final Office Shift** in the end report and on the title screen. Stay seated and use **1–5** or **Left/Right** to select a feed. Click the on-screen door button or press **E** to operate the office door. Use **F** to light the arcade aisle camera for Pip, and **V** to point the camcorder at the monitor. The door, torch, and camcorder use the existing Use, Torch, and Camcorder bindings.
 
-The second desk call starts automatically. Press **Tab** to replay it from the chair using the existing Clipboard binding.
+The second desk call starts automatically. The on-screen guide stays visible after it finishes. Press **Tab** to replay the call from the chair using the existing Clipboard binding. Each feed has its own night-vision light and shows its location name on the CRT.
 
-Each in-game hour takes one real minute of unpaused play. Power drops by one point every six seconds with the door open, one every two seconds with the door closed, and half a point for each changed feed. Losing power releases the door and cuts the feeds. In the final ninety seconds, the fifth figure appears on one random camera. Keep the camcorder on that feed for three uninterrupted seconds to file the recording. The ending is determined at 06:00.
+Each in-game hour takes one real minute of unpaused play. Power drops by one percentage point every 12 seconds with the door open, one every 2.5 seconds with the door closed, and 0.25 points for each changed feed. A passive shift uses 30 points over its 360 seconds. Losing power releases the door and cuts the feeds. In the final ninety seconds, the fifth figure appears on one random camera. Keep the camcorder on that feed for three uninterrupted seconds to file the recording. The ending is determined at 06:00.
 
 Type **2004** to toggle the session-only **TEST MODE**. Mascots patrol and appear on camera while approaches to the player and captures are disabled. The clock, power, and recording continue to run. The setting starts off each time the executable launches.
 

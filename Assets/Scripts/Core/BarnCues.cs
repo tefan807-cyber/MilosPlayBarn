@@ -10,6 +10,8 @@ namespace PlayBarn
         public const string Drag = "hollow_drag";
         public const string DistantMetal = "distant_metal";
         public const string CabinetCrack = "cabinet_crack";
+        public const string ClawStep = "claw_step";
+        public const string SwitchStep = "switch_step";
         public const string Music = "milo_music_box";
         private const int Rate = 44100;
 
@@ -19,7 +21,7 @@ namespace PlayBarn
         {
             if (clips == null || clips[0] == null)
             {
-                var bank = new List<AudioClip> { Knocks(), MetalDrag(), MusicBox(), DistantImpact(false), DistantImpact(true) };
+                var bank = new List<AudioClip> { Knocks(), MetalDrag(), MusicBox(), DistantImpact(false), DistantImpact(true), ArcadeStep(true), ArcadeStep(false) };
                 foreach (Surface surface in System.Enum.GetValues(typeof(Surface)))
                     for (int variant = surface == Surface.Dirt ? 0 : 2; variant < FootstepPattern.Variants; variant++)
                         bank.Add(surface == Surface.Dirt ? DirtStep(variant) : SurfaceStep(surface, variant));
@@ -91,6 +93,24 @@ namespace PlayBarn
                     Mathf.Min(1, time * 550);
             }
             return Create(metal ? DistantMetal : CabinetCrack, samples);
+        }
+
+        private static AudioClip ArcadeStep(bool claw)
+        {
+            var random = new Random(claw ? 2801 : 2802);
+            var samples = new float[Mathf.RoundToInt((claw ? 0.37f : 0.25f) * Rate)];
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float time = (float)i / Rate;
+                float echo = Mathf.Max(0, time - (claw ? 0.047f : 0.064f));
+                float thump = Tone(claw ? 82f : 128f, time) * Mathf.Exp(-time * 27f);
+                float strike = Noise(random) * Mathf.Exp(-time * 100f);
+                float looseMetal = (Tone(claw ? 317f : 843f, echo) + 0.62f *
+                    Tone(claw ? 523f : 1411f, echo)) * Mathf.Exp(-echo * (claw ? 16f : 31f));
+                samples[i] = (thump * 0.53f + strike * 0.42f) * Mathf.Min(time * 570, 1) +
+                    looseMetal * 0.27f * Mathf.Min(echo * 830, 1);
+            }
+            return Create(claw ? ClawStep : SwitchStep, samples);
         }
 
         private static AudioClip SurfaceStep(Surface surface, int variant)

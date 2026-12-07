@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PlayBarn
@@ -28,7 +29,8 @@ namespace PlayBarn
         public NoiseSystem Noise { get; private set; }
         public Throwables Tools { get; private set; }
         public ObjectiveTracker Objectives { get; private set; }
-        public string Message => Time.unscaledTime < messageUntil ? message : string.Empty;
+        public string Message => Time.time < storyUntil ? story :
+            Time.unscaledTime < messageUntil ? message : string.Empty;
         public float ScareProgress => pipScare != null ? pipScare.Progress : arcadeScare?.Progress ?? scare?.Progress ?? 0;
         public float ScareFade { get; internal set; }
         public string ReportLine { get; private set; }
@@ -44,6 +46,7 @@ namespace PlayBarn
 
         private BarnArt art;
         private BarnUI ui;
+        private BarnLook look;
         private AudioSource roomtone;
         internal ShiftAmbience Ambience { get; private set; }
         internal ListeningFocus Listening { get; private set; }
@@ -53,6 +56,9 @@ namespace PlayBarn
         private TitleVista title;
         private string message;
         private float messageUntil;
+        private readonly Queue<string> storyQueue = new Queue<string>();
+        private string story;
+        private float storyUntil;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
@@ -72,7 +78,8 @@ namespace PlayBarn
             Save = IsSmokeTest ? new SaveGame() : SaveGame.Load();
             Controls = new ControlBindings(IsSmokeTest ? null : "playbarn.controls.");
             art = new BarnArt();
-            gameObject.AddComponent<BarnLook>().Install();
+            look = gameObject.AddComponent<BarnLook>();
+            look.Install();
             Audio = new BarnAudio(transform, Save.settings);
             roomtone = Audio.NewSource("Air conditioning", true);
             roomtone.minDistance = 6f;
@@ -129,6 +136,10 @@ namespace PlayBarn
                     EndFromExit();
                     return;
                 }
+                AdvanceStoryCaption();
+                bool arcadeStyle = World.Annex?.InStyledArea(Player.transform.position) == true;
+                look.SetArcadeStyle(arcadeStyle);
+                Player.View.fieldOfView = arcadeStyle ? 62f : FirstPerson.DefaultFieldOfView;
                 Listening.Tick(Time.time);
                 Ambience.Tick(Time.time);
                 // The window system can release the lock without a game mode change.
@@ -232,6 +243,7 @@ namespace PlayBarn
             foreach (PowerCircuit circuit in World.Power)
                 circuit.StartSpeakers();
             World.Phone.PrepareCall(seated: true, ring: false);
+            UpdateCursor();
             Office.ResetClock();
         }
 
@@ -277,6 +289,7 @@ namespace PlayBarn
             Office?.Dispose();
             Office = null;
             ContinueToOffice = false;
+            look.SetArcadeStyle(false);
             if (World != null)
                 World.Dispose();
             scare?.Dispose();
@@ -296,6 +309,8 @@ namespace PlayBarn
             LastStatue = null;
             ReportLine = string.Empty;
             messageUntil = 0;
+            storyUntil = 0;
+            storyQueue.Clear();
 
             Noise = new NoiseSystem();
             Objectives = new ObjectiveTracker();
@@ -347,19 +362,19 @@ namespace PlayBarn
             if (found == Evidence.Tape)
                 Save.UnlockTape(slot);
 
-            if (!Objectives.Complete)
+            if (slot == 1)
+                QueueStoryCaption("story.pickup." + found);
+
+            if (!Objectives.Complete && slot != 1)
                 Say(beat, 4.8f);
-            else if (standaloneArcade)
+            else if (Objectives.Complete && standaloneArcade)
             {
                 ReportLine = Words.Get(beat);
                 Save.ClearNight(slot, LastNight);
                 FinishShift(true);
             }
-            else
-            {
+            else if (Objectives.Complete)
                 ui.SetClipboard(true);
-                Say(beat, 4.8f);
-            }
 
             Store();
         }
@@ -515,6 +530,21 @@ namespace PlayBarn
             messageUntil = Time.unscaledTime + seconds;
         }
 
+        internal void QueueStoryCaption(string key)
+        {
+            storyQueue.Enqueue(Words.Get(key));
+            AdvanceStoryCaption();
+        }
+
+        private void AdvanceStoryCaption()
+        {
+            if (Time.time >= storyUntil && storyQueue.Count > 0)
+            {
+                story = storyQueue.Dequeue();
+                storyUntil = Time.time + 4f;
+            }
+        }
+
         public void ApplySettings()
         {
             var preferred = Save.settings.fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
@@ -566,7 +596,7 @@ namespace PlayBarn
 
         private void UpdateCursor()
         {
-            bool capture = !IsSmokeTest && Application.isFocused && (IsPlaying || Mode == GameMode.Caught);
+            bool capture = !IsSmokeTest && Application.isFocused && ((IsPlaying && Office == null) || Mode == GameMode.Caught);
             Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !capture;
         }

@@ -67,10 +67,10 @@ namespace PlayBarn
             floor.gameObject.AddComponent<FloorSurface>().Kind = surface;
         }
 
-        public void Wall(Transform parent, Vector3 center, float length, float yaw, Material accent)
+        public void Wall(Transform parent, Vector3 center, float length, float yaw, Material accent, Material plaster = null)
         {
             Transform wall = BarnArt.Node("Wall panels", parent, center, yaw);
-            FixedBox("Plaster", wall, new Vector3(0, 1.68f, 0), new Vector3(length, 3.36f, 0.24f), Art.Wall);
+            FixedBox("Plaster", wall, new Vector3(0, 1.68f, 0), new Vector3(length, 3.36f, 0.24f), plaster != null ? plaster : Art.Wall);
             Art.Box("Wainscot", wall, new Vector3(0, 0.51f, 0), new Vector3(length, 0.98f, 0.27f), accent);
             Art.Box("Rubber skirting", wall, new Vector3(0, 0.075f, 0), new Vector3(length, 0.15f, 0.31f), Art.Trim);
             Art.Box("Chair rail", wall, new Vector3(0, 1.035f, 0), new Vector3(length, 0.065f, 0.31f), Art.Wood);
@@ -82,8 +82,8 @@ namespace PlayBarn
             }
         }
 
-        public void CrossWall(Transform parent, float x, float from, float to, Material trim) =>
-            Wall(parent, new Vector3(x, 0, (from + to) / 2), to - from, 90, trim);
+        public void CrossWall(Transform parent, float x, float from, float to, Material trim, Material plaster = null) =>
+            Wall(parent, new Vector3(x, 0, (from + to) / 2), to - from, 90, trim, plaster);
 
         public void LongWall(Transform parent, float z, float from, float to, Material trim) =>
             Wall(parent, new Vector3((from + to) / 2, 0, z), to - from, 0, trim);

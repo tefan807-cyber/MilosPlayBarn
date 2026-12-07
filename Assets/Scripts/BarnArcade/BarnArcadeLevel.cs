@@ -67,7 +67,14 @@ namespace PlayBarn
                     continue;
                 }
 
-                Transform shape = Art.Box(box.name, group, V(box.position), V(box.size), materials[box.material], box.collider);
+                Material surface = materials[box.material];
+                if (IsAnnex && box.group == "Walls" && box.material == "wood")
+                    surface = Art.ArcadeAtmosphere("Concrete", 0.72f);
+                if (IsAnnex && (box.name == "Barn slab" || box.name == "Arcade carpet"))
+                    surface = Art.ArcadeAtmosphere("Checker", 0.27f);
+                if (IsAnnex && box.group == "Fixtures" && box.material == "light")
+                    surface = Art.Trim;
+                Transform shape = Art.Box(box.name, group, V(box.position), V(box.size), surface, box.collider);
                 shape.localRotation = Quaternion.Euler(V(box.rotation));
                 shape.GetComponent<MeshRenderer>().enabled = box.visible;
                 if (box.visible && box.material == "screen")

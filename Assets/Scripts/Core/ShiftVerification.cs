@@ -87,6 +87,11 @@ namespace PlayBarn
                         game.World.Phone.Caption == Words.Get("phone.call.2.0") && inputShift.DoorClosed,
                     "The actual Tab key did not replay the seated call independently of the door.");
                 Debug.Log("OFFICE_INPUT_PHONE_OK");
+                until = Time.unscaledTime + 15f;
+                while (inputShift.DoorClosed && Time.unscaledTime < until)
+                    yield return null;
+                Require(!inputShift.DoorClosed, "Clicking the office HUD button did not open the physical door.");
+                Debug.Log("OFFICE_INPUT_MOUSE_DOOR_OK");
                 yield break;
             }
 
@@ -120,7 +125,7 @@ namespace PlayBarn
                 Require(game.Mode == GameMode.ShiftEnded && game.Office.Elapsed == OfficeShift.Duration &&
                         elapsed.Elapsed.TotalSeconds >= 359.75 && elapsed.Elapsed.TotalSeconds < 363.0,
                     "The final shift did not run for six real minutes.");
-                Require(game.TestMode && Mathf.Approximately(game.Office.Power, 40f),
+                Require(game.TestMode && Mathf.Approximately(game.Office.Power, 70f),
                     "Test mode changed the normal clock, battery drain or ending.");
                 Debug.Log($"OFFICE_REALTIME_OK {elapsed.Elapsed.TotalSeconds:F2}s");
                 yield break;
@@ -479,25 +484,25 @@ namespace PlayBarn
                     !game.Player.enabled && !game.Player.GetComponent<CharacterController>().enabled,
                 "The office shift did not start seated with full battery and an open door.");
 
-            office.Advance(5.98f);
-            Require(office.Power == 100, "The first idle battery tick fired before six seconds.");
+            office.Advance(11.98f);
+            Require(office.Power == 100, "The first idle battery tick fired before twelve seconds.");
             office.Advance(0.02f);
-            Require(office.Power == 99 && office.Hour == 0, "An open door did not drain one battery point in six seconds.");
+            Require(office.Power == 99 && office.Hour == 0, "An open door did not drain one battery point in twelve seconds.");
             office.ToggleDoor();
             Require(office.DoorClosed, "The door input did not close the physical door.");
-            office.Advance(1.98f);
-            Require(office.Power == 99, "The closed-door battery tick fired before two seconds.");
+            office.Advance(2.48f);
+            Require(office.Power == 99, "The closed-door battery tick fired before two and a half seconds.");
             office.Advance(0.02f);
-            Require(office.Power == 98, "The closed door did not drain one battery point in two seconds.");
+            Require(office.Power == 98, "The closed door did not drain one battery point in two and a half seconds.");
             office.Cycle(-1);
-            Require(office.Cameras.Channel == 4 && office.Power == 97.5f, "Left did not wrap one channel at half a battery point.");
+            Require(office.Cameras.Channel == 4 && office.Power == 97.75f, "Left did not wrap one channel at a quarter of a battery point.");
             office.Cycle(1);
-            Require(office.Cameras.Channel == 0 && office.Power == 97, "Right did not wrap one channel and charge once.");
+            Require(office.Cameras.Channel == 0 && office.Power == 97.5f, "Right did not wrap one channel and charge once.");
             game.PracticeDigit('3');
-            Require(office.Cameras.Channel == 2 && office.Power == 96.5f, "The number key did not select its camera.");
+            Require(office.Cameras.Channel == 2 && office.Power == 97.25f, "The number key did not select its camera.");
             office.Select(office.Cameras.Channel);
-            Require(office.Power == 96.5f, "Reselecting the current camera consumed power.");
-            office.Advance(194f);
+            Require(office.Power == 97.25f, "Reselecting the current camera consumed power.");
+            office.Advance(245f);
             Require(office.Power == 0 && !office.DoorClosed && !game.Player.Video.On,
                 "Blackout did not release the physical door and disable recording.");
             office.ToggleDoor();
@@ -686,9 +691,20 @@ namespace PlayBarn
             player.Unhide(hall, 180);
             Require(!WalkStraight(player, lobby), "The closed lobby shutter did not block the player.");
 
+            var memos = game.World.Root.GetComponentsInChildren<Readable>();
+            foreach (string key in new[] { "memo.child", "memo.watchman", "memo.unmapped" })
+            {
+                var memo = Array.Find(memos, item => item.TextKey == key);
+                Require(memo != null, "The noticeboard is missing " + key);
+                memo.Use(player);
+                Require(game.Message == Words.Get(key), "Interacting with the office note did not display it.");
+            }
             game.World.Root.GetComponentInChildren<Drawer>().Use(player);
+            Evidence first = game.World.Evidence[0].Kind;
             foreach (EvidencePickup item in game.World.Evidence)
                 item.Use(player);
+            Require(game.Message == Words.Get("story.pickup." + first),
+                "Rapid pickups replaced the first queued story caption.");
             Require(game.IsPlaying && game.Objectives.Count == 5 && game.Save.clearedNights == 0 &&
                     !game.Save.ArcadeReelUnlocked && !breaker.AccessLampOn &&
                     game.ClipboardFooter == "reel.clipboard",
@@ -806,6 +822,28 @@ namespace PlayBarn
                 while (Time.unscaledTime < viewUntil)
                     yield return null;
             }
+            ArcadeStatue entryClaw = annex.Statues[0];
+            ArcadeStatue entrySwitch = annex.Statues[1];
+            Vector3 clawAt = entryClaw.transform.position;
+            Vector3 switchAt = entrySwitch.transform.position;
+            Vector3 clawInView = player.View.WorldToViewportPoint(clawAt + Vector3.up * 1.2f);
+            Vector3 switchInView = player.View.WorldToViewportPoint(switchAt + Vector3.up * 1.2f);
+            Require(clawInView.z > 0 && clawInView.x > 0 && clawInView.x < 0.5f &&
+                    switchInView.z > 0 && switchInView.x > 0.5f && switchInView.x < 1,
+                "Both statues should be visible with Claw on the watchman's left.");
+            float introUntil = Time.time + 2.2f;
+            while (Time.time < introUntil)
+                yield return null;
+            Require(Vector3.Distance(clawAt, entryClaw.transform.position) < 0.15f &&
+                    Vector3.Distance(switchAt, entrySwitch.transform.position) > 0.4f,
+                "The entry did not hold Claw in view while Switch walked toward the panel.");
+            player.View.transform.rotation = Quaternion.LookRotation(Vector3.right);
+            introUntil = Time.time + 1.4f;
+            while (Vector3.Distance(clawAt, entryClaw.transform.position) < 0.24f && Time.time < introUntil)
+                yield return null;
+            Require(Vector3.Distance(clawAt, entryClaw.transform.position) >= 0.24f,
+                "Claw did not move when the player looked away.");
+            Debug.Log("ARCADE_ENTRY_GAZE_AND_PANEL_OK");
             Require(WalkStraight(player, hall) && !game.IsBarnArcade && game.Player == player,
                 "The player could not walk back into the same office.");
             AimAtReel(player, deck);
@@ -1017,7 +1055,7 @@ namespace PlayBarn
                 door.Alternate(game.Player);
                 do
                 {
-                    Require(arcade ? slidingDoor.IsBarred : wingDoor.IsBarred, "A brace released before six seconds.");
+                    Require(arcade ? slidingDoor.IsBarred : wingDoor.IsBarred, "A brace released before twelve seconds.");
                     yield return null;
                 }
                 while (Time.time - began < 5.95f);

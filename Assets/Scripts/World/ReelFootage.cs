@@ -139,10 +139,11 @@ namespace PlayBarn
             Aim(showStage, new Vector3(-0.1f, 1.98f, -9.3f), new Vector3(cue == 1 ? -0.72f : 0, 1.32f, 1.3f));
         }
 
-        internal static Transform PlaceFifthFigure(BarnArt art, Transform parent, Vector3 at)
+        internal static Transform PlaceFifthFigure(BarnArt art, Transform parent, Vector3 at, bool security = false)
         {
             Transform figure = BarnArt.Node("Fifth figure", parent, at);
-            var shadow = art.Material(null, 0x55443a, 0, glow: 0.42f);
+            var shadow = security ? art.Material(null, 0xbacabb, 0, glow: 0.37f) :
+                art.Material(null, 0x55443a, 0, glow: 0.42f);
             art.Shape("Head", figure, PrimitiveType.Sphere, new Vector3(0, 1.57f, 0),
                 new Vector3(0.36f, 0.43f, 0.34f), shadow);
             art.Shape("Body", figure, PrimitiveType.Capsule, new Vector3(0, 0.91f, 0),

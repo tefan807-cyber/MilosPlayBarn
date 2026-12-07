@@ -188,7 +188,13 @@ Shader "PlayBarn/Interior"
                 power = annex ? _BarnAnnexPower : power;
                 half facing = 0.68h + 0.24h * saturate(normal.y) + 0.1h * abs(normal.z);
                 half contact = lerp(0.55h, 1.0h, saturate((input.positionWS.y + 0.06) * 2.3 + normal.y));
-                half3 light = (_BarnAmbient.rgb + baked * power * 1.9h) * facing * contact;
+                bool narrowHall = _BarnAnnexOrigin.w > 0.5 && input.positionWS.z > -13.05 &&
+                    input.positionWS.z < -7.10 && input.positionWS.x > 0.69 && input.positionWS.x < 3.43;
+                bool arcadeAisle = annex && abs(input.positionWS.x - _BarnAnnexOrigin.x) < 10.9 &&
+                    input.positionWS.z < -19 && input.positionWS.z > -36 && input.positionWS.y < 3.18;
+                half3 ambient = narrowHall || arcadeAisle ? _BarnAmbient.rgb * 0.22h : _BarnAmbient.rgb;
+                half bakedGain = narrowHall ? 0.12h : arcadeAisle ? 0.74h : 1.9h;
+                half3 light = (ambient + baked * power * bakedGain) * facing * contact;
                 half3 specular = 0;
                 half3 viewDirection = normalize(GetWorldSpaceViewDir(input.positionWS));
 
