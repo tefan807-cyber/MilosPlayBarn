@@ -251,7 +251,7 @@ namespace PlayBarn
             bool visible = CanSee(player);
             if (!visible && State != MascotState.Chase && Brain.Control(player, out bool caught))
             {
-                if (game.IsBarnArcade)
+                if (game.IsArcadeWing(transform.position))
                     agent.isStopped = true;
                 if (caught)
                     game.Caught(this);

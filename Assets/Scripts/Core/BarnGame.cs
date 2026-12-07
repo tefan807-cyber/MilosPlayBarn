@@ -11,12 +11,15 @@ namespace PlayBarn
         public const int LastNight = 1;
         public GameMode Mode { get; private set; }
         public bool IsPlaying => Mode == GameMode.Playing;
-        public bool IsBarnArcade { get; private set; }
+        public bool IsBarnArcade => IsArcadeWing(Player != null ? Player.transform.position : Vector3.zero);
         public int EvidenceSlot => IsBarnArcade ? 2 : Night;
+        internal bool IsAnnex => IsBarnArcade && World.Annex != null;
+        internal bool IsArcadeWing(Vector3 position) => standaloneArcade || World?.Annex?.Contains(position) == true;
         internal string ClipboardFooter => !IsBarnArcade && Objectives.Complete
-            ? World.Deck.Reel.Ready ? "reel.arcade_label" : "reel.clipboard"
+            ? World.Deck.Reel.Ready || World.Annex?.Open == true ? "reel.arcade_label" : "reel.clipboard"
             : "clipboard.footer";
         private BarnArcadeLevel arcade;
+        private bool standaloneArcade;
         public int Night { get; private set; } = 1;
         public SaveGame Save { get; private set; }
         public FirstPerson Player { get; private set; }
@@ -26,10 +29,11 @@ namespace PlayBarn
         public Throwables Tools { get; private set; }
         public ObjectiveTracker Objectives { get; private set; }
         public string Message => Time.unscaledTime < messageUntil ? message : string.Empty;
-        public float ScareProgress => pipScare != null ? pipScare.Progress : scare?.Progress ?? 0;
+        public float ScareProgress => pipScare != null ? pipScare.Progress : arcadeScare?.Progress ?? scare?.Progress ?? 0;
         public float ScareFade { get; internal set; }
         public string ReportLine { get; private set; }
         public Mascot? LastMascot { get; private set; }
+        internal ArcadeStatueKind? LastStatue { get; private set; }
         public bool IsSmokeTest { get; private set; }
         internal ControlBindings Controls { get; private set; }
         internal LoreCard Lore { get; private set; }
@@ -41,6 +45,7 @@ namespace PlayBarn
         internal ListeningFocus Listening { get; private set; }
         private ScareSequence scare;
         private PipSpecialJumpscare pipScare;
+        private ArcadeStatueScare arcadeScare;
         private TitleVista title;
         private string message;
         private float messageUntil;
@@ -88,7 +93,8 @@ namespace PlayBarn
 
             if (Mode == GameMode.Caught)
             {
-                if (scare != null && scare.Tick(Time.unscaledTime))
+                if (scare != null && scare.Tick(Time.unscaledTime) ||
+                    arcadeScare != null && arcadeScare.Tick(Time.unscaledTime))
                     FinishCapture();
                 return;
             }
@@ -106,6 +112,11 @@ namespace PlayBarn
 
             if (IsPlaying)
             {
+                if (World.Annex?.CrossedExit(Player.transform.position) == true)
+                {
+                    EndFromExit();
+                    return;
+                }
                 Listening.Tick(Time.time);
                 Ambience.Tick(Time.time);
                 // The window system can release the lock without a game mode change.
@@ -130,21 +141,21 @@ namespace PlayBarn
             if (Mode != GameMode.Title || barnArcade && !Save.ArcadeReelUnlocked)
                 return;
             SetMode(GameMode.Lore);
-            Lore.Show(Time.unscaledTime, () => StartShift(Save.unlockedNight, barnArcade));
+            Lore.Show(Time.unscaledTime, () => StartShift(Save.unlockedNight, false, barnArcade));
         }
 
         public void StartNight(int night) => StartShift(night, false);
 
         public void StartBarnArcade() => StartShift(1, true);
 
-        public void Retry() => StartShift(Night, IsBarnArcade);
+        public void Retry() => StartShift(Night, standaloneArcade);
 
-        private void StartShift(int night, bool barnArcade)
+        private void StartShift(int night, bool standalone, bool startInAnnex = false)
         {
-            IsBarnArcade = barnArcade;
+            standaloneArcade = standalone;
             Night = Mathf.Clamp(night, 1, Mathf.Min(LastNight, Save.unlockedNight));
             SetMode(GameMode.Playing);
-            CreateShift();
+            CreateShift(startInAnnex);
             foreach (MascotPatrol route in arcade != null ? arcade.Patrols() : MascotPatrol.Arcade())
             {
                 Transform node = BarnArt.Node(route.Id.ToString(), World.Root, route.Stops[0]);
@@ -152,7 +163,8 @@ namespace PlayBarn
                 if (animatronic.Install(World, route, 1))
                     animatronic.EnableTorch(true);
             }
-            Ambience = new ShiftAmbience(this, roomtone, barnArcade);
+            World.Annex?.SpawnStatues();
+            Ambience = new ShiftAmbience(this, roomtone, standalone);
             foreach (PowerCircuit circuit in World.Power)
                 circuit.StartSpeakers();
             Say(IsBarnArcade ? "arcade.intro" : "shift.intro", 6.8f);
@@ -161,19 +173,21 @@ namespace PlayBarn
         public void ReturnToTitle()
         {
             Night = 1;
-            IsBarnArcade = false;
+            standaloneArcade = false;
             SetMode(GameMode.Title);
             CreateShift();
             title = new TitleVista(World, Player.View);
         }
 
-        private void CreateShift()
+        private void CreateShift(bool startInAnnex = false)
         {
             var shiftTimer = System.Diagnostics.Stopwatch.StartNew();
             if (World != null)
                 World.Dispose();
             scare?.Dispose();
             scare = null;
+            arcadeScare?.Dispose();
+            arcadeScare = null;
             pipScare = null;
             title = null;
             ScareFade = 0;
@@ -181,30 +195,44 @@ namespace PlayBarn
             Ambience = null;
             Listening = new ListeningFocus(this);
             roomtone.Stop();
-            roomtone.transform.position = IsBarnArcade ? new Vector3(0, 2.9f, -14) : new Vector3(7, 2.6f, 7);
+            roomtone.transform.position = standaloneArcade ? new Vector3(0, 2.9f, -14) : new Vector3(7, 2.6f, 7);
             BarnAudio.PlayConfigured(roomtone);
             LastMascot = null;
+            LastStatue = null;
             ReportLine = string.Empty;
             messageUntil = 0;
 
             Noise = new NoiseSystem();
             Objectives = new ObjectiveTracker();
-            Objectives.Collected += OnEvidence;
-            World = new Building(this, art);
+            World = new Building(this, art, !standaloneArcade && Mode == GameMode.Playing);
             var geometryTimer = System.Diagnostics.Stopwatch.StartNew();
-            arcade = IsBarnArcade ? new BarnArcadeLevel(World) : null;
+            arcade = standaloneArcade ? new BarnArcadeLevel(World) : null;
             if (arcade == null)
             {
                 new ArcadeFloor(World).Construct();
                 new BarnWings(World).Construct();
+                if (World.LinkArcade)
+                    World.Annex = new ArcadeAnnex(World);
             }
+            if (startInAnnex)
+            {
+                foreach (EvidencePickup item in World.Evidence)
+                {
+                    Objectives.Take(item.Kind);
+                    item.gameObject.SetActive(false);
+                }
+                World.ArcadeAccess.SetReelReady();
+                World.Annex.OpenPassage(true);
+                ui.ShowArcadeCard();
+            }
+            Objectives.Collected += OnEvidence;
             Debug.Log($"GEOMETRY_MS {geometryTimer.ElapsedMilliseconds}");
-            World.Finish(EvidenceSlot);
+            World.Finish(standaloneArcade ? 2 : 1);
 
-            Vector3 spawn = arcade?.Spawn ?? ArcadeFloor.Start;
+            Vector3 spawn = startInAnnex ? World.Annex.Spawn : arcade?.Spawn ?? ArcadeFloor.Start;
             Transform node = BarnArt.Node("Watchman", World.Root, spawn);
             Player = node.gameObject.AddComponent<FirstPerson>();
-            Player.Install(this, spawn, arcade?.SpawnYaw ?? 0);
+            Player.Install(this, spawn, startInAnnex ? World.Annex.SpawnYaw : arcade?.SpawnYaw ?? 0);
             Tools = new Throwables(this, art, World.Root, 3, 3);
             ApplySettings();
             Debug.Log($"SHIFT_BUILD_MS {shiftTimer.ElapsedMilliseconds}");
@@ -212,17 +240,18 @@ namespace PlayBarn
 
         private void OnEvidence(Evidence found)
         {
-            string beat = "beat." + EvidenceSlot + "." + found;
-            Save.FileEvidence(EvidenceSlot, found);
+            int slot = standaloneArcade ? 2 : Night;
+            string beat = "beat." + slot + "." + found;
+            Save.FileEvidence(slot, found);
             if (found == Evidence.Tape)
-                Save.UnlockTape(EvidenceSlot);
+                Save.UnlockTape(slot);
 
             if (!Objectives.Complete)
                 Say(beat, 4.8f);
-            else if (IsBarnArcade)
+            else if (standaloneArcade)
             {
                 ReportLine = Words.Get(beat);
-                Save.ClearNight(EvidenceSlot, LastNight);
+                Save.ClearNight(slot, LastNight);
                 FinishShift(true);
             }
             else
@@ -238,7 +267,16 @@ namespace PlayBarn
         {
             if (!IsPlaying)
                 return;
-            if (!IsBarnArcade && Objectives.Complete)
+            if (World.Annex is ArcadeAnnex annex)
+            {
+                if (IsAnnex && !annex.ExitOpen)
+                    Say("arcade.exit_locked", 4f);
+                else if (!IsAnnex && Objectives.Complete && !annex.Open)
+                    Say(World.Deck.Reel.Ready ? "reel.breaker_hint" : "reel.return_office", 4f);
+                else
+                    FinishEvidenceShift(annex.Recorded == 3);
+            }
+            else if (!IsBarnArcade && Objectives.Complete)
                 Say(World.Deck.Reel.Ready ? "reel.breaker_hint" : "reel.return_office", 4f);
             else
                 FinishShift(Objectives.Complete);
@@ -253,16 +291,52 @@ namespace PlayBarn
             Say("reel.breaker_hint", 6f);
         }
 
-        internal bool TryEnterArcade(BreakerBox source)
+        internal bool TryOpenArcadePassage(BreakerBox source)
         {
-            if (!IsPlaying || IsBarnArcade || source != World.ArcadeAccess || !Objectives.Complete || !World.Deck.Reel.Ready)
+            if (!IsPlaying || source != World.ArcadeAccess || World.Annex == null ||
+                !Objectives.Complete || !(World.Deck.Reel.Ready || World.Annex.Open))
                 return false;
 
-            Save.ClearNight(Night, LastNight);
-            Store();
-            StartBarnArcade();
-            Audio.Play("switch", Player.Eyes, 0.65f);
+            if (!World.Annex.Open)
+            {
+                World.Annex.OpenPassage();
+                ui.SetClipboard(false);
+                ui.ShowArcadeCard();
+                Audio.Play("switch", source.transform.position, 0.65f);
+                Say("arcade.passage_open", 6f);
+            }
             return true;
+        }
+
+        internal int RecordedFootage => IsAnnex ? World.Annex.Recorded : Save.RecordingCount(EvidenceSlot);
+
+        internal bool HasCurrentRecording(int index) => IsAnnex
+            ? World.Annex.HasRecording(index)
+            : Save.HasRecording(EvidenceSlot, index);
+
+        internal void RecordFootage(int index)
+        {
+            Save.RecordClue(EvidenceSlot, index);
+            if (IsAnnex && World.Annex.Record(index))
+            {
+                World.Annex.OpenExit();
+                Say("arcade.exit_open", 5f);
+            }
+            else
+                Say("video.saved", 3f);
+            Store();
+        }
+
+        private void FinishEvidenceShift(bool complete)
+        {
+            ReportLine = Words.Get(complete ? "report.clear.note" : "report.ended.note");
+            if (complete)
+            {
+                Save.ClearNight(Night, LastNight);
+                Save.FileArcadeTestimonies();
+            }
+            Store();
+            FinishShift(complete);
         }
 
         private void FinishShift(bool complete)
@@ -279,13 +353,13 @@ namespace PlayBarn
                 return;
 
             LastMascot = mascot.Id;
-            Player.Torch.Extinguish();
-            Player.Video.Stop();
-            Listening.Stop();
-            SetMode(GameMode.Caught);
+            BeginCapture();
             foreach (Animatronic actor in World.Root.GetComponentsInChildren<Animatronic>(true))
                 if (actor != mascot || mascot.Id == Mascot.Pip)
                     actor.Voice?.Silence();
+            if (World.Annex?.Statues is ArcadeStatue[] statues)
+                foreach (ArcadeStatue statue in statues)
+                    statue.Voice.Silence();
 
             if (mascot.Id == Mascot.Pip)
             {
@@ -294,6 +368,29 @@ namespace PlayBarn
             }
             else
                 scare = ScareSequence.Begin(this, mascot);
+        }
+
+        internal void Caught(ArcadeStatue attacker)
+        {
+            if (!IsPlaying)
+                return;
+
+            LastStatue = attacker.Kind;
+            BeginCapture();
+            foreach (Animatronic actor in World.Root.GetComponentsInChildren<Animatronic>(true))
+                actor.Voice?.Silence();
+            foreach (ArcadeStatue statue in World.Annex.Statues)
+                if (statue != attacker)
+                    statue.Voice.Silence();
+            arcadeScare = new ArcadeStatueScare(this, attacker);
+        }
+
+        private void BeginCapture()
+        {
+            Player.Torch.Extinguish();
+            Player.Video.Stop();
+            Listening.Stop();
+            SetMode(GameMode.Caught);
         }
 
         internal void FinishCapture() => SetMode(GameMode.Dead);
@@ -335,6 +432,7 @@ namespace PlayBarn
                 return;
             foreach (PowerCircuit circuit in World.Power)
                 circuit.Refresh();
+            World.Annex?.Circuit.Refresh();
         }
 
         public void Store()
@@ -385,6 +483,7 @@ namespace PlayBarn
             if (World != null)
                 World.Dispose();
             scare?.Dispose();
+            arcadeScare?.Dispose();
             Lore?.Dispose();
             art?.Dispose();
             Time.timeScale = 1;

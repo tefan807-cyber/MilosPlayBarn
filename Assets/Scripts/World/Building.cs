@@ -19,6 +19,8 @@ namespace PlayBarn
         public PowerCircuit[] Power { get; }
         public Transform Stage { get; set; }
         internal BreakerBox ArcadeAccess { get; private set; }
+        internal ArcadeAnnex Annex { get; set; }
+        internal bool LinkArcade { get; }
         public VhsDeck Deck { get; set; }
 
         private readonly List<NavMeshBuildSource> sources = new List<NavMeshBuildSource>();
@@ -26,10 +28,11 @@ namespace PlayBarn
         private NavMeshData data;
         private NavMeshDataInstance nav;
 
-        public Building(BarnGame game, BarnArt art)
+        public Building(BarnGame game, BarnArt art, bool linkArcade = false)
         {
             Game = game;
             Art = art;
+            LinkArcade = linkArcade;
             Root = BarnArt.Node("Milo's Play Barn", game.transform, Vector3.zero);
             Power = new PowerCircuit[4];
             for (int index = 0; index < Power.Length; index++)

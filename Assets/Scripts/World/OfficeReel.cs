@@ -7,7 +7,7 @@ namespace PlayBarn
         internal const int Count = 3;
         internal const int All = (1 << Count) - 1;
         internal const int ShowEnds = 22 * 60;
-        internal const int TapeEnds = 28 * 60 + 10;
+        internal const int TapeEnds = 41 * 60;
         private const int Window = 17;
         private static readonly int[] Timecodes = { 3 * 60 + 12, 11 * 60 + 40, 27 * 60 + 40 };
 

@@ -53,17 +53,22 @@ namespace PlayBarn
                 speaker.Source.volume = settings.music * speaker.Gain * audio.MusicScale;
         }
 
-        public void Cut()
+        public void Cut() => SetPower(false);
+
+        internal void SetPower(bool on)
         {
-            if (!On)
+            if (On == on)
                 return;
 
-            On = false;
-            pools.Blackout(wing);
+            On = on;
+            pools.SetPower(wing, on);
             foreach (GameObject light in lights)
-                light.SetActive(false);
-            foreach (Speaker speaker in speakers)
-                speaker.Source.Stop();
+                light.SetActive(on);
+            if (on)
+                StartSpeakers();
+            else
+                foreach (Speaker speaker in speakers)
+                    speaker.Source.Stop();
         }
     }
 
@@ -89,7 +94,7 @@ namespace PlayBarn
 
         public override void Use(FirstPerson player)
         {
-            if (AccessLampOn && game.TryEnterArcade(this))
+            if (AccessLampOn && game.TryOpenArcadePassage(this))
                 return;
             if (!Circuit.On)
                 return;

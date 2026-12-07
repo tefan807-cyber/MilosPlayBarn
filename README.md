@@ -15,14 +15,16 @@ Extract the Windows x64 ZIP and open `MilosPlayBarn.exe`. Keep the executable, d
 | Hold E or X | Lean right |
 | Tap E | Use the object under the reticle or leave a hiding place |
 | F | Toggle the battery-powered torch |
-| G | Close and brace the targeted door |
+| G | Brace a door or pin a paused VHS anomaly |
 | R | Throw a can or plate |
+| V | Toggle the camcorder |
+| L | Stand still and listen |
 | Tab | Show or hide the clipboard |
 | Escape | Pause or go back |
 
-The shift starts in the watch office. The clipboard gives the five item locations. Open the watch desk drawer for the tape. The VHS player logs the tape after you spend 16 seconds facing its monitor at close range. The deck makes audible motor noise while it runs. The office monitor is dedicated to the VHS deck and there are no live security feeds.
+The shift starts in the watch office. Follow the clipboard to collect the five items. The tape is in the watch desk drawer. Load it in the office deck, then use **A/D** to seek and **E** to play or pause. Pause and press **G** to pin the anomalies at **03:12**, **11:40**, and **27:40**. The monitor holds its position while you leave the office.
 
-Collecting the fifth item files a completed shift immediately. The office exit ends a shift early and files the inventory as incomplete. Retry restores the starting item set, patrol routes, battery, tools, and power. Progress, watched tapes, and settings are stored in `watchman.json` under Unity’s per-user persistent data directory.
+The three pins light the Arcade Floor breaker in the repair corner. Use it to raise the lobby shutter, then take the passage behind the office into Barn Arcade. Record the three sites on the arcade clipboard and leave through the rear exit. The passage stays open for trips back to the watch office. The office exit can end an incomplete attempt. Retry restores the item set, current arcade footage count, patrol routes, battery, tools, and power. The Speaker Log, watched tapes, and settings persist in `watchman.json`.
 
 ## Build from source
 
@@ -88,11 +90,11 @@ Run `Builds\Windows\MilosPlayBarn.exe -barnSmokeTest` from a command line. Check
 
 ## Barn Arcade expansion
 
-Choose **Barn Arcade** on the title screen to start the second playable layout. The original shift remains available from its own menu button. The new layout uses the supplied floor plan, room textures, upper loft, and sliding doors. Find the five items on the clipboard or end the shift from the marked front or rear exit. The same E tap, E hold, Q, and G controls apply.
+The supplied Barn Arcade floor plan, upper loft, and sliding doors form a connected wing in Night 1. Once the office reel is filed, the title’s **Barn Arcade** shortcut starts at the arcade lobby with the passage open. Claw guards a reachable exit, stair, or hiding place along the player’s route after a sighting. Switch follows audible disturbances to the arcade electrical panel and toggles its power. Both can inspect nearby hiding places.
 
 The four supplied GLBs now render the patrol actors in both levels. The editor importer keeps the joint hierarchy and vertex colors. The supplied `MascotParts` animates the models as the existing NavMesh actors move. The title and all four scares use the same imported GLBs with portrait framing for each character. Milo also walks his patrol in Barn Arcade when far from the player and out of view, between unseen advances.
 
-The Windows player smoke test checks the original shift and Barn Arcade, joint movement, all four patrols, the stair route, evidence reach, sliding-door bracing, and retry. Barn Arcade reports 4,226.80 m² of navigable area.
+The Windows player smoke test checks the connected shift from the first pickup to the arcade exit, including the return to the original office. Add `-barnReelSmoke` to verify that route, Claw’s blocking behavior, and Switch’s breaker toggles.
 
 
 ## Lighting and counterplay update

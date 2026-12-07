@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace PlayBarn
 {
     // The supplied GLBs use translation-only joint nodes and tightly packed mesh attributes.
-    [ScriptedImporter(2, "glb")]
+    [ScriptedImporter(3, "glb")]
     internal sealed class BarnMascotImporter : ScriptedImporter
     {
         [Serializable] private class Model
@@ -72,7 +72,9 @@ namespace PlayBarn
                 var material = new Material(shader) { name = surface.name };
                 material.SetFloat("_VertexColors", 1);
                 material.SetFloat("_Shine", 0.14f);
-                if (surface.pbrMetallicRoughness?.baseColorTexture != null)
+                // The older articulated exports have vertex colors and no embedded images.
+                if (model.textures?.Length > 0 && model.images?.Length > 0 &&
+                    surface.pbrMetallicRoughness?.baseColorTexture != null)
                     ApplyMaps(material, surface, i);
                 if (surface.alphaMode == "BLEND")
                 {

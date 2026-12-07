@@ -33,6 +33,7 @@ namespace PlayBarn
         private Texture2D lowerShade;
         private float width;
         private float height;
+        private float arcadeCardUntil;
 
         public bool SubpageOpen => page != Page.None;
 
@@ -47,11 +48,13 @@ namespace PlayBarn
         public void ToggleClipboard() => clipboard = !clipboard;
 
         internal void SetClipboard(bool open) => clipboard = open;
+        internal void ShowArcadeCard() => arcadeCardUntil = Time.unscaledTime + 3.2f;
 
         public void ResetPages()
         {
             page = Page.None;
             clipboard = false;
+            arcadeCardUntil = 0;
             listeningForKey = null;
             controlsStatus = null;
         }
@@ -206,8 +209,10 @@ namespace PlayBarn
         {
             float x = 43;
             Type(new Rect(x, 35, 370, 29), game.IsBarnArcade ? Words.Get("arcade.hud") : Words.Format("hud.shift", game.Night), mono, Ivory);
-            Type(new Rect(x, 62, 370, 22), Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total),
-                mono, Brass);
+            string inventory = game.IsAnnex
+                ? Words.Format("testimony.video", game.RecordedFootage)
+                : Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total);
+            Type(new Rect(x, 62, 370, 22), inventory, mono, Brass);
             if (game.Player.Video.On)
                 VideoHud(game.Player.Video);
             if (clipboard)
@@ -260,6 +265,14 @@ namespace PlayBarn
                     game.Message, center, Ivory);
                 center.wordWrap = false;
             }
+            if (Time.unscaledTime < arcadeCardUntil)
+            {
+                float alpha = Mathf.Clamp01((arcadeCardUntil - Time.unscaledTime) / 0.55f);
+                var card = new Rect(width * 0.5f - 248, height * 0.18f, 496, 81);
+                Fill(card, WithAlpha(Ink, alpha * 0.91f));
+                Fill(new Rect(card.x, card.y, card.width, 2), WithAlpha(Brass, alpha));
+                Copy(card.x + 24, card.y + 9, card.width - 48, 64, "arcade.start", display, WithAlpha(Ivory, alpha), 51);
+            }
         }
 
         private void ReelTransport(OfficeReel reel)
@@ -302,6 +315,21 @@ namespace PlayBarn
             Fill(frame, BarnArt.Color(0xb49b74));
             Fill(new Rect(frame.x + 10, frame.y + 10, frame.width - 20, frame.height - 20), BarnArt.Color(0xe2d0a9));
             Fill(new Rect(frame.center.x - 62, frame.y - 4, 124, 20), BarnArt.Color(0x5a5650));
+            if (game.IsAnnex)
+            {
+                Copy(frame.x + 25, frame.y + 31, frame.width - 50, 47, "arcade.clipboard", display, Ink, 35);
+                for (int i = 0; i < ArcadeAnnex.SiteCount; i++)
+                {
+                    float row = frame.y + 117 + i * 78;
+                    Fill(new Rect(frame.x + 28, row, frame.width - 58, 1), WithAlpha(Ink, 0.24f));
+                    string state = Words.Get(game.HasCurrentRecording(i) ? "clipboard.checked" : "clipboard.blank");
+                    Type(new Rect(frame.x + 28, row + 10, 350, 28),
+                        state + "  " + Words.Get($"arcade.site.{i}"), mono, Ink);
+                }
+                Copy(frame.x + 28, frame.yMax - 72, frame.width - 55, 49,
+                    game.World.Annex.ExitOpen ? "arcade.exit_open" : "arcade.footage_hint", paragraph, Ink, 16);
+                return;
+            }
             Copy(frame.x + 25, frame.y + 31, frame.width - 50, 47, "clipboard.title", display, Ink, 40);
             Type(new Rect(frame.x + 27, frame.y + 85, 348, 24), game.IsBarnArcade ? Words.Get("arcade.clipboard") : Words.Format("clipboard.serial", game.Night),
                 mono, BarnArt.Color(0x605641));
@@ -482,42 +510,49 @@ namespace PlayBarn
 
         private void Testimony()
         {
-            Rect panel = Panel(760, 745);
+            Rect panel = Panel(820, 793);
             float x = panel.x + 40;
             float y = panel.y + 35;
-            int slot = game.EvidenceSlot;
-            Copy(x, y, 680, 28, "testimony.label", mono, Brass);
-            Copy(x, y + 30, 680, 81, "menu.testimony", display, Ivory);
-            float row = y + 122;
+            int slot = game.World.Annex == null ? game.EvidenceSlot : game.Night;
+            Copy(x, y, 740, 28, "testimony.label", mono, Brass);
+            Copy(x, y + 25, 740, 72, "menu.testimony", display, Ivory);
+            float row = y + 108;
             for (int index = 0; index < ObjectiveTracker.Total; index++)
             {
                 var item = (Evidence)index;
                 if (!game.Save.HasFiledEvidence(slot, item))
                     continue;
-                Fill(new Rect(x, row, 680, 1), WithAlpha(Ivory, 0.25f));
-                Type(new Rect(x, row + 5, 680, 23), Words.Get("item." + item), mono, Brass);
-                Type(new Rect(x, row + 28, 676, 34), Words.Get($"beat.{slot}.{item}"), paragraph, Ivory, 16);
-                row += 63;
-            }
-            if (row == y + 122)
-            {
-                Copy(x, row, 680, 50, "testimony.empty", paragraph, Dim);
-                row += 54;
+                Fill(new Rect(x, row, 740, 1), WithAlpha(Ivory, 0.25f));
+                Type(new Rect(x, row + 4, 740, 20), Words.Get("item." + item), mono, Brass, 14);
+                Type(new Rect(x, row + 22, 735, 23), Words.Get($"beat.{slot}.{item}"), paragraph, Ivory, 16);
+                row += 46;
             }
             for (int cue = 0; cue < ReelAnomalies.Count; cue++)
             {
                 if (!game.Save.HasReelPin(cue))
                     continue;
-                Type(new Rect(x, row, 680, 31), ReelAnomalies.ArchiveEntry(cue), paragraph, Green, 15);
-                row += 36;
+                Type(new Rect(x, row, 740, 26), ReelAnomalies.ArchiveEntry(cue), paragraph, Green, 15);
+                row += 28;
             }
+            if (game.Save.ArcadeTestimoniesFiled)
+            {
+                foreach (Mascot speaker in new[] { Mascot.Milo, Mascot.Pip, Mascot.Barnaby, Mascot.Hollow })
+                {
+                    Type(new Rect(x, row + 5, 740, 27), Words.Format("testimony.line", speaker,
+                        Words.Get($"testimony.{speaker}")), paragraph, Ivory, 16);
+                    row += 30;
+                }
+            }
+            else
+                Copy(x, row + 5, 740, 32, "testimony.empty", paragraph, Dim);
 
             string tape = game.Save.HasTape(slot) ? "testimony.tape.watched" :
                 game.Save.TapeUnlocked(slot) ? "testimony.tape.unfiled" : "testimony.tape.missing";
-            Copy(x, y + 558, 680, 28, tape, mono, Green);
-            Type(new Rect(x, y + 587, 680, 26), Words.Format("testimony.video", game.Save.RecordingCount(slot)),
+            Copy(x, y + 568, 740, 28, tape, mono, Green);
+            int footageSlot = game.World.Annex?.Open == true ? 2 : game.EvidenceSlot;
+            Type(new Rect(x, y + 596, 740, 26), Words.Format("testimony.video", game.Save.RecordingCount(footageSlot)),
                 mono, Dim);
-            if (Button(new Rect(x, y + 631, 240, 45), Words.Get("menu.back"), true))
+            if (Button(new Rect(x, y + 645, 240, 45), Words.Get("menu.back"), true))
                 page = Page.None;
         }
 
@@ -536,7 +571,8 @@ namespace PlayBarn
         private void Report(string title, string eyebrow, string note, Color color)
         {
             Mascot? killer = game.Mode == GameMode.Dead ? game.LastMascot : null;
-            float inset = killer.HasValue ? 113 : 0;
+            ArcadeStatueKind? statue = game.Mode == GameMode.Dead ? game.LastStatue : null;
+            float inset = killer.HasValue || statue.HasValue ? 113 : 0;
             Rect panel = Panel(736, 454 + inset);
             float x = panel.x + 42;
             float y = panel.y + 38;
@@ -544,16 +580,19 @@ namespace PlayBarn
             Copy(x, y + 30, 650, 87, title, display, Ivory);
             string detail = note == null ? game.ReportLine : Words.Get(note);
             Type(new Rect(x, y + 132, 641, 79), detail, paragraph, Dim);
-            if (killer is Mascot mascot)
+            if (inset > 0)
             {
                 Fill(new Rect(x, y + 216, 642, 99), new Color(0.025f, 0.034f, 0.028f, 0.94f));
                 Fill(new Rect(x, y + 216, 2, 99), Brass);
                 Type(new Rect(x + 16, y + 228, 610, 21),
-                    Words.Format("report.tip.header", mascot.ToString().ToUpperInvariant()), mono, Brass);
-                Type(new Rect(x + 16, y + 257, 607, 51), DeathTip(mascot), paragraph, Ivory);
+                    Words.Format("report.tip.header", (killer?.ToString() ?? statue.ToString()).ToUpperInvariant()), mono, Brass);
+                string tip = killer is Mascot mascot ? DeathTip(mascot) : Words.Get($"report.tip.{statue}");
+                Type(new Rect(x + 16, y + 257, 607, 51), tip, paragraph, Ivory);
             }
-            Type(new Rect(x, y + 220 + inset, 642, 29), Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total),
-                mono, color);
+            string check = inset == 0 && game.World.Annex?.Open == true
+                ? Words.Format("testimony.video", game.World.Annex.Recorded)
+                : Words.Format("hud.inventory", game.Objectives.Count, ObjectiveTracker.Total);
+            Type(new Rect(x, y + 220 + inset, 642, 29), check, mono, color);
 
             bool clear = game.Mode == GameMode.ShiftClear;
             if (Button(new Rect(x, y + 285 + inset, 300, 52), Words.Get(clear ? "report.file" : "report.retry"), true))

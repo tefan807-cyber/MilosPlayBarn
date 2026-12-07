@@ -89,6 +89,8 @@ namespace PlayBarn
             {
                 foreach (object frame in VerifyOfficeReel(game))
                     yield return frame;
+                foreach (object frame in VerifyArcadeHideChecks(game))
+                    yield return frame;
                 yield break;
             }
 
@@ -125,8 +127,9 @@ namespace PlayBarn
             var path = new NavMeshPath();
             Require(NavMesh.CalculatePath(office.position, hall.position, NavMesh.AllAreas, path) &&
                     path.status == NavMeshPathStatus.PathComplete, "The office and arcade must connect.");
-            Require(game.World.Hides.Count == 14 && game.World.Doors.Count == 8 && game.Tools.Bars == 3,
-                "The expanded map must start with fourteen hides, eight doors and three braces.");
+            Require(game.World.Hides.FindAll(hide => !game.World.Annex.Contains(hide.SearchPoint)).Count == 14 &&
+                    game.World.Doors.Count == 8 && game.Tools.Bars == 3,
+                "Linking Barn Arcade changed the original hiding spots, doors or braces.");
             foreach (Vector3 point in new[]
                      {
                          new Vector3(-10, 0, 12), new Vector3(45, 0, 10.5f), new Vector3(15.5f, 0, 50),
@@ -208,10 +211,13 @@ namespace PlayBarn
                     (game.Player.transform.position - ArcadeFloor.Start).sqrMagnitude < 0.0001f,
                 "Retry did not restore the regular camera and starting position.");
             game.EndFromExit();
-            Require(game.Mode == GameMode.ShiftEnded && game.Save.clearedNights == 0,
+            Require(game.Mode == GameMode.ShiftEnded && game.Save.clearedNights == 0 &&
+                    game.ReportLine == Words.Get("report.ended.note"),
                 "Early exit should file an incomplete inventory.");
 
             foreach (object frame in VerifyOfficeReel(game))
+                yield return frame;
+            foreach (object frame in VerifyArcadeHideChecks(game))
                 yield return frame;
 
             string saveFile = Path.Combine(Path.GetTempPath(), "milos-play-barn-smoke-" + Guid.NewGuid() + ".json");
@@ -221,7 +227,8 @@ namespace PlayBarn
                 game.Save.Write(saveFile);
                 SaveGame fromDisk = SaveGame.Load(saveFile);
                 Require(fromDisk.clearedNights == game.Save.clearedNights && fromDisk.settings.invertY &&
-                        fromDisk.TapeUnlocked(1) && fromDisk.HasTape(1) && fromDisk.ArcadeReelUnlocked,
+                        fromDisk.TapeUnlocked(1) && fromDisk.HasTape(1) && fromDisk.ArcadeReelUnlocked &&
+                        fromDisk.ArcadeTestimoniesFiled && fromDisk.RecordingCount(2) == 3,
                     "Saving and reloading changed recorded progress or the reel archive.");
             }
             finally
@@ -229,6 +236,7 @@ namespace PlayBarn
                 File.Delete(saveFile);
             }
 
+            game.StartBarnArcade();
             yield return null;
             Require(game.World.Pools.UsesPrebaked, "Barn Arcade did not load its baked static lighting.");
             Require(FirstPerson.SurfaceUnderfoot(new Vector3(0, 0, -33)) == Surface.Dirt,
@@ -323,11 +331,16 @@ namespace PlayBarn
             var deck = game.World.Deck;
             var reel = deck.Reel;
             var breaker = game.World.ArcadeAccess;
+            var annex = game.World.Annex;
             FirstPerson player = game.Player;
             bool graphical = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
             deck.Use(player);
-            Require(!reel.Inserted && !breaker.AccessLampOn && !game.TryEnterArcade(breaker),
+            Require(!reel.Inserted && !breaker.AccessLampOn && !game.TryOpenArcadePassage(breaker),
                 "The tape or wing opened before the five collectibles.");
+            var hall = new Vector3((ArcadeAnnex.HallLeft + ArcadeAnnex.HallRight) / 2, 0.03f, -5.8f);
+            var lobby = annex.Point(new Vector3(0, 0.03f, -28.1f));
+            player.Unhide(hall, 180);
+            Require(!WalkStraight(player, lobby), "The closed lobby shutter did not block the player.");
 
             game.World.Root.GetComponentInChildren<Drawer>().Use(player);
             foreach (EvidencePickup item in game.World.Evidence)
@@ -421,10 +434,187 @@ namespace PlayBarn
                     hit.collider.GetComponentInParent<BreakerBox>() == breaker,
                 "The lit breaker was not selectable through the interaction ray.");
             breaker.Use(player);
-            Require(game.IsPlaying && game.IsBarnArcade && game.Save.clearedNights == 1 &&
-                    game.Objectives.Count == 0 && game.World.Deck.Reel == null,
-                "The lit breaker did not transition to a fresh Barn Arcade run.");
+            Require(game.IsPlaying && annex.Open && game.Save.clearedNights == 0 && game.Player == player &&
+                    game.Objectives.Count == 5 && game.World.Deck == deck,
+                "The lit breaker did not open the passage in the same shift.");
+            float shutterDeadline = Time.time + 2.8f;
+            while (!annex.PassageClear && Time.time < shutterDeadline)
+                yield return null;
+            Require(annex.PassageClear, "The lobby shutter did not physically open.");
+            for (int frame = 0; frame < 4; frame++)
+                yield return null;
+            player.Unhide(hall, 180);
+            Require(WalkStraight(player, lobby) && game.IsAnnex && game.EvidenceSlot == 2,
+                $"The player could not walk from the office through the opened shutter at {player.transform.position}.");
+            Require(NavMesh.SamplePosition(lobby, out NavMeshHit lobbyFloor, 1, NavMesh.AllAreas) &&
+                    NavMesh.CalculatePath(deskFloor.position, lobbyFloor.position, NavMesh.AllAreas, route) &&
+                    route.status == NavMeshPathStatus.PathComplete,
+                "The connected passage cannot carry mascots between the wings.");
+            Require(game.World.Root.GetComponentsInChildren<Animatronic>().Length == 4 && annex.Statues.Length == 2 &&
+                    Array.TrueForAll(annex.Statues, actor => actor.GetComponent<NavMeshAgent>().isOnNavMesh),
+                "The transition dropped the original mascots or the new statues have no navigation.");
+            if (graphical)
+            {
+                for (int frame = 0; frame < 4; frame++)
+                    yield return null;
+                Debug.Log("LINKED_ARCADE_LOBBY_VIEW");
+                float viewUntil = Time.unscaledTime + 1.1f;
+                while (Time.unscaledTime < viewUntil)
+                    yield return null;
+            }
+            Require(WalkStraight(player, hall) && !game.IsBarnArcade && game.Player == player,
+                "The player could not walk back into the same office.");
+            AimAtReel(player, deck);
+            Require(reel.Ready && reel.Position == ReelAnomalies.Timecode(2) && game.World.Deck == deck,
+                "Returning from the arcade lost the tape, its evidence or its position.");
             Debug.Log("OFFICE_REEL_CHAIN_OK");
+
+            foreach (object frame in VerifyArcadeStatues(game))
+                yield return frame;
+            player.Unhide(lobby, 180);
+            game.EndFromExit();
+            Require(game.IsPlaying && !annex.ExitOpen, "The arcade exit opened without its three recordings.");
+            VerifyRecordingSites(game);
+            Require(annex.ExitOpen && annex.Recorded == 3 && game.IsPlaying &&
+                    game.Save.RecordingCount(2) == 3, "The three footage sites did not release the rear arcade door.");
+            float exitDeadline = Time.time + 2.5f;
+            while (!annex.ExitClear && Time.time < exitDeadline)
+                yield return null;
+            player.Unhide(annex.Point(new Vector3(27, 0.03f, 28.2f)), 180);
+            Require(annex.ExitClear && WalkStraight(player, annex.Point(new Vector3(27, 0.03f, 31.2f))),
+                "The recorded arcade exit did not physically open.");
+            yield return null;
+            Require(game.Mode == GameMode.ShiftClear && game.Save.clearedNights == 1 &&
+                    game.Save.ArcadeTestimoniesFiled && game.ReportLine == Words.Get("report.clear.note"),
+                "Leaving through the arcade exit did not file the three recordings and the ending.");
+            Debug.Log("LINKED_ARCADE_CHAIN_OK");
+            if (graphical)
+            {
+                float viewUntil = Time.unscaledTime + 1.1f;
+                while (Time.unscaledTime < viewUntil)
+                    yield return null;
+            }
+        }
+
+        private static bool WalkStraight(FirstPerson player, Vector3 goal)
+        {
+            Physics.SyncTransforms();
+            var body = player.GetComponent<CharacterController>();
+            for (int step = 0; step < 130; step++)
+            {
+                Vector3 offset = goal - player.transform.position;
+                offset.y = 0;
+                if (offset.sqrMagnitude < 0.08f * 0.08f)
+                    return true;
+                Vector3 before = player.transform.position;
+                body.Move(Vector3.ClampMagnitude(offset, 0.13f));
+                if ((player.transform.position - before).sqrMagnitude < 0.00001f)
+                {
+                    if (Physics.Raycast(before + Vector3.up * 0.50f, offset.normalized, out RaycastHit hit, 0.75f,
+                        BarnLayers.Occlusion, QueryTriggerInteraction.Ignore))
+                        Debug.Log($"PASSAGE_BLOCKED {before} {hit.collider.transform.parent.name}/{hit.collider.name}");
+                    return false;
+                }
+            }
+            return false;
+        }
+
+        private static IEnumerable VerifyArcadeStatues(BarnGame game)
+        {
+            var annex = game.World.Annex;
+            FirstPerson player = game.Player;
+            ArcadeStatue claw = annex.Statues[0];
+            ArcadeStatue conductor = annex.Statues[1];
+            Vector3 playerAt = annex.Point(new Vector3(0, 0.03f, -12));
+            Warp(claw, annex.Point(new Vector3(0, 0, -7)));
+            player.Unhide(playerAt, 145);
+            claw.transform.rotation = Quaternion.LookRotation(playerAt - claw.transform.position);
+            Physics.SyncTransforms();
+            float until = Time.time + 1.3f;
+            while (!claw.Guarding && Time.time < until)
+                yield return null;
+            Require(claw.Guarding && Vector3.Distance(claw.Destination, playerAt) > 2f &&
+                    ArcadeStatue.GuardMemory == 30f, "Claw chased the player directly instead of taking a choke point.");
+            player.Unhide(ArcadeFloor.Start, 0);
+            until = Time.time + 1f;
+            while (!claw.Searching && Time.time < until)
+                yield return null;
+            Require(claw.Searching && ArcadeStatue.SearchSeconds == 10f, "Claw did not search after losing sight.");
+            Debug.Log("CLAW_GUARD_AND_SEARCH_OK");
+
+            for (int turn = 0; turn < 2; turn++)
+            {
+                Warp(conductor, annex.PowerPanel);
+                bool previous = annex.Circuit.On;
+                game.Noise.Emit(conductor.transform.position + Vector3.up * 1.5f, 12, NoiseKind.Footstep);
+                until = Time.time + 2.4f;
+                while (previous == annex.Circuit.On && Time.time < until)
+                    yield return null;
+                Require(previous != annex.Circuit.On && game.World.Power[0].On,
+                    "Switch did not flip only the arcade circuit in response to noise.");
+                if (turn == 0)
+                {
+                    until = Time.time + 3f;
+                    while (Time.time < until)
+                        yield return null;
+                }
+            }
+            Require(conductor.Searching, "Switch did not search after operating the arcade breaker.");
+            Debug.Log("SWITCH_POWER_AND_SEARCH_OK");
+        }
+
+        private static void Warp(ArcadeStatue actor, Vector3 at)
+        {
+            Require(NavMesh.SamplePosition(at, out NavMeshHit floor, 2f, NavMesh.AllAreas) &&
+                    actor.GetComponent<NavMeshAgent>().Warp(floor.position), "No navigable test position for " + actor.Kind);
+        }
+
+        private static IEnumerable VerifyArcadeHideChecks(BarnGame game)
+        {
+            foreach (ArcadeStatueKind kind in new[] { ArcadeStatueKind.Claw, ArcadeStatueKind.Switch })
+            {
+                game.ReturnToTitle();
+                game.PlayFromTitle(true);
+                game.Lore.Tick(game.Lore.StartedAt + LoreCard.ReadTime + LoreCard.FadeTime + 0.1f);
+                var annex = game.World.Annex;
+                FirstPerson player = game.Player;
+                player.enabled = false;
+                var spot = game.World.Hides.Find(hide => annex.Contains(hide.SearchPoint) && hide.Kind == "crate");
+                ArcadeStatue actor = annex.Statues[(int)kind];
+                player.Hide(spot);
+                Warp(actor, spot.SearchPoint);
+                actor.GetComponent<NavMeshAgent>().ResetPath();
+                Physics.SyncTransforms();
+                Vector3 start = actor.transform.position;
+                Vector3 look = Vector3.up * 0.65f;
+                bool obstructed = Physics.Linecast(start + look, spot.SearchPoint + look,
+                    out RaycastHit obstruction, BarnLayers.Occlusion, QueryTriggerInteraction.Ignore);
+
+                float until = Time.time + 3.5f;
+                while (game.IsPlaying && Time.time < until)
+                    yield return null;
+                Require(game.Mode == GameMode.Caught && game.LastStatue == kind,
+                    $"{kind} did not inspect the occupied crate. Start {start}, approach {spot.SearchPoint}, " +
+                    $"end {actor.transform.position}, obstruction {(obstructed ? obstruction.collider.name : "clear")}, " +
+                    $"mode {game.Mode}, captor {game.LastStatue}.");
+                Require(game.ScareFade == 1 && !actor.Voice.Source.isPlaying,
+                    kind + " skipped the silent lead of its scare.");
+
+                string expected = kind == ArcadeStatueKind.Claw ? "sc_barnaby" : "sc_hollow";
+                until = Time.unscaledTime + 4.4f;
+                bool reused = false;
+                while (game.Mode == GameMode.Caught && Time.unscaledTime < until)
+                {
+                    reused |= actor.Voice.Source.clip != null && actor.Voice.Source.clip.name == expected;
+                    yield return null;
+                }
+                Require(reused && game.Mode == GameMode.Dead,
+                    kind + " did not play its reused scare cue and finish its death report.");
+                Require(game.World.Annex.Recorded == 0 && game.Save.RecordingCount(2) == 3 &&
+                        game.Save.ArcadeTestimoniesFiled,
+                    "A fresh arcade run inherited old footage or lost its archived testimony.");
+                Debug.Log("ARCADE_HIDE_CHECK_OK " + kind);
+            }
         }
 
         private static void AimAtReel(FirstPerson player, VhsDeck deck)
@@ -867,7 +1057,7 @@ namespace PlayBarn
             video.Toggle();
             for (int i = 0; i < video.EvidenceCount; i++)
             {
-                if (game.Save.HasRecording(game.EvidenceSlot, i))
+                if (game.HasCurrentRecording(i))
                     continue;
                 Vector3 point = video.EvidencePoint(i);
                 bool filmed = false;
@@ -885,9 +1075,12 @@ namespace PlayBarn
                     player.View.transform.rotation = Quaternion.LookRotation(point - player.Eyes);
                     Physics.SyncTransforms();
                     video.Advance(1.3f);
-                    filmed = game.Save.HasRecording(game.EvidenceSlot, i);
+                    filmed = game.HasCurrentRecording(i);
                 }
                 Require(filmed, "No camcorder recording angle for " + game.EvidenceSlot + "/" + i);
+                if (game.IsAnnex)
+                    Require(game.World.Annex.ExitOpen == (video.Recorded == video.EvidenceCount),
+                        "The arcade exit released before the third recording.");
             }
             Require(video.Recorded == video.EvidenceCount, "The camcorder could not record every marked location.");
             Debug.Log("VHS_RECORDING_SITES_OK " + game.EvidenceSlot);
@@ -945,11 +1138,17 @@ namespace PlayBarn
                 Require(facts.Add(LoreCard.Fact(i)), "A lore line was duplicated.");
             Require(facts.Count == 12, "The game did not provide twelve lore lines.");
             int last = -1;
-            for (int choice = 0; choice < 64; choice++)
+            int seen = 0;
+            for (int cycle = 0; cycle < 5; cycle++)
             {
-                int next = LoreCard.Pick(last);
-                Require(next >= 0 && next < LoreCard.Count && next != last, "A lore line repeated.");
-                last = next;
+                facts.Clear();
+                for (int choice = 0; choice < LoreCard.Count; choice++)
+                {
+                    int next = LoreCard.Pick(ref seen, last);
+                    Require(next >= 0 && next < LoreCard.Count && next != last && facts.Add(LoreCard.Fact(next)),
+                        "A lore line repeated before the full set was seen.");
+                    last = next;
+                }
             }
 
             game.ReturnToTitle();

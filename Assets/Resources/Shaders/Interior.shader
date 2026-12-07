@@ -47,6 +47,10 @@ Shader "PlayBarn/Interior"
             SAMPLER(sampler_NormalRoughnessMap);
             TEXTURE2D(_BarnAtlas);
             SAMPLER(sampler_BarnAtlas);
+            TEXTURE2D(_BarnAnnexAtlas);
+            float4 _BarnAnnexBounds;
+            float4 _BarnAnnexOrigin;
+            float _BarnAnnexPower;
             float4 _BarnBounds;
             float4 _BarnAtlasSlices;
             float4 _BarnAmbient;
@@ -113,16 +117,23 @@ Shader "PlayBarn/Interior"
                 return light * (max(0.007, level * level) / max(0.001, brightness));
             }
 
-            half3 SampleIrradiance(float3 position)
+            half3 SampleIrradiance(float3 position, bool annex)
             {
-                float2 uv = saturate((position.xz - _BarnBounds.xy) * _BarnBounds.zw);
+                float4 bounds = annex ? _BarnAnnexBounds : _BarnBounds;
+                float2 coordinate = annex ? _BarnAnnexOrigin.xy - position.xz : position.xz;
+                float2 uv = saturate((coordinate - bounds.xy) * bounds.zw);
                 float slice = clamp((position.y - _BarnAtlasSlices.x) * _BarnAtlasSlices.y, 0, _BarnAtlasSlices.z - 1);
                 float bottom = floor(slice);
                 float top = min(bottom + 1, _BarnAtlasSlices.z - 1);
                 // Clamp inside each band so bilinear taps never sample its neighbor.
                 float v = lerp(_BarnAtlasSlices.w, 1 - _BarnAtlasSlices.w, uv.y);
-                half3 lower = SAMPLE_TEXTURE2D(_BarnAtlas, sampler_BarnAtlas, float2(uv.x, (bottom + v) / _BarnAtlasSlices.z)).rgb;
-                half3 upper = SAMPLE_TEXTURE2D(_BarnAtlas, sampler_BarnAtlas, float2(uv.x, (top + v) / _BarnAtlasSlices.z)).rgb;
+                float2 low = float2(uv.x, (bottom + v) / _BarnAtlasSlices.z);
+                float2 high = float2(uv.x, (top + v) / _BarnAtlasSlices.z);
+                if (annex)
+                    return lerp(SAMPLE_TEXTURE2D(_BarnAnnexAtlas, sampler_BarnAtlas, low).rgb,
+                                SAMPLE_TEXTURE2D(_BarnAnnexAtlas, sampler_BarnAtlas, high).rgb, frac(slice));
+                half3 lower = SAMPLE_TEXTURE2D(_BarnAtlas, sampler_BarnAtlas, low).rgb;
+                half3 upper = SAMPLE_TEXTURE2D(_BarnAtlas, sampler_BarnAtlas, high).rgb;
                 return lerp(lower, upper, frac(slice));
             }
 
@@ -162,7 +173,8 @@ Shader "PlayBarn/Interior"
                 BRDFData response;
                 half alpha = vertexTint.a;
                 InitializeBRDFData(baseColor, _Metallic, half3(0.04h, 0.04h, 0.04h), smoothness, alpha, response);
-                half3 baked = SampleIrradiance(input.positionWS);
+                bool annex = _BarnAnnexOrigin.w > 0.5 && input.positionWS.z < _BarnAnnexOrigin.z;
+                half3 baked = SampleIrradiance(input.positionWS, annex);
                 half power = _BarnPower.x;
                 [unroll] for (int wing = 0; wing < 4; ++wing)
                 {
@@ -173,6 +185,7 @@ Shader "PlayBarn/Interior"
                         break;
                     }
                 }
+                power = annex ? _BarnAnnexPower : power;
                 half facing = 0.68h + 0.24h * saturate(normal.y) + 0.1h * abs(normal.z);
                 half contact = lerp(0.55h, 1.0h, saturate((input.positionWS.y + 0.06) * 2.3 + normal.y));
                 half3 light = (_BarnAmbient.rgb + baked * power * 1.9h) * facing * contact;

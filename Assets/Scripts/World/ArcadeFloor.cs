@@ -169,7 +169,13 @@ namespace PlayBarn
             building.Ceiling(office, V(4, 3.5f, -3.5f), V(8.2f, 0.28f, 7));
             building.CrossWall(office, 0, -7, 0, Art.Green);
             building.CrossWall(office, 8, -7, 0, Art.Green);
-            building.LongWall(office, -7, 0, 8, Art.Green);
+            if (building.LinkArcade)
+            {
+                building.LongWall(office, -7, 0, ArcadeAnnex.HallLeft, Art.Green);
+                building.LongWall(office, -7, ArcadeAnnex.HallRight, 8, Art.Green);
+            }
+            else
+                building.LongWall(office, -7, 0, 8, Art.Green);
             building.Lamp(office, V(4.4f, 3.23f, -3.6f), new Color(0.77f, 0.51f, 0.35f), 7.0f, 0);
             props.Locker(office, V(1.06f, 0, -2.6f), -90);
 

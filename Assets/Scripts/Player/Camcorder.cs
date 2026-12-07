@@ -24,7 +24,7 @@ namespace PlayBarn
         public float Charge => remaining / Capacity;
         public bool Recording => target >= 0;
         public float Progress => recordedTime / RecordTime;
-        public int Recorded => game.Save.RecordingCount(game.EvidenceSlot);
+        public int Recorded => game.RecordedFootage;
         private BarnGame game;
         private Light vision;
         private Volume filter;
@@ -32,6 +32,7 @@ namespace PlayBarn
         private float remaining = Capacity;
         private float recordedTime;
         private int target = -1;
+        private int lastSlot;
 
         internal void Install(BarnGame owner)
         {
@@ -105,9 +106,11 @@ namespace PlayBarn
             }
 
             int next = FindTarget();
-            if (next != target)
+            int slot = game.EvidenceSlot;
+            if (next != target || slot != lastSlot)
             {
                 target = next;
+                lastSlot = slot;
                 recordedTime = 0;
             }
             if (target < 0)
@@ -115,28 +118,27 @@ namespace PlayBarn
             recordedTime += seconds;
             if (recordedTime >= RecordTime)
             {
-                game.Save.RecordClue(game.EvidenceSlot, target);
-                game.Store();
-                game.Say("video.saved", 3f);
+                game.RecordFootage(target);
                 target = -1;
                 recordedTime = 0;
             }
         }
 
         internal int EvidenceCount => Points.Length;
-        internal Vector3 EvidencePoint(int index) => Points[index];
+        internal static Vector3 ArcadeSite(int index) => Arcade[index];
+        internal Vector3 EvidencePoint(int index) => game.IsAnnex ? game.World.Annex.Point(Points[index]) : Points[index];
         private Vector3[] Points => game.IsBarnArcade ? Arcade : Original;
 
         private int FindTarget()
         {
-            Vector3[] points = Points;
-            for (int i = 0; i < points.Length; i++)
+            for (int i = 0; i < EvidenceCount; i++)
             {
-                if (game.Save.HasRecording(game.EvidenceSlot, i))
+                if (game.HasCurrentRecording(i))
                     continue;
-                Vector3 offset = points[i] - transform.position;
+                Vector3 point = EvidencePoint(i);
+                Vector3 offset = point - transform.position;
                 if (offset.sqrMagnitude <= 64f && Vector3.Dot(transform.forward, offset.normalized) >= 0.982f &&
-                    MascotBrain.Clear(transform.position, points[i]))
+                    MascotBrain.Clear(transform.position, point))
                     return i;
             }
             return -1;

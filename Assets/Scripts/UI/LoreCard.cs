@@ -11,11 +11,14 @@ namespace PlayBarn
         internal const float ReadTime = 4f;
         internal const float FadeTime = 0.65f;
         private const string HistoryKey = "playbarn.lore.last";
+        private const string SeenKey = "playbarn.lore.seen";
+        private const int AllFacts = (1 << Count) - 1;
         private readonly Canvas canvas;
         private readonly CanvasGroup opacity;
         private readonly TextMeshProUGUI line;
         private readonly Material matteMaterial;
         private readonly bool remember;
+        private int seen;
         private Action startShift;
         internal float StartedAt { get; private set; }
         internal int Last { get; private set; }
@@ -26,6 +29,7 @@ namespace PlayBarn
         {
             this.remember = remember;
             Last = remember ? Mathf.Clamp(PlayerPrefs.GetInt(HistoryKey, -1), -1, Count - 1) : -1;
+            seen = remember ? PlayerPrefs.GetInt(SeenKey, 0) & AllFacts : 0;
             var layer = new GameObject("Opening lore", typeof(RectTransform));
             layer.transform.SetParent(parent, false);
             canvas = layer.AddComponent<Canvas>();
@@ -57,10 +61,11 @@ namespace PlayBarn
 
         internal void Show(float now, Action enterShift)
         {
-            Last = Pick(Last);
+            Last = Pick(ref seen, Last);
             if (remember)
             {
                 PlayerPrefs.SetInt(HistoryKey, Last);
+                PlayerPrefs.SetInt(SeenKey, seen);
                 PlayerPrefs.Save();
             }
             line.text = Fact(Last);
@@ -91,12 +96,19 @@ namespace PlayBarn
 
         internal static string Fact(int index) => Words.Get($"lore.{index}");
 
-        internal static int Pick(int last)
+        internal static int Pick(ref int seen, int last)
         {
-            if (last < 0)
-                return UnityEngine.Random.Range(0, Count);
-            int index = UnityEngine.Random.Range(0, Count - 1);
-            return index >= last ? index + 1 : index;
+            if (seen == AllFacts)
+                seen = 0;
+            int excluded = seen == 0 && last >= 0 ? 1 << last : seen;
+            Span<int> choices = stackalloc int[Count];
+            int length = 0;
+            for (int i = 0; i < Count; i++)
+                if ((excluded & (1 << i)) == 0)
+                    choices[length++] = i;
+            int next = choices[UnityEngine.Random.Range(0, length)];
+            seen |= 1 << next;
+            return next;
         }
 
         private static GameObject AddRect(string name, Transform parent, Vector2 min, Vector2 max)

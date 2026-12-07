@@ -102,19 +102,19 @@
     },
     {
       "key": "testimony.empty",
-      "value": "Evidence you collect appears here. Archived recordings are listed below."
+      "value": "NO TESTIMONY ON FILE."
     },
     {
       "key": "testimony.tape.watched",
-      "value": "SHIFT TAPE   /   VIEWED"
+      "value": "SHOW TAPE 10/86 — 41 MINUTES OF A 22 MINUTE SHOW."
     },
     {
       "key": "testimony.tape.unfiled",
-      "value": "SHIFT TAPE   /   IN THE VHS FILE"
+      "value": "SHOW TAPE 10/86 — UNFILED. WATCH IT IN THE OFFICE."
     },
     {
       "key": "testimony.tape.missing",
-      "value": "SHIFT TAPE   /   MISSING"
+      "value": "TAPE 3 OF 5 — NOT IN THE BUILDING."
     },
     {
       "key": "credits.copy",
@@ -350,7 +350,7 @@
     },
     {
       "key": "report.ended.note",
-      "value": "The remaining items are still inside. The report stays open."
+      "value": "SHIFT COMPLETE — INVENTORY INCOMPLETE. YOU ARE SCHEDULED FOR TOMORROW."
     },
     {
       "key": "report.file",
@@ -458,23 +458,23 @@
     },
     {
       "key": "beat.1.Tape",
-      "value": "The cassette label reads CAMERA 01. Someone has crossed out BIRTHDAY."
+      "value": "Show tape. Label reads 10/86. The reel is longer than the show."
     },
     {
       "key": "beat.1.Fuse",
-      "value": "The fuse is warm. The paper sleeve reads DO NOT TAKE THE SHOW OFFLINE."
+      "value": "Spare fuse. The box is missing one. Nobody logs it."
     },
     {
       "key": "beat.1.Doll",
-      "value": "The doll’s left mitten has been mended with copper wire."
+      "value": "Doll from the prize corner. It was not on the inventory last week."
     },
     {
       "key": "beat.1.Drawing",
-      "value": "One figure waits outside the barn. The rabbit is drawn on the other side of the door."
+      "value": "Drawing found behind a cabinet. Signed. Dated."
     },
     {
       "key": "beat.1.Key",
-      "value": "The key is stamped SERVICE. A child’s ribbon is tied through the bow."
+      "value": "Service key. Opens the arcade floor. Not on the public map."
     },
     {
       "key": "tape.logged",
@@ -522,11 +522,11 @@
     },
     {
       "key": "arcade.hud",
-      "value": "BARN ARCADE  /  AFTER HOURS"
+      "value": "BARN ARCADE / AFTER HOURS"
     },
     {
       "key": "arcade.clipboard",
-      "value": "BARN ARCADE  /  EVIDENCE"
+      "value": "BARN ARCADE / EVIDENCE"
     },
     {
       "key": "arcade.intro",
@@ -673,18 +673,18 @@
     {"key": "controls.action.Throw", "value": "Throw"},
     {"key": "controls.action.Brace", "value": "Brace door"},
     {"key": "controls.action.Clipboard", "value": "Clipboard"},
-    {"key": "lore.0", "value": "Barnaby was the first mascot to get his own name on the show schedule."},
-    {"key": "lore.1", "value": "Pip still remembers the sound of the workshop door closing."},
-    {"key": "lore.2", "value": "Three different maintenance numbers are stamped inside Hollow."},
-    {"key": "lore.3", "value": "Milo’s show loop ran on a separate circuit from the arcade cabinets."},
-    {"key": "lore.4", "value": "The old county map still marks the Play Barn as a livestock shed."},
-    {"key": "lore.5", "value": "A cassette marked BIRTHDAY was left in the watchman’s drawer."},
-    {"key": "lore.6", "value": "The fuse sleeve says to leave the show circuit on after closing."},
-    {"key": "lore.7", "value": "A child’s ribbon was tied through the service key’s bow."},
-    {"key": "lore.8", "value": "The ball pit opened the summer after the first birthday show."},
-    {"key": "lore.9", "value": "Pip was listed as off-site while her voice still played on the stage."},
-    {"key": "lore.10", "value": "The staff clock was seven minutes slow on closing night."},
-    {"key": "lore.11", "value": "Hollow says the voice in his speaker came from someone else."},
+    {"key": "lore.0", "value": "Milo's Play Barn opened in 1979. Four mascots, one show, every hour on the hour."},
+    {"key": "lore.1", "value": "The show loop ran on its own circuit. The arcade cabinets were never on it."},
+    {"key": "lore.2", "value": "County Road 9 had one streetlight. The barn paid for half of it."},
+    {"key": "lore.3", "value": "The watchman's job was five items and a locked door."},
+    {"key": "lore.4", "value": "In October 1986 the barn closed for renovations. The sign stayed up eleven years."},
+    {"key": "lore.5", "value": "The staff were paid through the season and never called back."},
+    {"key": "lore.6", "value": "A fuse was pulled before the shift started. Nobody wrote it down."},
+    {"key": "lore.7", "value": "The speakers cut out mid-note. The tape kept rolling."},
+    {"key": "lore.8", "value": "Four mascots were built to watch the room. Nobody asked what they kept."},
+    {"key": "lore.9", "value": "The last watchman left his notes on the noticeboard. Page four is missing."},
+    {"key": "lore.10", "value": "The arcade floor was never on the public map."},
+    {"key": "lore.11", "value": "The door opens at six. The list is always the same."},
     { "key": "testimony.video", "value": "CAMCORDER FOOTAGE   /   {0}/3 RECORDED" },
     { "key": "reel.arcade_locked", "value": "BARN ARCADE / AWAITING REEL 10/86" },
     { "key": "reel.need_evidence", "value": "File all five pieces of evidence first." },
@@ -707,6 +707,22 @@
     { "key": "reel.entry", "value": "[ {0} — {1} ]" },
     { "key": "reel.evidence.0", "value": "Milo faces the wrong way. The show repeats." },
     { "key": "reel.evidence.1", "value": "A left stage door is missing from the floor plan." },
-    { "key": "reel.evidence.2", "value": "Four figures onstage. A fifth stands behind them." }
+    { "key": "reel.evidence.2", "value": "Four figures onstage. A fifth stands behind them." },
+    {"key": "testimony.Milo", "value": "THE SHOW MUST GO ON. THE SHOW MUST GO ON. THE SHOW—"},
+    {"key": "testimony.Pip", "value": "I CAN'T SEE YOU. TURN THE LIGHT ON. I CAN'T SEE YOU."},
+    {"key": "testimony.Barnaby", "value": "SEVEN. SIX. FIVE. FOUR."},
+    {"key": "testimony.Hollow", "value": "[ 00:00:14 — NO SPEECH ]"},
+    {"key": "report.clear.note", "value": "EVIDENCE FILED — COUNTY RECORDS, 11/86. THE BARN DOES NOT REOPEN."},
+    { "key": "testimony.line", "value": "{0} / {1}" },
+    { "key": "arcade.passage_open", "value": "The lobby shutter is open. Take the passage behind the office." },
+    { "key": "arcade.footage_hint", "value": "Hold the camcorder on each marked site. The rear exit opens when all three are recorded." },
+    { "key": "arcade.site.0", "value": "LOBBY / MARKED DRAWING" },
+    { "key": "arcade.site.1", "value": "SECURITY OFFICE / MONITOR" },
+    { "key": "arcade.site.2", "value": "HAYLOFT / REAR RAIL" },
+    { "key": "arcade.exit_locked", "value": "The rear exit needs footage from all three evidence sites." },
+    { "key": "arcade.exit_opening", "value": "The rear exit is opening." },
+    { "key": "arcade.exit_open", "value": "All three sites recorded. The rear exit is open." },
+    { "key": "report.tip.Claw", "value": "Claw guards the route you were taking. Break line of sight and use a different route." },
+    { "key": "report.tip.Switch", "value": "Switch listens for movement. Let it reach the panel, then take a quiet route past it." }
   ]
 }

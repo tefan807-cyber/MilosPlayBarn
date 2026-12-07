@@ -40,14 +40,16 @@ namespace PlayBarn
         private readonly Building world;
         private readonly Dictionary<string, MarkerDef> markers = new Dictionary<string, MarkerDef>();
         private BarnArt Art => world.Art;
-        private Transform Root => world.Root;
-        public Vector3 Spawn => Position("PlayerSpawn");
-        public float SpawnYaw => markers["PlayerSpawn"].yaw;
-        public Vector3 Loft => Position("LoftWaypoint");
+        private Transform Root { get; }
+        private bool IsAnnex => Root != world.Root;
+        public Vector3 Spawn => Root.TransformPoint(Position("PlayerSpawn"));
+        public float SpawnYaw => Root.eulerAngles.y + markers["PlayerSpawn"].yaw;
+        public Vector3 Loft => Root.TransformPoint(Position("LoftWaypoint"));
 
-        public BarnArcadeLevel(Building world)
+        public BarnArcadeLevel(Building world, Transform root = null, PowerCircuit power = null)
         {
             this.world = world;
+            Root = root ?? world.Root;
             Layout layout = Read<Layout>("layout");
             var materials = LoadMaterials(Art);
             foreach (MarkerDef marker in layout.markers)
@@ -68,6 +70,8 @@ namespace PlayBarn
                 Transform shape = Art.Box(box.name, group, V(box.position), V(box.size), materials[box.material], box.collider);
                 shape.localRotation = Quaternion.Euler(V(box.rotation));
                 shape.GetComponent<MeshRenderer>().enabled = box.visible;
+                if (box.visible && box.material == "screen")
+                    power?.Register(shape.gameObject);
                 if (box.collider)
                 {
                     world.AddToNavigation(shape);
@@ -85,7 +89,8 @@ namespace PlayBarn
             foreach (LightDef light in layout.lights)
             {
                 var color = new Color(light.color[0], light.color[1], light.color[2]);
-                world.Pools.Add(V(light.position), color * Mathf.Clamp(light.intensity, 0.5f, 1.8f), light.range);
+                if (!IsAnnex)
+                    world.Pools.Add(V(light.position), color * Mathf.Clamp(light.intensity, 0.5f, 1.8f), light.range);
             }
 
             // Keep exits on the playable apron and the two balcony stairs clear.
@@ -126,9 +131,12 @@ namespace PlayBarn
 
         private void CreateDoor(DoorDef d, Dictionary<string, Material> materials, AudioClip slide)
         {
-            Transform root = BarnArt.Node(d.name, Root, V(d.position), d.yaw);
+            Vector3 at = V(d.position);
+            if (IsAnnex && (at.z < -29 || at.z > 29))
+                return; // Linked lobby and exit have dedicated gates.
+            Transform root = BarnArt.Node(d.name, Root, at, d.yaw);
             // Interior links start open so routes can traverse all three ground-floor aisles.
-            bool exterior = Mathf.Abs(root.position.x) > 39 || Mathf.Abs(root.position.z) > 29;
+            bool exterior = Mathf.Abs(at.x) > 39 || Mathf.Abs(at.z) > 29;
             float width = d.width + 0.18f;
             var door = root.gameObject.AddComponent<BarnManualDoor>();
             door.startsOpen = !exterior || d.startsOpen;
@@ -173,6 +181,13 @@ namespace PlayBarn
         private void AddObjectives()
         {
             var props = new BarnProps(world);
+            if (IsAnnex)
+            {
+                props.CrateHide(Root, new Vector3(-25, 0, 26), 0);
+                props.Curtain(Root, new Vector3(33, 0, -27), 0);
+                LimitAprons();
+                return;
+            }
             props.Pickup(Root, Evidence.Tape, new Vector3(36, 1.08f, -3));
             props.Pickup(Root, Evidence.Fuse, new Vector3(-10, 1.10f, 22));
             props.Pickup(Root, Evidence.Key, Loft + Vector3.up * 0.38f);
@@ -189,7 +204,8 @@ namespace PlayBarn
 
         private void LimitAprons()
         {
-            Apron(0, -33, 16, 6, 0, -1);
+            if (!IsAnnex)
+                Apron(0, -33, 16, 6, 0, -1);
             Apron(27, 33, 12, 6, 0, 1);
             Apron(-43, -12, 6, 10, -1, 0);
             Apron(43, 0, 6, 8, 1, 0);
@@ -253,9 +269,9 @@ namespace PlayBarn
         private MascotPatrol Route(Mascot mascot, params Vector3[] points)
         {
             var stops = new Vector3[points.Length + 1];
-            stops[0] = FloorAt(Position(mascot + "Spawn"));
+            stops[0] = FloorAt(Root.TransformPoint(Position(mascot + "Spawn")));
             for (int i = 0; i < points.Length; i++)
-                stops[i + 1] = FloorAt(points[i]);
+                stops[i + 1] = FloorAt(Root.TransformPoint(points[i]));
             return new MascotPatrol(mascot, stops);
         }
 

@@ -30,6 +30,8 @@ namespace PlayBarn
         public BarnSettings settings = new BarnSettings();
 
         internal bool ArcadeReelUnlocked => (reelPins & ReelAnomalies.All) == ReelAnomalies.All;
+        internal bool ArcadeTestimoniesFiled => (endings & 1) != 0;
+        internal void FileArcadeTestimonies() => endings |= 1;
         internal bool HasReelPin(int cue) => (reelPins & (1 << cue)) != 0;
         internal void PinReelFrame(int cue) => reelPins |= 1 << cue;
 

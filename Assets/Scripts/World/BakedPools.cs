@@ -23,6 +23,10 @@ namespace PlayBarn
         private static readonly int TextureId = Shader.PropertyToID("_BarnAtlas");
         private static readonly int BoundsId = Shader.PropertyToID("_BarnBounds");
         private static readonly int PowerId = Shader.PropertyToID("_BarnPower");
+        private static readonly int AnnexTextureId = Shader.PropertyToID("_BarnAnnexAtlas");
+        private static readonly int AnnexBoundsId = Shader.PropertyToID("_BarnAnnexBounds");
+        private static readonly int AnnexOriginId = Shader.PropertyToID("_BarnAnnexOrigin");
+        private static readonly int AnnexPowerId = Shader.PropertyToID("_BarnAnnexPower");
         private static readonly int WingBoundsId = Shader.PropertyToID("_BarnWingBounds");
         private static readonly Dictionary<int, Texture2D> cache = new Dictionary<int, Texture2D>();
         private const int Width = 280;
@@ -43,6 +47,8 @@ namespace PlayBarn
         private readonly List<Pool> pools = new List<Pool>();
         private Vector4 map = OriginalMap;
         private Vector4 power = Vector4.one;
+        private Vector3? annexOrigin;
+        private bool annexPowered = true;
 
         private static readonly Vector4 ArcadeMap = new Vector4(-48, -38, 1f / 96f, 1f / 76f);
         private static readonly Vector4[] ArcadeWingBounds =
@@ -51,6 +57,7 @@ namespace PlayBarn
             new Vector4(-40, 12, 40, 36), new Vector4(-46, -30, -23, 12)
         };
         private static Vector4[] activeWingBounds = WingBounds;
+        private static bool annexAttached;
 
         internal bool UsesPrebaked { get; private set; }
 
@@ -58,8 +65,12 @@ namespace PlayBarn
 
         public void Add(Vector3 position, Color color, float radius) => pools.Add(new Pool(position, color, radius));
 
+        internal void AttachArcade(Vector3 origin) => annexOrigin = origin;
+
         internal static int WingAt(Vector3 position)
         {
+            if (annexAttached && position.z < ArcadeAnnex.EntranceZ)
+                return 4;
             for (int index = 0; index < activeWingBounds.Length; index++)
             {
                 Vector4 bounds = activeWingBounds[index];
@@ -88,13 +99,29 @@ namespace PlayBarn
             Shader.SetGlobalTexture(TextureId, atlas);
             Shader.SetGlobalVector(PowerId, power);
             Shader.SetGlobalVectorArray(WingBoundsId, activeWingBounds);
+            annexAttached = annexOrigin.HasValue;
+            if (annexOrigin is Vector3 origin)
+            {
+                Shader.SetGlobalTexture(AnnexTextureId, Resources.Load<Texture2D>(ResourcePath(2)));
+                Shader.SetGlobalVector(AnnexBoundsId, ArcadeMap);
+                Shader.SetGlobalVector(AnnexOriginId, new Vector4(origin.x, origin.z, ArcadeAnnex.EntranceZ, 1));
+                Shader.SetGlobalFloat(AnnexPowerId, annexPowered ? 1 : 0);
+            }
+            else
+                Shader.SetGlobalVector(AnnexOriginId, Vector4.zero);
             Debug.Log($"BAKE_MS {milliseconds}");
             Debug.Log($"LIGHT_ATLAS {layout} {(UsesPrebaked ? "prebaked" : "runtime")}");
         }
 
-        public void Blackout(int wing)
+        internal void SetPower(int wing, bool on)
         {
-            power[wing] = 0;
+            if (wing == 4)
+            {
+                annexPowered = on;
+                Shader.SetGlobalFloat(AnnexPowerId, on ? 1 : 0);
+                return;
+            }
+            power[wing] = on ? 1 : 0;
             Shader.SetGlobalVector(PowerId, power);
         }
 

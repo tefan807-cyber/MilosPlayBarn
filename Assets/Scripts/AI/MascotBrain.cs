@@ -242,7 +242,7 @@ namespace PlayBarn
                 return true;
             }
             // In Barn Arcade, the clown walks his route between unseen advances.
-            return !Game.IsBarnArcade;
+            return !Game.IsArcadeWing(Owner.transform.position);
         }
 
         internal override void EndVisualChase()
