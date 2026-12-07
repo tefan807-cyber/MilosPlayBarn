@@ -126,7 +126,7 @@ namespace PlayBarn
         private void Think(float now, FirstPerson player)
         {
             foreach (BarnArcadeDoor door in world.SlideDoors)
-                door.AllowMascotThrough(transform.position, WingDoor.BarSeconds);
+                door.AllowMascotThrough(transform.position, WingDoor.DefaultBarSeconds);
 
             if (Kind == ArcadeStatueKind.Switch && !panelIntroDone)
             {

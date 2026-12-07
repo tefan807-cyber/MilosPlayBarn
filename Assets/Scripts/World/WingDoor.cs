@@ -12,7 +12,16 @@ namespace PlayBarn
             Words.Get(IsOpen ? "door.close" : "door.open");
         public override string AlternatePrompt => IsBarred ? string.Empty : Words.Get("door.bar");
 
-        internal const float BarSeconds = 6f;
+        internal const float DefaultBarSeconds = 6f;
+        [SerializeField, Min(0.1f)] private float barSeconds = DefaultBarSeconds;
+        internal float BarSeconds => barSeconds;
+        internal static float ReadDuration(WingDoor door)
+        {
+            if (door != null && door.BarSeconds > 0f)
+                return door.BarSeconds;
+            Debug.LogWarning("Missing door brace duration. Using six seconds.");
+            return DefaultBarSeconds;
+        }
         private BarnGame game;
         private Transform hinge;
         private Transform brace;

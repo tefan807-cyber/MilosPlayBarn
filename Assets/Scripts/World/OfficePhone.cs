@@ -77,6 +77,8 @@ namespace PlayBarn
             if (elapsed < 0 || elapsed >= Lines * LineSeconds)
                 return string.Empty;
             int line = (int)(elapsed / LineSeconds);
+            if (!officeCall && line == 5)
+                return Words.Format("phone.call.1.5", WingDoor.ReadDuration(game.World.NearestDoor(transform.position)));
             return Words.Get($"phone.call.{(officeCall ? 2 : 1)}.{line}");
         }
 

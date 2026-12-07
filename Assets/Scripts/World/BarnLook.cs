@@ -18,9 +18,9 @@ namespace PlayBarn
         {
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = BarnArt.Color(0x131615);
-            RenderSettings.ambientIntensity = 0.10f;
-            Shader.SetGlobalVector("_BarnAmbient", new Vector4(0.011f, 0.014f, 0.012f, 0));
+            RenderSettings.ambientLight = Color.black;
+            RenderSettings.ambientIntensity = 0f;
+            Shader.SetGlobalVector("_BarnAmbient", Vector4.zero);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogColor = BarnArt.Color(0x171b18);
@@ -32,6 +32,7 @@ namespace PlayBarn
             volume.sharedProfile = profile;
 
             color = profile.Add<ColorAdjustments>(true);
+            color.colorFilter.value = BarnArt.Color(0xffefd9);
             color.saturation.value = -5;
             color.contrast.value = 15;
             color.postExposure.value = -0.10f;
@@ -68,9 +69,9 @@ namespace PlayBarn
             if (arcade == enabled)
                 return;
             arcade = enabled;
-            color.colorFilter.value = enabled ? BarnArt.Color(0xffe8ce) : Color.white;
+            color.colorFilter.value = enabled ? BarnArt.Color(0xffe8ce) : BarnArt.Color(0xffefd9);
             color.postExposure.value = enabled ? -0.22f : -0.10f;
-            vignette.intensity.value = enabled ? 0.48f : 0.25f;
+            vignette.intensity.value = enabled ? 0.28f : 0.25f;
             vignette.smoothness.value = enabled ? 0.57f : 0.53f;
             grain.intensity.value = enabled ? 0.08f : 0.065f;
             bloom.intensity.value = enabled ? 0.035f : 0.065f;

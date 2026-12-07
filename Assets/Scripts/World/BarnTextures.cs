@@ -19,6 +19,21 @@ namespace PlayBarn
             if (surfaces.TryGetValue(name, out Texture2D texture))
                 return texture;
 
+            string surface = name switch
+            {
+                "Plaster" => "Concrete",
+                "Terrazzo" => "Checker",
+                "Steel" => "Rust",
+                "Fabric" or "Carpet" => "Fabric",
+                _ => null
+            };
+            if (surface != null)
+            {
+                string path = "BarnArcade/Atmosphere/" + surface;
+                detail = Resources.Load<Texture2D>(path + "Detail");
+                return Resources.Load<Texture2D>(path);
+            }
+
             // Same seed per material makes load order irrelevant.
             var random = new Random(Seed);
             float[] height = name switch

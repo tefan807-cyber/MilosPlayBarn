@@ -14,6 +14,33 @@ namespace PlayBarn
         private readonly NoiseSystem noise;
         private readonly Actor[] actors = new Actor[4];
         private readonly HideSpot loftLocker;
+        private readonly HideSpot vent;
+        private float nextVent = 55f;
+        private float ventArrival;
+        private float pipPressure;
+        private float previousTick;
+        internal bool VentOccupied => ventArrival > 0f;
+
+        internal void PurgeVent()
+        {
+            if (!VentOccupied) return;
+            ventArrival = 0f;
+            Actor barnaby = actors[(int)Mascot.Barnaby];
+            vent?.SetDoor(false);
+            barnaby.Agent.Warp(barnaby.Stops[0]);
+            barnaby.Agent.isStopped = false;
+            nextVent = night.Elapsed + 49f;
+            Resume(actors[(int)Mascot.Barnaby]);
+            game.Audio.Play("switch", game.Player.transform.position, 0.7f);
+        }
+
+        internal void CallMiloAway()
+        {
+            Actor milo = actors[(int)Mascot.Milo];
+            if (night.DoorClosed && milo.Intent == Intent.Doorstep && night.Cameras.Channel == 0)
+                Resume(milo);
+        }
+
         private float nextThink;
         private float nextMiloWatch = 41f;
         private float nextHollowReaction = 17f;
@@ -47,6 +74,7 @@ namespace PlayBarn
             this.game = game;
             this.night = night;
             loftLocker = locker;
+            vent = game.World.Hides.Find(spot => spot.Kind == "vent");
             ArcadeAnnex annex = game.World.Annex;
             Add(Mascot.Barnaby, 1.08f, 8f, 4.2f, annex.Point(new Vector3(8, 3.5f, 9.55f)),
                 annex.Point(new Vector3(-2, 3.5f, 9.47f)), annex.Point(new Vector3(-12.1f, 3.5f, 9.5f)),
@@ -86,17 +114,48 @@ namespace PlayBarn
         internal void Tick(float elapsed)
         {
             Actor pip = actors[(int)Mascot.Pip];
+            bool watched = night.Powered && night.Cameras.Channel == OfficeCameras.Aisle;
+            float delta = elapsed - previousTick;
+            previousTick = elapsed;
+            if (!game.TestMode)
+            {
+                pipPressure = Mathf.Max(0, pipPressure + delta * (watched ? -2f : 1f));
+                if (pipPressure >= 65f)
+                {
+                    game.Caught(pip.Statue);
+                    return;
+                }
+                Actor barnaby = actors[(int)Mascot.Barnaby];
+                if (!VentOccupied && elapsed >= nextVent && barnaby.Agent.isOnNavMesh)
+                {
+                    ventArrival = elapsed + 9f;
+                    if (vent != null && NavMesh.SamplePosition(vent.SearchPoint, out NavMeshHit entry, 2f, NavMesh.AllAreas))
+                    {
+                        barnaby.Agent.Warp(entry.position);
+                        vent.SetDoor(true);
+                    }
+                    barnaby.Agent.isStopped = true;
+                    barnaby.Statue.Voice.BeginEncounter();
+                    game.Audio.Play("fabric", game.Player.transform.position, 0.7f);
+                }
+                if (VentOccupied && elapsed >= ventArrival)
+                {
+                    barnaby.Agent.Warp(Inside);
+                    game.Caught(barnaby.Statue);
+                    return;
+                }
+            }
             bool lit = night.Cameras.TorchCovers(pip.Statue.Rig.Face);
             pip.Statue.Rig.SetModelVisible(lit);
-            if (pip.Agent.isOnNavMesh && pip.Agent.isStopped != lit)
-                pip.Agent.isStopped = lit;
+            if (pip.Agent.isOnNavMesh && pip.Agent.isStopped != watched)
+                pip.Agent.isStopped = watched;
 
             if (elapsed < nextThink)
                 return;
             nextThink = elapsed + 0.13f;
             foreach (Actor actor in actors)
             {
-                if (actor.Agent.isOnNavMesh)
+                if (actor.Agent.isOnNavMesh && !(VentOccupied && actor.Statue.Id == Mascot.Barnaby))
                     Think(actor, elapsed);
                 if (!game.IsPlaying)
                     break;
@@ -133,6 +192,13 @@ namespace PlayBarn
                 }
                 if (elapsed >= actor.Until)
                     Resume(actor);
+                return;
+            }
+            if (!game.TestMode && id == Mascot.Milo && actor.Intent == Intent.Doorstep &&
+                night.DoorClosed && elapsed >= actor.Until)
+            {
+                night.ForceDoorOpen();
+                Begin(actor, Intent.Enter, Inside, 1.76f, elapsed + 5f);
                 return;
             }
             if (game.TestMode || elapsed >= actor.Until)
@@ -210,6 +276,10 @@ namespace PlayBarn
 
         internal void ClearThreats()
         {
+            pipPressure = 0;
+            if (VentOccupied) PurgeVent();
+            ventArrival = 0;
+            nextVent = night.Elapsed + 49f;
             foreach (Actor actor in actors)
                 if (actor.Intent >= Intent.Watch)
                 {

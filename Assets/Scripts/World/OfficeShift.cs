@@ -67,6 +67,8 @@ namespace PlayBarn
                 Cycle(right ? 1 : -1);
             if (keys.Pressed(WatchAction.Use))
                 ToggleDoor();
+            if (Powered && keys.Pressed(WatchAction.Brace))
+                Patrols.PurgeVent();
             if (keys.Pressed(WatchAction.Torch) && Powered)
                 Cameras.ToggleTorch();
             if (keys.Pressed(WatchAction.Video))
@@ -83,12 +85,14 @@ namespace PlayBarn
             if (!Powered || channel == Cameras.Channel || channel < 0 || channel >= OfficeCameras.Count)
                 return;
             Cameras.Select(channel);
+            Patrols.CallMiloAway();
             camcorder.RecordMonitor(0, false);
             game.Audio.Play("switch", game.World.Deck.ScreenCenter, 0.35f);
             game.Noise.Emit(game.World.Deck.ScreenCenter, 6.8f);
             Spend(ChannelCost);
         }
 
+        internal void ForceDoorOpen() => door.SetOfficeLatch(false);
         internal void ToggleDoor()
         {
             if (Powered)

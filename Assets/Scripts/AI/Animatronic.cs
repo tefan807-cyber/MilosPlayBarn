@@ -268,6 +268,9 @@ namespace PlayBarn
         {
             FirstPerson player = game.Player;
             bool visible = CanSee(player);
+            if ((transform.position - player.transform.position).sqrMagnitude <= 36f &&
+                game.Save.RecordEncounter(Id, false))
+                game.Store();
             if (!visible && State != MascotState.Chase && Brain.Control(player, out bool caught))
             {
                 if (game.IsArcadeWing(transform.position))

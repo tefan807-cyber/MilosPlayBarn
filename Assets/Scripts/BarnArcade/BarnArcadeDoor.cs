@@ -33,7 +33,7 @@ namespace PlayBarn
         {
             if (IsBarred || !game.Tools.ConsumeBar())
                 return;
-            barredUntil = Time.time + WingDoor.BarSeconds;
+            barredUntil = Time.time + WingDoor.DefaultBarSeconds;
             lastPry = float.NegativeInfinity;
             door.SetOpen(false);
             game.Audio.Play("bar", transform.position, 0.96f);
@@ -47,7 +47,7 @@ namespace PlayBarn
                 return;
             if (IsBarred)
             {
-                if (braceDelay >= WingDoor.BarSeconds)
+                if (braceDelay >= WingDoor.DefaultBarSeconds)
                     return;
                 if (Time.time - lastPry > 0.85f)
                     pryStart = Time.time;

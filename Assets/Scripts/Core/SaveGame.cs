@@ -27,6 +27,15 @@ namespace PlayBarn
         public int endings;
         public int filedEvidence;
         public int reelPins;
+        public int approaches, catches;
+        internal bool RecordEncounter(Mascot mascot, bool caught)
+        {
+            int bit = 1 << (int)mascot;
+            if (((caught ? catches : approaches) & bit) != 0) return false;
+            if (caught) catches |= bit;
+            else approaches |= bit;
+            return true;
+        }
         public BarnSettings settings = new BarnSettings();
 
         internal bool ArcadeReelUnlocked => (reelPins & ReelAnomalies.All) == ReelAnomalies.All;

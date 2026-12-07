@@ -292,7 +292,7 @@ namespace PlayBarn
             Require(game.IsPlaying && game.Objectives.Count == 0 && game.Tools.Bars == 3 &&
                     game.Tools.Remaining == 3 && game.World.Power[0].On && game.Player.Torch.Charge == 1,
                 "Retry carried transient state into the fresh night.");
-            Require(Mathf.Approximately(game.Player.View.fieldOfView, 71) &&
+            Require(Mathf.Approximately(game.Player.View.fieldOfView, 62) &&
                     (game.Player.transform.position - ArcadeFloor.Start).sqrMagnitude < 0.0001f,
                 "Retry did not restore the regular camera and starting position.");
             game.EndFromExit();
@@ -463,7 +463,7 @@ namespace PlayBarn
             for (int index = 0; index < count; index++)
             {
                 double starts = phone.PlaybackAt + index * OfficePhone.LineSeconds;
-                string expected = Words.Get($"phone.call.{call}.{index}");
+                string expected = call == 1 && index == 5 ? Words.Format("phone.call.1.5", 6) : Words.Get($"phone.call.{call}.{index}");
                 Require(phone.LineAt(starts + 0.001) == expected &&
                         phone.LineAt(starts + OfficePhone.LineSeconds - 0.001) == expected,
                     $"Call {call} line {index + 1} was not held for four seconds.");
@@ -574,10 +574,10 @@ namespace PlayBarn
             office.Select(1);
             office.Cameras.ToggleTorch();
             office.Advance(0);
-            Require(pipRenderer.enabled, "The aisle torch did not reveal Pip in his normal patrol lane.");
+            Require(pip.GetComponent<NavMeshAgent>().isStopped && pipRenderer.enabled, "The aisle torch did not reveal Pip in his normal patrol lane.");
             office.Select(0);
             office.Advance(0);
-            Require(!pipRenderer.enabled, "Pip was rendered on another camera.");
+            Require(!pip.GetComponent<NavMeshAgent>().isStopped && !pipRenderer.enabled, "Pip was rendered on another camera.");
             var hollow = patrols.Statue(Mascot.Hollow);
             WarpOfficeActor(hollow, new Vector3(4.52f, 0, 6));
             office.Advance(18f);
@@ -1069,7 +1069,7 @@ namespace PlayBarn
                     "The door did not open after the brace released.");
             }
 
-            Require(BarnUI.DeathTip(Mascot.Hollow).Contains("6 seconds"), "Hollow's death tip reported the wrong duration.");
+            Require(BarnUI.DeathTip(Mascot.Hollow, game.World.Doors.Count > 0 ? game.World.Doors[0] : null).Contains("6 seconds"), "Hollow's death tip reported the wrong duration.");
             Debug.Log("MUSE_BRACE_SIX_SECONDS_OK");
         }
 
@@ -1663,7 +1663,7 @@ namespace PlayBarn
             while (game.Mode == GameMode.Caught && Time.realtimeSinceStartup < deadline)
                 yield return null;
             Require(game.Mode == GameMode.Dead, "The scare never advanced to the death screen for " + actor.Id);
-            Require(game.LastMascot == actor.Id && !string.IsNullOrWhiteSpace(BarnUI.DeathTip(actor.Id)),
+            Require(game.LastMascot == actor.Id && !string.IsNullOrWhiteSpace(BarnUI.DeathTip(actor.Id, game.CaptureDoor)),
                 "The death screen did not have counterplay for " + actor.Id);
             Debug.Log("DEATH_GUIDE_OK " + actor.Id);
             float guideUntil = Time.realtimeSinceStartup +

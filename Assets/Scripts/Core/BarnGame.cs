@@ -34,6 +34,7 @@ namespace PlayBarn
         public float ScareProgress => pipScare != null ? pipScare.Progress : arcadeScare?.Progress ?? scare?.Progress ?? 0;
         public float ScareFade { get; internal set; }
         public string ReportLine { get; private set; }
+        internal WingDoor CaptureDoor { get; private set; }
         public Mascot? LastMascot { get; private set; }
         internal ArcadeStatueKind? LastStatue { get; private set; }
         public bool IsSmokeTest { get; private set; }
@@ -469,6 +470,9 @@ namespace PlayBarn
             if (!IsPlaying || TestMode)
                 return;
 
+            if (Office == null && Save.RecordEncounter(mascot.Id, true))
+                Store();
+            CaptureDoor = World.NearestDoor(mascot.transform.position);
             LastMascot = mascot.Id;
             BeginCapture();
             foreach (Animatronic actor in World.Root.GetComponentsInChildren<Animatronic>(true))

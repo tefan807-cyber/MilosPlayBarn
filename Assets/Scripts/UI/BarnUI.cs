@@ -240,14 +240,17 @@ namespace PlayBarn
             Type(new Rect(43, 145, 390, 24), Words.Format("phone.seated_replay", Keys.Label(WatchAction.Clipboard)),
                 mono, Dim, 14);
 
-            if (night.Elapsed >= game.World.Phone.Lines * OfficePhone.LineSeconds)
+            if (night.Powered && Button(new Rect(width - 292, height - 240, 252, 45),
+                (night.Patrols.VentOccupied ? "VENT RATTLING — PURGE " : "VENT PURGE ") + Keys.Label(WatchAction.Brace)))
+                night.Patrols.PurgeVent();
             {
-                var guide = new Rect(width - 361, 36, 321, 120);
+                var guide = new Rect(width - 361, 36, 321, 161);
                 Fill(guide, WithAlpha(Ink, 0.89f));
                 Copy(guide.x + 15, guide.y + 8, 292, 20, "office.guide.cameras", mono, Ivory, 14);
                 Copy(guide.x + 15, guide.y + 29, 292, 20, "office.guide.battery", mono, Ivory, 14);
                 Copy(guide.x + 15, guide.y + 50, 292, 20, "office.guide.door", mono, Ivory, 14);
-                Copy(guide.x + 15, guide.y + 78, 292, 31, "office.guide.objective", mono, Green, 14);
+                Type(new Rect(guide.x + 15, guide.y + 73, 300, 36), "Watch the aisle to freeze Pip. Purge Barnaby’s vent.", paragraph, Ivory, 14);
+                Copy(guide.x + 15, guide.y + 119, 292, 31, "office.guide.objective", mono, Green, 14);
             }
 
             float panelWidth = 970;
@@ -602,6 +605,7 @@ namespace PlayBarn
             return value;
         }
 
+        private Vector2 testimonyScroll;
         private void Testimony()
         {
             Rect panel = Panel(820, 793);
@@ -610,7 +614,24 @@ namespace PlayBarn
             int slot = game.World.Annex == null ? game.EvidenceSlot : game.Night;
             Copy(x, y, 740, 28, "testimony.label", mono, Brass);
             Copy(x, y + 25, 740, 72, "menu.testimony", display, Ivory);
-            float row = y + 108;
+            testimonyScroll = GUI.BeginScrollView(new Rect(x, y + 108, 740, 475), testimonyScroll, new Rect(0, 0, 710, 780));
+            float panelX = x;
+            x = 0;
+            float row = 0;
+            foreach (Mascot mascot in System.Enum.GetValues(typeof(Mascot)))
+            {
+                int bit = 1 << (int)mascot;
+                if ((game.Save.approaches & bit) != 0)
+                {
+                    Type(new Rect(x, row, 700, 24), $"{mascot} approached the player.", paragraph, Ivory, 16);
+                    row += 24;
+                }
+                if ((game.Save.catches & bit) != 0)
+                {
+                    Type(new Rect(x, row, 700, 24), $"{mascot} caught the player.", paragraph, Ivory, 16);
+                    row += 24;
+                }
+            }
             for (int index = 0; index < ObjectiveTracker.Total; index++)
             {
                 var item = (Evidence)index;
@@ -637,13 +658,15 @@ namespace PlayBarn
                     row += 30;
                 }
             }
-            else
+            else if (row == 0)
                 Copy(x, row + 5, 740, 32, "testimony.empty", paragraph, Dim);
 
             string tape = game.Save.HasTape(slot) ? "testimony.tape.watched" :
                 game.Save.TapeUnlocked(slot) ? "testimony.tape.unfiled" : "testimony.tape.missing";
             if (game.Save.OfficeEvidenceFiled)
                 Copy(x, row + 5, 740, 26, "office.archive", paragraph, Green, 16);
+            GUI.EndScrollView();
+            x = panelX;
             Copy(x, y + 594, 740, 28, tape, mono, Green);
             int footageSlot = game.World.Annex?.Open == true ? 2 : game.EvidenceSlot;
             Type(new Rect(x, y + 622, 740, 26), Words.Format("testimony.video", game.Save.RecordingCount(footageSlot)),
@@ -690,7 +713,7 @@ namespace PlayBarn
                 Fill(new Rect(x, y + 216, 2, 99), Brass);
                 Type(new Rect(x + 16, y + 228, 610, 21),
                     Words.Format("report.tip.header", (killer?.ToString() ?? statue.ToString()).ToUpperInvariant()), mono, Brass);
-                string tip = killer is Mascot mascot ? DeathTip(mascot) : Words.Get($"report.tip.{statue}");
+                string tip = killer is Mascot mascot ? DeathTip(mascot, game.CaptureDoor) : Words.Get($"report.tip.{statue}");
                 Type(new Rect(x + 16, y + 257, 607, 51), tip, paragraph, Ivory);
             }
             string check = game.Office != null
@@ -713,11 +736,11 @@ namespace PlayBarn
                 game.ReturnToTitle();
         }
 
-        internal static string DeathTip(Mascot mascot) => mascot switch
+        internal static string DeathTip(Mascot mascot, WingDoor door = null) => mascot switch
         {
             Mascot.Barnaby => Words.Get("report.tip.Barnaby"),
             Mascot.Pip => Words.Get("report.tip.Pip"),
-            Mascot.Hollow => Words.Format("report.tip.Hollow", WingDoor.BarSeconds),
+            Mascot.Hollow => Words.Format("report.tip.Hollow", WingDoor.ReadDuration(door)),
             Mascot.Milo => Words.Get("report.tip.Milo"),
             _ => throw new System.ArgumentOutOfRangeException(nameof(mascot))
         };

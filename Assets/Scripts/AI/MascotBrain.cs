@@ -13,7 +13,7 @@ namespace PlayBarn
         public float Persistence { get; }
         public float TorchRange { get; }
         internal virtual float SpotAngle => 53;
-        internal virtual float BraceDelay => WingDoor.BarSeconds;
+        internal virtual float BraceDelay => float.PositiveInfinity;
         internal virtual bool OpensDoors => true;
         internal virtual bool ChecksHiding => false;
         protected virtual float ZoneLead => 0;
