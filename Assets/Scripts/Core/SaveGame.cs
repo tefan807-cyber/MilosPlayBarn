@@ -26,7 +26,12 @@ namespace PlayBarn
         public int clearedNights;
         public int endings;
         public int filedEvidence;
+        public int reelPins;
         public BarnSettings settings = new BarnSettings();
+
+        internal bool ArcadeReelUnlocked => (reelPins & ReelAnomalies.All) == ReelAnomalies.All;
+        internal bool HasReelPin(int cue) => (reelPins & (1 << cue)) != 0;
+        internal void PinReelFrame(int cue) => reelPins |= 1 << cue;
 
         private static string SavePath => Path.Combine(Application.persistentDataPath, "watchman.json");
 

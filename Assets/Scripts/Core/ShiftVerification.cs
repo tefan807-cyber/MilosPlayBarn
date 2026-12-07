@@ -85,6 +85,13 @@ namespace PlayBarn
                 yield break;
             }
 
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnReelSmoke") >= 0)
+            {
+                foreach (object frame in VerifyOfficeReel(game))
+                    yield return frame;
+                yield break;
+            }
+
             Require(game.Mode == GameMode.Title, "The title screen did not initialize.");
             Vector3 vista = game.Player.View.transform.position;
             yield return null;
@@ -204,14 +211,8 @@ namespace PlayBarn
             Require(game.Mode == GameMode.ShiftEnded && game.Save.clearedNights == 0,
                 "Early exit should file an incomplete inventory.");
 
-            game.StartNight(1);
-            drawer = game.World.Root.GetComponentInChildren<Drawer>();
-            drawer.Use(game.Player);
-            foreach (EvidencePickup item in game.World.Evidence)
-                item.Use(game.Player);
-            Require(game.Mode == GameMode.ShiftClear && game.Objectives.Count == 5 &&
-                    game.Save.clearedNights == 1 && game.Save.TapeUnlocked(1),
-                "Collecting the complete inventory did not clear and persist the shift.");
+            foreach (object frame in VerifyOfficeReel(game))
+                yield return frame;
 
             string saveFile = Path.Combine(Path.GetTempPath(), "milos-play-barn-smoke-" + Guid.NewGuid() + ".json");
             try
@@ -220,14 +221,14 @@ namespace PlayBarn
                 game.Save.Write(saveFile);
                 SaveGame fromDisk = SaveGame.Load(saveFile);
                 Require(fromDisk.clearedNights == game.Save.clearedNights && fromDisk.settings.invertY &&
-                        fromDisk.TapeUnlocked(1), "Saving and reloading changed recorded progress.");
+                        fromDisk.TapeUnlocked(1) && fromDisk.HasTape(1) && fromDisk.ArcadeReelUnlocked,
+                    "Saving and reloading changed recorded progress or the reel archive.");
             }
             finally
             {
                 File.Delete(saveFile);
             }
 
-            game.StartBarnArcade();
             yield return null;
             Require(game.World.Pools.UsesPrebaked, "Barn Arcade did not load its baked static lighting.");
             Require(FirstPerson.SurfaceUnderfoot(new Vector3(0, 0, -33)) == Surface.Dirt,
@@ -309,6 +310,130 @@ namespace PlayBarn
                 controls.Reset();
             }
             Debug.Log("CONTROLS_BINDINGS_OK");
+        }
+
+        private static IEnumerable VerifyOfficeReel(BarnGame game)
+        {
+            if (game.Mode == GameMode.Title)
+            {
+                game.PlayFromTitle(true);
+                Require(game.Mode == GameMode.Title, "The title shortcut bypassed the evidence reel.");
+            }
+            game.StartNight(1);
+            var deck = game.World.Deck;
+            var reel = deck.Reel;
+            var breaker = game.World.ArcadeAccess;
+            FirstPerson player = game.Player;
+            bool graphical = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+            deck.Use(player);
+            Require(!reel.Inserted && !breaker.AccessLampOn && !game.TryEnterArcade(breaker),
+                "The tape or wing opened before the five collectibles.");
+
+            game.World.Root.GetComponentInChildren<Drawer>().Use(player);
+            foreach (EvidencePickup item in game.World.Evidence)
+                item.Use(player);
+            Require(game.IsPlaying && game.Objectives.Count == 5 && game.Save.clearedNights == 0 &&
+                    !game.Save.ArcadeReelUnlocked && !breaker.AccessLampOn &&
+                    game.ClipboardFooter == "reel.clipboard",
+                "The five items did not lead to the office tape.");
+
+            player.enabled = false;
+            AimAtReel(player, deck);
+            Require(Physics.Raycast(player.Eyes, player.View.transform.forward, out RaycastHit hit, 2.25f,
+                    BarnLayers.Occlusion, QueryTriggerInteraction.Ignore) &&
+                    hit.collider.GetComponentInParent<VhsDeck>() == deck,
+                "The existing office deck could not be targeted through the interaction ray.");
+            deck.Use(player);
+            Require(reel.Inserted && reel.Playing && deck.Reviewing, "The office deck did not start the reel.");
+            deck.UpdateReel(1.5f);
+            float progress = reel.Position;
+            Require(progress > 30 && progress < 80, "The reel time did not advance in compressed playback.");
+            deck.Alternate(player);
+            Require(game.Save.reelPins == 0, "Playback unexpectedly pinned a frame.");
+
+            player.Unhide(new Vector3(4, 0, 1), 0);
+            deck.UpdateReel(3);
+            Require(reel.Position == progress && reel.Playing, "Leaving the office advanced or reset the reel.");
+            AimAtReel(player, deck);
+            deck.UpdateReel(0.5f);
+            Require(reel.Position > progress && reel.Playing, "Returning did not resume the same reel.");
+            deck.Use(player);
+            progress = reel.Position;
+            deck.UpdateReel(5);
+            Require(!reel.Playing && reel.Position == progress, "Interact did not pause playback.");
+            reel.Scrub(-1, 0.2f);
+            Require(reel.Position < progress, "Rewind did not move backward.");
+            deck.Alternate(player);
+            Require(game.Save.reelPins == 0 && !breaker.AccessLampOn, "A regular frame unlocked the breaker.");
+
+            for (int cue = 0; cue < ReelAnomalies.Count; cue++)
+            {
+                float delta = ReelAnomalies.Timecode(cue) - reel.Position;
+                reel.Scrub(Mathf.Sign(delta), Mathf.Abs(delta) / OfficeReel.ScrubSpeed);
+                deck.UpdateReel(0);
+                Require(reel.CanPin && reel.Candidate == cue, "The requested timecode did not expose its anomaly.");
+                if (graphical)
+                    for (int frame = 0; frame < 4; frame++)
+                        yield return null;
+                Debug.Log("REEL_FRAME_READY " + ReelAnomalies.Clock(reel.Position + 0.01f));
+                float frameUntil = Time.unscaledTime + (graphical ? 1.4f : 0);
+                while (Time.unscaledTime < frameUntil)
+                    yield return null;
+
+                deck.Alternate(player);
+                string entry = ReelAnomalies.ArchiveEntry(cue);
+                Require(game.Save.HasReelPin(cue) && entry.StartsWith("[ " + ReelAnomalies.Clock(
+                        ReelAnomalies.Timecode(cue)) + " — ", StringComparison.Ordinal) && entry.EndsWith(" ]", StringComparison.Ordinal),
+                    "An anomaly was not filed with the canonical timecode and brackets.");
+                if (cue < ReelAnomalies.Count - 1)
+                {
+                    deck.Alternate(player);
+                    Require(!reel.CanPin && !breaker.AccessLampOn && !game.Save.ArcadeReelUnlocked,
+                        "An incomplete reel or a duplicate pin unlocked the arcade.");
+                }
+            }
+
+            Require(reel.Ready && game.Save.HasTape(1) && breaker.AccessLampOn &&
+                    game.Objectives.Count == 5 && game.IsPlaying && !game.IsBarnArcade &&
+                    Words.Get(game.ClipboardFooter) == "THE ARCADE FLOOR — REEL 10/86",
+                "Pinning all three did not light the Arcade Floor breaker.");
+            if (graphical)
+                for (int frame = 0; frame < 4; frame++)
+                    yield return null;
+            Debug.Log("REEL_ARCADE_PREVIEW_READY");
+            float previewUntil = Time.unscaledTime + (graphical ? 1.4f : 0);
+            while (Time.unscaledTime < previewUntil)
+                yield return null;
+
+            Vector3 approach = breaker.transform.position - breaker.transform.forward * 1.3f;
+            var route = new NavMeshPath();
+            Require(NavMesh.SamplePosition(player.transform.position, out NavMeshHit deskFloor, 0.75f, NavMesh.AllAreas) &&
+                    NavMesh.SamplePosition(approach, out _, 1.9f, NavMesh.AllAreas),
+                "The desk or breaker did not have a navigable approach.");
+            Require(NavMesh.SamplePosition(approach, out NavMeshHit breakerFloor, 1.9f, NavMesh.AllAreas) &&
+                    NavMesh.CalculatePath(deskFloor.position, breakerFloor.position, NavMesh.AllAreas, route) &&
+                    route.status == NavMeshPathStatus.PathComplete, "The lit breaker was not reachable from the desk.");
+            player.Unhide(breakerFloor.position, 0);
+            player.View.transform.rotation = Quaternion.LookRotation(breaker.transform.position - player.Eyes);
+            Physics.SyncTransforms();
+            Require(Physics.Raycast(player.Eyes, player.View.transform.forward, out hit, 2.25f,
+                        BarnLayers.Occlusion, QueryTriggerInteraction.Ignore) &&
+                    hit.collider.GetComponentInParent<BreakerBox>() == breaker,
+                "The lit breaker was not selectable through the interaction ray.");
+            breaker.Use(player);
+            Require(game.IsPlaying && game.IsBarnArcade && game.Save.clearedNights == 1 &&
+                    game.Objectives.Count == 0 && game.World.Deck.Reel == null,
+                "The lit breaker did not transition to a fresh Barn Arcade run.");
+            Debug.Log("OFFICE_REEL_CHAIN_OK");
+        }
+
+        private static void AimAtReel(FirstPerson player, VhsDeck deck)
+        {
+            Vector3 front = deck.ScreenCenter - deck.transform.forward * 1.25f;
+            front.y = 0.02f;
+            player.Unhide(front, 0);
+            player.View.transform.rotation = Quaternion.LookRotation(deck.ScreenCenter - player.Eyes);
+            Physics.SyncTransforms();
         }
 
         private static void VerifySpeakerLog(BarnGame game)

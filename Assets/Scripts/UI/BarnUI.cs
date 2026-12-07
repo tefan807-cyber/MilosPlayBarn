@@ -46,6 +46,8 @@ namespace PlayBarn
 
         public void ToggleClipboard() => clipboard = !clipboard;
 
+        internal void SetClipboard(bool open) => clipboard = open;
+
         public void ResetPages()
         {
             page = Page.None;
@@ -190,8 +192,13 @@ namespace PlayBarn
                 game.Quit();
 
             Copy(x + 4, height - 68, 475, 31, "title.location", mono, Dim);
-            if (Button(new Rect(width - 322, height - 85, 257, 43), Words.Get("arcade.start")))
-                game.PlayFromTitle(true);
+            if (game.Save.ArcadeReelUnlocked)
+            {
+                if (Button(new Rect(width - 322, height - 85, 257, 43), Words.Get("arcade.start")))
+                    game.PlayFromTitle(true);
+            }
+            else
+                Copy(width - 409, height - 71, 344, 26, "reel.arcade_locked", right, Dim);
             Marks(new Rect(35, 30, width - 70, height - 60), 16, WithAlpha(Ivory, 0.27f));
         }
 
@@ -204,7 +211,9 @@ namespace PlayBarn
             if (game.Player.Video.On)
                 VideoHud(game.Player.Video);
             if (clipboard)
-                Clipboard(new Rect(width - 454, 65, 408, 493));
+                Clipboard(new Rect(width - 454, 65, 408, 505));
+            else if (game.World.Deck.Reviewing)
+                ReelTransport(game.World.Deck.Reel);
 
             float y = height - 67;
             Type(new Rect(x, y, 330, 24), Words.Format("hud.clipboard", Keys.Label(WatchAction.Clipboard)), mono, Dim);
@@ -253,6 +262,28 @@ namespace PlayBarn
             }
         }
 
+        private void ReelTransport(OfficeReel reel)
+        {
+            var status = new Rect(width - 453, 88, 400, 106);
+            Fill(status, WithAlpha(Ink, 0.93f));
+            float x = status.x + 18;
+            Type(new Rect(x, status.y + 8, 363, 24),
+                Words.Format(reel.Playing ? "reel.time_play" : "reel.time_stop", ReelAnomalies.Clock(reel.Position)), mono, Ivory);
+            var track = new Rect(x, status.y + 40, 364, 3);
+            Fill(track, WithAlpha(Green, 0.32f));
+            Fill(new Rect(track.x, track.y, track.width * reel.Position / ReelAnomalies.TapeEnds, track.height), Green);
+            Type(new Rect(x, status.y + 49, 364, 23),
+                Words.Format("reel.controls", Keys.Label(WatchAction.Left), Keys.Label(WatchAction.Right),
+                    Keys.Label(WatchAction.Use)), mono, Ivory, 14);
+            int pins = 0;
+            for (int i = 0; i < ReelAnomalies.Count; i++)
+                if (game.Save.HasReelPin(i))
+                    pins++;
+            Type(new Rect(x, status.y + 75, 364, 23),
+                Words.Format(reel.CanPin ? "reel.controls_pin" : "reel.controls_count", pins, Keys.Label(WatchAction.Brace)),
+                mono, reel.CanPin ? Green : Dim, 14);
+        }
+
         private void VideoHud(Camcorder video)
         {
             var frame = new Rect(90, 100, width - 180, height - 200);
@@ -286,7 +317,7 @@ namespace PlayBarn
                     BarnArt.Color(0x635844), 13);
             }
 
-            Copy(frame.x + 28, frame.yMax - 45, frame.width - 58, 29, "clipboard.footer", mono, Ink, 13);
+            Copy(frame.x + 28, frame.yMax - 48, frame.width - 58, 35, game.ClipboardFooter, mono, Ink, 13);
         }
 
         private void Prompt(string value, float y, Color color)
@@ -451,7 +482,7 @@ namespace PlayBarn
 
         private void Testimony()
         {
-            Rect panel = Panel(760, 705);
+            Rect panel = Panel(760, 745);
             float x = panel.x + 40;
             float y = panel.y + 35;
             int slot = game.EvidenceSlot;
@@ -465,18 +496,28 @@ namespace PlayBarn
                     continue;
                 Fill(new Rect(x, row, 680, 1), WithAlpha(Ivory, 0.25f));
                 Type(new Rect(x, row + 5, 680, 23), Words.Get("item." + item), mono, Brass);
-                Type(new Rect(x, row + 29, 676, 45), Words.Get($"beat.{slot}.{item}"), paragraph, Ivory, 16);
-                row += 80;
+                Type(new Rect(x, row + 28, 676, 34), Words.Get($"beat.{slot}.{item}"), paragraph, Ivory, 16);
+                row += 63;
             }
             if (row == y + 122)
-                Copy(x, row, 680, 60, "testimony.empty", paragraph, Dim);
+            {
+                Copy(x, row, 680, 50, "testimony.empty", paragraph, Dim);
+                row += 54;
+            }
+            for (int cue = 0; cue < ReelAnomalies.Count; cue++)
+            {
+                if (!game.Save.HasReelPin(cue))
+                    continue;
+                Type(new Rect(x, row, 680, 31), ReelAnomalies.ArchiveEntry(cue), paragraph, Green, 15);
+                row += 36;
+            }
 
             string tape = game.Save.HasTape(slot) ? "testimony.tape.watched" :
                 game.Save.TapeUnlocked(slot) ? "testimony.tape.unfiled" : "testimony.tape.missing";
-            Copy(x, y + 533, 680, 28, tape, mono, Green);
-            Type(new Rect(x, y + 562, 680, 26), Words.Format("testimony.video", game.Save.RecordingCount(slot)),
+            Copy(x, y + 558, 680, 28, tape, mono, Green);
+            Type(new Rect(x, y + 587, 680, 26), Words.Format("testimony.video", game.Save.RecordingCount(slot)),
                 mono, Dim);
-            if (Button(new Rect(x, y + 605, 240, 45), Words.Get("menu.back"), true))
+            if (Button(new Rect(x, y + 631, 240, 45), Words.Get("menu.back"), true))
                 page = Page.None;
         }
 

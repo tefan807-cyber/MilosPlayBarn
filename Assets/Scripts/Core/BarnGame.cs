@@ -13,6 +13,9 @@ namespace PlayBarn
         public bool IsPlaying => Mode == GameMode.Playing;
         public bool IsBarnArcade { get; private set; }
         public int EvidenceSlot => IsBarnArcade ? 2 : Night;
+        internal string ClipboardFooter => !IsBarnArcade && Objectives.Complete
+            ? World.Deck.Reel.Ready ? "reel.arcade_label" : "reel.clipboard"
+            : "clipboard.footer";
         private BarnArcadeLevel arcade;
         public int Night { get; private set; } = 1;
         public SaveGame Save { get; private set; }
@@ -124,7 +127,7 @@ namespace PlayBarn
 
         internal void PlayFromTitle(bool barnArcade)
         {
-            if (Mode != GameMode.Title)
+            if (Mode != GameMode.Title || barnArcade && !Save.ArcadeReelUnlocked)
                 return;
             SetMode(GameMode.Lore);
             Lore.Show(Time.unscaledTime, () => StartShift(Save.unlockedNight, barnArcade));
@@ -214,22 +217,52 @@ namespace PlayBarn
             if (found == Evidence.Tape)
                 Save.UnlockTape(EvidenceSlot);
 
-            if (Objectives.Complete)
+            if (!Objectives.Complete)
+                Say(beat, 4.8f);
+            else if (IsBarnArcade)
             {
                 ReportLine = Words.Get(beat);
                 Save.ClearNight(EvidenceSlot, LastNight);
                 FinishShift(true);
             }
             else
+            {
+                ui.SetClipboard(true);
                 Say(beat, 4.8f);
+            }
 
             Store();
         }
 
         public void EndFromExit()
         {
-            if (IsPlaying)
+            if (!IsPlaying)
+                return;
+            if (!IsBarnArcade && Objectives.Complete)
+                Say(World.Deck.Reel.Ready ? "reel.breaker_hint" : "reel.return_office", 4f);
+            else
                 FinishShift(Objectives.Complete);
+        }
+
+        internal void BeginReelReview() => ui.SetClipboard(false);
+
+        internal void ReelFiled()
+        {
+            World.ArcadeAccess.SetReelReady();
+            ui.SetClipboard(true);
+            Say("reel.breaker_hint", 6f);
+        }
+
+        internal bool TryEnterArcade(BreakerBox source)
+        {
+            if (!IsPlaying || IsBarnArcade || source != World.ArcadeAccess || !Objectives.Complete || !World.Deck.Reel.Ready)
+                return false;
+
+            Save.ClearNight(Night, LastNight);
+            Store();
+            StartBarnArcade();
+            Audio.Play("switch", Player.Eyes, 0.65f);
+            return true;
         }
 
         private void FinishShift(bool complete)

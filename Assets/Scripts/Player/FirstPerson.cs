@@ -92,7 +92,7 @@ namespace PlayBarn
             }
 
             if (!MovementLocked)
-                Move(Time.deltaTime);
+                Move(Time.deltaTime, Game.World.Deck.HandleStrafe(Time.deltaTime));
             Pose(Time.deltaTime, !MovementLocked && leanRight);
             FindTarget();
             if (use && Target != null)
@@ -138,9 +138,9 @@ namespace PlayBarn
             transform.rotation = Quaternion.Euler(0, yaw, 0);
         }
 
-        private void Move(float delta)
+        private void Move(float delta, bool reviewing)
         {
-            float x = Axis(WatchAction.Right, WatchAction.Left);
+            float x = reviewing ? 0 : Axis(WatchAction.Right, WatchAction.Left);
             float z = Axis(WatchAction.Forward, WatchAction.Back);
             Vector3 wish = Vector3.ClampMagnitude(transform.right * x + transform.forward * z, 1);
             bool wantsCrouch = Controls.Held(WatchAction.Crouch) || Controls.Held(WatchAction.CrouchAlternate);

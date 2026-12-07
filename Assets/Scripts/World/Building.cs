@@ -18,6 +18,7 @@ namespace PlayBarn
         public BakedPools Pools { get; } = new BakedPools();
         public PowerCircuit[] Power { get; }
         public Transform Stage { get; set; }
+        internal BreakerBox ArcadeAccess { get; private set; }
         public VhsDeck Deck { get; set; }
 
         private readonly List<NavMeshBuildSource> sources = new List<NavMeshBuildSource>();
@@ -173,6 +174,19 @@ namespace PlayBarn
             var panel = breaker.gameObject.AddComponent<BreakerBox>();
             panel.Circuit = Power[wing];
             panel.Location = location;
+            if (location == "wing.arcade")
+            {
+                ArcadeAccess = panel;
+                Transform indicator = BarnArt.Node("Arcade reel indicator", breaker, new Vector3(0.20f, 0.08f, -0.115f));
+                Art.Box("Ready lamp", indicator, Vector3.zero, new Vector3(0.076f, 0.076f, 0.035f), Art.Mint);
+                var glow = indicator.gameObject.AddComponent<Light>();
+                glow.type = LightType.Point;
+                glow.color = BarnArt.Color(0xb1e3b1);
+                glow.range = 1.2f;
+                glow.intensity = 0.58f;
+                glow.shadows = LightShadows.None;
+                panel.SetupTransition(Game, indicator.gameObject);
+            }
         }
 
         public void Speaker(Transform parent, Vector3 at, int wing, float volume)

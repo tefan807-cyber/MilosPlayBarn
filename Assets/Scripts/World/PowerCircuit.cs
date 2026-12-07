@@ -71,11 +71,26 @@ namespace PlayBarn
     {
         public PowerCircuit Circuit;
         public string Location;
-        public override string Prompt => Circuit.On ? Words.Format("breaker.cut", Words.Get(Location)) :
+        private BarnGame game;
+        private GameObject indicator;
+        internal bool AccessLampOn => indicator != null && indicator.activeSelf;
+        public override string Prompt => AccessLampOn ? Words.Get("reel.enter_arcade") :
+            Circuit.On ? Words.Format("breaker.cut", Words.Get(Location)) :
             Words.Get("breaker.spent");
+
+        internal void SetupTransition(BarnGame owner, GameObject readyLamp)
+        {
+            game = owner;
+            indicator = readyLamp;
+            indicator.SetActive(false);
+        }
+
+        internal void SetReelReady() => indicator.SetActive(true);
 
         public override void Use(FirstPerson player)
         {
+            if (AccessLampOn && game.TryEnterArcade(this))
+                return;
             if (!Circuit.On)
                 return;
 

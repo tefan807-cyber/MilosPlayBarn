@@ -49,16 +49,7 @@ namespace PlayBarn
         {
             this.world = world;
             Layout layout = Read<Layout>("layout");
-            Palette palette = Read<Palette>("palette");
-            var materials = new Dictionary<string, Material>();
-            foreach (MaterialDef surface in palette.materials)
-            {
-                if (surface.name.StartsWith("sign_", StringComparison.Ordinal))
-                    continue;
-                var tint = new Color32((byte)surface.rgb[0], (byte)surface.rgb[1], (byte)surface.rgb[2], 255);
-                materials[surface.name] = Art.BarnArcadeSurface(surface.name, tint);
-            }
-
+            var materials = LoadMaterials(Art);
             foreach (MarkerDef marker in layout.markers)
                 markers.Add(marker.name, marker);
             var groups = new Dictionary<string, Transform>();
@@ -99,6 +90,32 @@ namespace PlayBarn
 
             // Keep exits on the playable apron and the two balcony stairs clear.
             AddObjectives();
+        }
+
+        internal static void BuildReelView(BarnArt art, Transform parent)
+        {
+            var materials = LoadMaterials(art);
+            foreach (BoxDef box in Read<Layout>("layout").boxes)
+            {
+                if (box.visible && materials.TryGetValue(box.material, out Material material))
+                    art.Box(box.name, parent, V(box.position), V(box.size), material)
+                        .localRotation = Quaternion.Euler(V(box.rotation));
+            }
+        }
+
+        private static Dictionary<string, Material> LoadMaterials(BarnArt art)
+        {
+            Palette palette = Read<Palette>("palette");
+            var materials = new Dictionary<string, Material>();
+            foreach (MaterialDef surface in palette.materials)
+            {
+                if (surface.name.StartsWith("sign_", StringComparison.Ordinal))
+                    continue;
+                var tint = new Color32((byte)surface.rgb[0], (byte)surface.rgb[1], (byte)surface.rgb[2], 255);
+                materials[surface.name] = art.BarnArcadeSurface(surface.name, tint);
+            }
+
+            return materials;
         }
 
         private Vector3 Position(string marker) => V(markers[marker].position);

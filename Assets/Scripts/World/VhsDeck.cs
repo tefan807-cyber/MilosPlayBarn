@@ -14,14 +14,54 @@ namespace PlayBarn
         private bool started;
         private bool watched;
         private float noiseAt;
+        private Vector3 screenCenter;
+        private Transform scrubBar;
+        private ReelFootage footage;
+        internal OfficeReel Reel { get; private set; }
 
-        public override string Prompt => Words.Get(watched ? "tape.logged" :
-            started ? "tape.playing" : CanPlay() ? "tape.insert" : "tape.no_media");
+        internal bool Reviewing => Reel != null && Reel.Inserted && !Reel.Ready && Focused(game.Player);
+        internal Vector3 ScreenCenter => transform.TransformPoint(screenCenter);
+
+        public override string Prompt
+        {
+            get
+            {
+                if (Reel == null)
+                    return Words.Get(watched ? "tape.logged" :
+                        started ? "tape.playing" : CanPlay() ? "tape.insert" : "tape.no_media");
+                if (!Reel.Inserted)
+                    return Words.Get(game.Objectives.Complete ? "reel.insert" : "reel.need_evidence");
+                return Words.Get(Reel.Ready ? "reel.complete" : Reel.Playing ? "reel.pause" : "reel.play");
+            }
+        }
+
+        public override string AlternatePrompt => Reel != null && Reel.CanPin ? Words.Get("reel.pin") : string.Empty;
 
         private bool CanPlay() => game.Objectives.Has(Evidence.Tape) || game.Save.TapeUnlocked(game.EvidenceSlot);
 
         public override void Use(FirstPerson player)
         {
+            if (Reel != null)
+            {
+                bool wasInserted = Reel.Inserted;
+                Reel.Use();
+                if (!wasInserted && Reel.Inserted)
+                {
+                    image.gameObject.SetActive(true);
+                    scrubBar.parent.gameObject.SetActive(true);
+                    if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                        footage = new ReelFootage(game.World.Art, game.World.Root, image.GetComponent<Renderer>());
+                    game.Audio.Play("static", transform.position, 0.58f);
+                    game.Noise.Emit(transform.position, 7.8f);
+                    if (Reel.Ready)
+                        game.ReelFiled();
+                    else
+                        game.BeginReelReview();
+                    UpdateReel(0);
+                }
+                return;
+            }
+
             if (started || watched)
                 return;
             if (!CanPlay())
@@ -37,8 +77,78 @@ namespace PlayBarn
             game.Noise.Emit(transform.position, 7.8f);
         }
 
+        public override void Alternate(FirstPerson player)
+        {
+            if (!Reviewing)
+                return;
+            if (Reel.Pin())
+            {
+                game.Audio.Play("switch", transform.position, 0.44f);
+                UpdateReel(0);
+            }
+        }
+
+        internal bool HandleStrafe(float seconds)
+        {
+            if (!Reviewing)
+                return false;
+
+            float direction = (game.Controls.Held(WatchAction.Right) ? 1 : 0) -
+                              (game.Controls.Held(WatchAction.Left) ? 1 : 0);
+            Reel.Scrub(direction, seconds);
+            return true;
+        }
+
+        private bool Focused(FirstPerson player)
+        {
+            if (player.IsHidden)
+                return false;
+            Vector3 offset = ScreenCenter - player.Eyes;
+            if (offset.sqrMagnitude > 6.25f || Vector3.Dot(offset.normalized, player.View.transform.forward) < 0.78f)
+                return false;
+            return !Physics.Linecast(player.Eyes, ScreenCenter, out RaycastHit hit, BarnLayers.Occlusion,
+                QueryTriggerInteraction.Ignore) || hit.collider.GetComponentInParent<VhsDeck>() == this;
+        }
+
+        internal void UpdateReel(float seconds)
+        {
+            if (!Reel.Inserted)
+                return;
+            bool focused = game.IsPlaying && Focused(game.Player);
+            bool rolling = focused && Reel.Playing;
+            if (rolling)
+            {
+                Reel.Advance(seconds);
+                if (Reel.Playing && !motor.isPlaying)
+                    BarnAudio.PlayConfigured(motor);
+                if (Time.time >= noiseAt)
+                {
+                    noiseAt = Time.time + 2f;
+                    game.Noise.Emit(transform.position, 5.7f);
+                }
+            }
+            else if (motor.isPlaying)
+                motor.Stop();
+
+            footage?.Display(Reel.Position, Reel.Ready);
+            float length = 0.48f * (Reel.Ready ? 1 : Reel.Position / ReelAnomalies.TapeEnds);
+            scrubBar.localScale = new Vector3(Mathf.Max(0.001f, length), 0.006f, 0.005f);
+            scrubBar.localPosition = new Vector3(-0.24f + length / 2, 0, -0.003f);
+            string status = Reel.Ready ? Words.Get("reel.arcade_label") :
+                Words.Format(Reel.Playing ? "reel.time_play" : "reel.time_stop", ReelAnomalies.Clock(Reel.Position));
+            SetCaption(status);
+        }
+
+        private void OnDestroy() => footage?.Dispose();
+
         private void Update()
         {
+            if (Reel != null)
+            {
+                UpdateReel(Time.deltaTime);
+                return;
+            }
+
             if (!started || watched || !game.IsPlaying)
                 return;
 
@@ -95,8 +205,25 @@ namespace PlayBarn
 
             var deck = root.gameObject.AddComponent<VhsDeck>();
             deck.game = building.Game;
-            deck.image = art.Box("Archive image", root, face + new Vector3(0, 0.025f, -0.015f),
-                new Vector3(0.497f, 0.335f, 0.009f), art.Archive);
+            deck.screenCenter = face + new Vector3(0, 0.03f, -0.019f);
+            if (building.Game.IsBarnArcade)
+                deck.image = art.Box("Archive image", root, face + new Vector3(0, 0.025f, -0.015f),
+                    new Vector3(0.497f, 0.335f, 0.009f), art.Archive);
+            else
+            {
+                deck.Reel = new OfficeReel(building.Game);
+                deck.image = art.Shape("CRT reel feed", root, PrimitiveType.Quad, deck.screenCenter,
+                    new Vector3(0.497f, 0.335f, 1), art.Archive);
+                Transform track = art.Box("Tape timeline", root, new Vector3(0, 0.244f, -0.254f),
+                    new Vector3(0.48f, 0.006f, 0.005f), art.Charcoal);
+                // Use an unscaled parent so the progress fill stays in monitor dimensions.
+                Transform timeline = BarnArt.Node("Tape progress", root, track.localPosition);
+                track.SetParent(timeline, false);
+                track.localPosition = Vector3.zero;
+                deck.scrubBar = art.Box("Tape progress fill", timeline, Vector3.zero,
+                    new Vector3(0.001f, 0.006f, 0.005f), art.Mint);
+                timeline.gameObject.SetActive(false);
+            }
             deck.display = art.Type(root, "tape.deck", new Vector3(0, 0.204f, -0.257f), 0, 0.058f,
                 BarnArt.Color(0xaabf9b), 0.46f);
             deck.image.gameObject.SetActive(false);
