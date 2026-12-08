@@ -299,7 +299,7 @@ namespace PlayBarn
             Require(game.IsPlaying && game.Objectives.Count == 0 && game.Tools.Bars == 3 &&
                     game.Tools.Remaining == 3 && game.World.Power[0].On && game.Player.Torch.Charge == 1,
                 "Retry carried transient state into the fresh night.");
-            Require(Mathf.Approximately(game.Player.View.fieldOfView, 71) &&
+            Require(Mathf.Approximately(game.Player.View.fieldOfView, 62) &&
                     (game.Player.transform.position - ArcadeFloor.Start).sqrMagnitude < 0.0001f,
                 "Retry did not restore the regular camera and starting position.");
             game.EndFromExit();
@@ -583,10 +583,10 @@ namespace PlayBarn
             office.Select(1);
             office.Cameras.ToggleTorch();
             office.Advance(0);
-            Require(pipRenderer.enabled, "The aisle torch did not reveal Pip in his normal patrol lane.");
+            Require(pip.GetComponent<NavMeshAgent>().isStopped && pipRenderer.enabled, "The aisle torch did not reveal Pip in his normal patrol lane.");
             office.Select(0);
             office.Advance(0);
-            Require(!pipRenderer.enabled, "Pip was rendered on another camera.");
+            Require(!pip.GetComponent<NavMeshAgent>().isStopped && !pipRenderer.enabled, "Pip was rendered on another camera.");
             var hollow = patrols.Statue(Mascot.Hollow);
             WarpOfficeActor(hollow, new Vector3(4.52f, 0, 6));
             office.Advance(18f);

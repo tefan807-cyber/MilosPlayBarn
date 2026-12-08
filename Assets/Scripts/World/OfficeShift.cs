@@ -122,6 +122,7 @@ namespace PlayBarn
             claw.StopCameraTell();
             switchMascot.StopCameraTell();
             Cameras.Select(channel);
+            Patrols.CallMiloAway();
             camcorder.RecordMonitor(0, false);
             game.Audio.Play("switch", game.World.Deck.ScreenCenter, 0.35f);
             game.Noise.Emit(game.World.Deck.ScreenCenter, 6.8f);

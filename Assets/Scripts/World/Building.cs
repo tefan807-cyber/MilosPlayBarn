@@ -113,6 +113,8 @@ namespace PlayBarn
                     new Vector3(0.06f, 0.06f, size.z), Art.Trim);
         }
 
+        private readonly HashSet<Transform> litCorridors = new HashSet<Transform>();
+
         public void Lamp(Transform parent, Vector3 position, Color color, float radius, int wing, bool tube = true)
         {
             Transform basePlate = BarnArt.Node("Practical fixture", parent, position);
@@ -120,9 +122,16 @@ namespace PlayBarn
             Material lens = tube ? Art.Cream : Art.Brass;
             Transform bulb = Art.Box("Powered diffuser", basePlate, new Vector3(0, -0.067f, 0),
                 new Vector3(0.97f, 0.035f, 0.182f), lens);
-            bulb.GetComponent<MeshRenderer>().sharedMaterial = Art.Mint;
+            if (!litCorridors.Add(parent))
+                return;
+            bulb.GetComponent<MeshRenderer>().sharedMaterial = Art.Brass;
             Power[wing].Register(bulb.gameObject);
-            Pools.Add(basePlate.position + Vector3.down * 0.20f, color, radius);
+            var lamp = bulb.gameObject.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.useColorTemperature = true;
+            lamp.colorTemperature = 2700f;
+            lamp.range = radius;
+            lamp.intensity = 3f;
         }
 
         public void Sign(Transform parent, string key, Vector3 at, float yaw, float width, float height)

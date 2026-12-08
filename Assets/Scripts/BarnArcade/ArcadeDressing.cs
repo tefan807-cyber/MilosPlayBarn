@@ -68,11 +68,9 @@ namespace PlayBarn
                     new Vector3(1.75f, 0.08f, 0.20f), rust);
                 if (row == 0)
                 {
-                    Transform tube = art.Box("Working arcade neon", arcade, new Vector3(0, 2.955f, z),
-                        new Vector3(1.57f, 0.035f, 0.067f), art.Material(null, 0xc4b985, 0, glow: 1.45f));
+                    Transform tube = art.Box("Unlit arcade tube", arcade, new Vector3(0, 2.955f, z),
+                        new Vector3(1.57f, 0.035f, 0.067f), art.Ceiling);
                     circuit.Register(tube.gameObject);
-                    Practical(circuit, arcade, "Arcade neon pool", tube.localPosition + Vector3.down * 0.09f,
-                        Vector3.down, 2700f, 6f, 7.8f, 144f);
                 }
                 else
                 {

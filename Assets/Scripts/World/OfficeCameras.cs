@@ -79,7 +79,7 @@ namespace PlayBarn
                 };
                 camera = BarnArt.Node("CCTV router", world.Root, Vector3.zero).gameObject.AddComponent<Camera>();
                 camera.enabled = false;
-                camera.fieldOfView = 57;
+                camera.fieldOfView = 62;
                 camera.nearClipPlane = 0.08f;
                 camera.farClipPlane = 29;
                 camera.clearFlags = CameraClearFlags.SolidColor;

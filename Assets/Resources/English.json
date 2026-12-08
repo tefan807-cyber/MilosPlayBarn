@@ -781,7 +781,7 @@
     { "key": "office.guide.battery", "value": "BATTERY" },
     { "key": "office.guide.door", "value": "DOOR" },
     { "key": "office.guide.objective", "value": "Survive until 6:00. In the last 90 seconds, find and record the fifth figure." },
-    { "key": "office.guide.milo", "value": "MILO / The door only buys time." },
+    { "key": "office.guide.milo", "value": "MILO / Latch, then switch to CAM 1." },
     { "key": "office.guide.barnaby", "value": "BARNABY / Pulse the vent when warned." },
     { "key": "office.guide.hollow", "value": "HOLLOW / Closing the door draws him." },
     { "key": "office.guide.pip", "value": "PIP / CAM 2 freezes him. Threat {0:0%}." },

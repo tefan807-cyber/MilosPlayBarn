@@ -14,6 +14,14 @@ namespace PlayBarn
         private readonly NoiseSystem noise;
         private readonly Actor[] actors = new Actor[4];
         private readonly HideSpot loftLocker;
+        private readonly HideSpot vent;
+        internal void CallMiloAway()
+        {
+            Actor milo = actors[(int)Mascot.Milo];
+            if (night.DoorClosed && milo.Intent == Intent.Doorstep && night.Cameras.Channel == 0)
+                Resume(milo);
+        }
+
         private float nextThink;
         private float nextMiloWatch = 41f;
         private float nextHollowReaction = 17f;
@@ -54,6 +62,7 @@ namespace PlayBarn
             this.game = game;
             this.night = night;
             loftLocker = locker;
+            vent = game.World.Hides.Find(spot => spot.Kind == "vent");
             ArcadeAnnex annex = game.World.Annex;
             Add(Mascot.Barnaby, 1.08f, 8f, 4.2f, annex.Point(new Vector3(8, 3.5f, 9.55f)),
                 annex.Point(new Vector3(-2, 3.5f, 9.47f)), annex.Point(new Vector3(-12.1f, 3.5f, 9.5f)),
@@ -108,16 +117,23 @@ namespace PlayBarn
                     game.Caught(pip.Statue);
                     return;
                 }
+                Actor barnaby = actors[(int)Mascot.Barnaby];
                 if (VentThreat && elapsed >= ventDeadline)
                 {
-                    Actor barnaby = actors[(int)Mascot.Barnaby];
                     barnaby.Agent.Warp(Inside);
                     game.Caught(barnaby.Statue);
                     return;
                 }
-                if (!VentThreat && elapsed >= nextVent)
+                if (!VentThreat && elapsed >= nextVent && barnaby.Agent.isOnNavMesh)
                 {
                     ventDeadline = elapsed + 9f;
+                    if (vent != null && NavMesh.SamplePosition(vent.SearchPoint, out NavMeshHit entry, 2f, NavMesh.AllAreas))
+                    {
+                        barnaby.Agent.Warp(entry.position);
+                        vent.SetDoor(true);
+                    }
+                    barnaby.Agent.isStopped = true;
+                    barnaby.Statue.Voice.BeginEncounter();
                     game.Audio.Play(BarnCues.DistantMetal, Inside, 0.82f);
                 }
             }
@@ -127,7 +143,7 @@ namespace PlayBarn
             nextThink = elapsed + 0.13f;
             foreach (Actor actor in actors)
             {
-                if (actor.Agent.isOnNavMesh)
+                if (actor.Agent.isOnNavMesh && !(VentThreat && actor.Statue.Id == Mascot.Barnaby))
                     Think(actor, elapsed);
                 if (!game.IsPlaying)
                     break;
@@ -270,13 +286,22 @@ namespace PlayBarn
             if (!VentThreat)
                 return false;
             ventDeadline = float.PositiveInfinity;
-            nextVent = night.Elapsed + 48f;
+            var barnaby = actors[(int)Mascot.Barnaby];
+            vent?.SetDoor(false);
+            if (barnaby.Agent.isOnNavMesh)
+            {
+                barnaby.Agent.Warp(barnaby.Stops[0]);
+                barnaby.Agent.isStopped = false;
+                Resume(barnaby);
+            }
+            nextVent = night.Elapsed + 49f;
             return true;
         }
 
         internal void ClearThreats()
         {
-            ventDeadline = float.PositiveInfinity;
+            if (VentThreat)
+                RepelBarnaby();
             nextVent = night.Elapsed + 30f;
             pipUnwatched = 0;
             foreach (Actor actor in actors)

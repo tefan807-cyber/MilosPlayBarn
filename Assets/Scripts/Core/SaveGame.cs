@@ -23,7 +23,7 @@ namespace PlayBarn
 
         internal bool CanShowOpeningAdvert => !openingAdvertSeen && unlockedNight == 1 &&
             (testimonies | tapes | tapesUnlocked | camcorderClues | clearedNights | endings |
-             filedEvidence | reelPins | mascotApproaches | mascotCaptures) == 0;
+             filedEvidence | reelPins | mascotApproaches | mascotCaptures | approaches | catches) == 0;
         public int testimonies;
         public int tapes;
         public int tapesUnlocked;
@@ -34,6 +34,7 @@ namespace PlayBarn
         public int reelPins;
         public int mascotApproaches;
         public int mascotCaptures;
+        public int approaches, catches;
         public BarnSettings settings = new BarnSettings();
 
         internal bool FileMascotEncounter(Mascot mascot, bool caught)
@@ -113,6 +114,9 @@ namespace PlayBarn
                     JsonUtility.FromJsonOverwrite(File.ReadAllText(candidate), save);
                     save.settings ??= new BarnSettings();
                     save.tapesUnlocked |= save.tapes;
+                    save.mascotApproaches |= save.approaches;
+                    save.mascotCaptures |= save.catches;
+                    save.approaches = save.catches = 0;
                     save.unlockedNight = Mathf.Clamp(save.unlockedNight, 1, 6);
                     save.settings.master = Mathf.Clamp01(save.settings.master);
                     save.settings.music = Mathf.Clamp01(save.settings.music);

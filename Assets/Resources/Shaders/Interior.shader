@@ -194,7 +194,7 @@ Shader "PlayBarn/Interior"
                     input.positionWS.z < -19 && input.positionWS.z > -36 && input.positionWS.y < 3.18;
                 bool practicalOnly = narrowHall || arcadeAisle;
                 half3 ambient = practicalOnly ? half3(0, 0, 0) : _BarnAmbient.rgb;
-                half bakedGain = practicalOnly ? 0.0h : 1.9h;
+                half bakedGain = practicalOnly ? 0.0h : 0.025h;
                 half3 light = (ambient + baked * power * bakedGain) * facing * contact;
                 half3 specular = 0;
                 half3 viewDirection = normalize(GetWorldSpaceViewDir(input.positionWS));
