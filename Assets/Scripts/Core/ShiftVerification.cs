@@ -46,6 +46,13 @@ namespace PlayBarn
 
         private static IEnumerator Run(BarnGame game)
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnCheckpointSmoke") >= 0)
+            {
+                foreach (object frame in VerifyTestCheckpoints(game))
+                    yield return frame;
+                yield break;
+            }
+
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnOfficeInput") >= 0)
             {
                 game.Save.FileArcadeTestimonies();
@@ -463,7 +470,9 @@ namespace PlayBarn
             for (int index = 0; index < count; index++)
             {
                 double starts = phone.PlaybackAt + index * OfficePhone.LineSeconds;
-                string expected = Words.Get($"phone.call.{call}.{index}");
+                string expected = call == 1 && index == 5
+                    ? Words.Format("phone.call.1.5", WingDoor.DefaultBarSeconds)
+                    : Words.Get($"phone.call.{call}.{index}");
                 Require(phone.LineAt(starts + 0.001) == expected &&
                         phone.LineAt(starts + OfficePhone.LineSeconds - 0.001) == expected,
                     $"Call {call} line {index + 1} was not held for four seconds.");
@@ -606,6 +615,22 @@ namespace PlayBarn
 
             game.StartOffice(1);
             office = game.Office;
+            office.Select(OfficeCameras.Aisle);
+            office.Advance(58f);
+            Require(office.Patrols.VentThreat && office.Patrols.PipPressure == 0,
+                "The aisle camera did not freeze Pip, or it also stopped Barnaby.");
+            office.ToggleDoor();
+            Require(office.Patrols.VentThreat, "The office door blocked Barnaby's vent route.");
+            float beforePulse = office.Power;
+            office.PulseVent();
+            Require(!office.Patrols.VentThreat && office.Power < beforePulse,
+                "The vent pulse did not repel Barnaby and consume power.");
+            office.Select(0);
+            office.Advance(2f);
+            Require(office.Patrols.PipPressure > 0, "Pip did not advance when the player switched away.");
+
+            game.StartOffice(1);
+            office = game.Office;
             var milo = office.Patrols.Statue(Mascot.Milo);
             WarpOfficeActor(milo, new Vector3(4.55f, 0, 5.40f));
             office.ToggleDoor();
@@ -636,10 +661,79 @@ namespace PlayBarn
             Physics.SyncTransforms();
         }
 
+        private static IEnumerable VerifyTestCheckpoints(BarnGame game)
+        {
+            game.StartNight(1);
+            SaveGame original = game.Save;
+            game.ToggleTestPanel();
+            if (!Debug.isDebugBuild)
+            {
+                Require(!game.TestPanelOpen && game.IsPlaying && !game.InTestSession,
+                    "A normal build opened the Test Mode panel.");
+                yield break;
+            }
+
+            Require(game.TestPanelOpen && !game.IsPlaying && Time.timeScale == 0,
+                "The open panel did not suspend gameplay.");
+            game.ToggleTestPanel();
+            Require(game.IsPlaying && Time.timeScale == 1 && game.Save == original,
+                "Closing an unused panel changed the run or left input suspended.");
+
+            game.ToggleTestPanel();
+            game.QueueTestCheckpoint(NightCheckpoint.ReelFrame, 1);
+            yield return null;
+            Require(game.InTestSession && game.Save != original && original.reelPins == 0 &&
+                    game.Objectives.Complete && game.Save.HasReelPin(0) && !game.Save.HasReelPin(1) &&
+                    game.World.Deck.Reel.Candidate == 1 && game.World.Deck.Reel.CanPin &&
+                    !game.World.ArcadeAccess.AccessLampOn,
+                "The second VHS cue did not restore its earlier pin, objective and locked breaker.");
+
+            game.ToggleTestPanel();
+            game.QueueTestCheckpoint(NightCheckpoint.ArcadeExit);
+            yield return null;
+            Require(game.IsAnnex && game.World.Annex.PassageClear && game.World.Annex.ExitClear &&
+                    game.World.Annex.Recorded == ArcadeAnnex.SiteCount && game.World.Annex.Statues.Length == 2,
+                "The arcade exit checkpoint did not restore the linked area, statues and footage.");
+            game.EndFromExit();
+            Require(game.ContinueToOffice && game.Save.ArcadeTestimoniesFiled && !original.ArcadeTestimoniesFiled,
+                "The arcade exit did not file testimony in the test session.");
+
+            game.ToggleTestPanel();
+            game.QueueTestCheckpoint(NightCheckpoint.OfficeRecording);
+            yield return null;
+            Require(game.Office.Cameras.HauntArrived && game.Office.Cameras.CanFilmFifth() &&
+                    game.Player.Video.Recording && game.Player.Video.Progress > 0 && !game.Office.Captured,
+                "The office checkpoint did not restore a partial recording on the correct feed.");
+
+            game.ToggleTestPanel();
+            game.QueueTestCheckpoint(NightCheckpoint.OfficeFiledReport);
+            yield return null;
+            Require(game.Mode == GameMode.ShiftClear && game.Office.Captured && game.Save.OfficeEvidenceFiled &&
+                    !original.OfficeEvidenceFiled,
+                "The office checkpoint did not produce an isolated filed report.");
+
+            game.ToggleTestPanel();
+            game.QueueTestAction(NightTestAction.Restart);
+            yield return null;
+            Require(game.IsPlaying && game.Office == null && game.Objectives.Count == 0 &&
+                    game.Save.reelPins == 0 && !game.Save.OfficeEvidenceFiled,
+                "Restart left unrelated checkpoint progress in Night 1.");
+            game.ToggleTestPanel();
+            game.QueueTestAction(NightTestAction.Catch);
+            yield return null;
+            Require(game.Mode == GameMode.Caught && game.LastMascot.HasValue,
+                "Kill me now did not enter the real mascot capture sequence.");
+        }
+
         private static void EnterPracticeCode(BarnGame game)
         {
-            foreach (char digit in "2004")
-                game.PracticeDigit(digit);
+            if (Debug.isDebugBuild)
+            {
+                foreach (char digit in "2004")
+                    game.PracticeDigit(digit);
+            }
+            else
+                game.TogglePracticeForSmoke();
         }
 
         private static void VerifyControls()
@@ -824,26 +918,8 @@ namespace PlayBarn
             }
             ArcadeStatue entryClaw = annex.Statues[0];
             ArcadeStatue entrySwitch = annex.Statues[1];
-            Vector3 clawAt = entryClaw.transform.position;
-            Vector3 switchAt = entrySwitch.transform.position;
-            Vector3 clawInView = player.View.WorldToViewportPoint(clawAt + Vector3.up * 1.2f);
-            Vector3 switchInView = player.View.WorldToViewportPoint(switchAt + Vector3.up * 1.2f);
-            Require(clawInView.z > 0 && clawInView.x > 0 && clawInView.x < 0.5f &&
-                    switchInView.z > 0 && switchInView.x > 0.5f && switchInView.x < 1,
-                "Both statues should be visible with Claw on the watchman's left.");
-            float introUntil = Time.time + 2.2f;
-            while (Time.time < introUntil)
-                yield return null;
-            Require(Vector3.Distance(clawAt, entryClaw.transform.position) < 0.15f &&
-                    Vector3.Distance(switchAt, entrySwitch.transform.position) > 0.4f,
-                "The entry did not hold Claw in view while Switch walked toward the panel.");
-            player.View.transform.rotation = Quaternion.LookRotation(Vector3.right);
-            introUntil = Time.time + 1.4f;
-            while (Vector3.Distance(clawAt, entryClaw.transform.position) < 0.24f && Time.time < introUntil)
-                yield return null;
-            Require(Vector3.Distance(clawAt, entryClaw.transform.position) >= 0.24f,
-                "Claw did not move when the player looked away.");
-            Debug.Log("ARCADE_ENTRY_GAZE_AND_PANEL_OK");
+            Require(entryClaw.Kind == ArcadeStatueKind.Claw && entrySwitch.Kind == ArcadeStatueKind.Switch,
+                "The linked arcade did not spawn the two supplied mascots.");
             Require(WalkStraight(player, hall) && !game.IsBarnArcade && game.Player == player,
                 "The player could not walk back into the same office.");
             AimAtReel(player, deck);
@@ -903,46 +979,34 @@ namespace PlayBarn
 
         private static IEnumerable VerifyArcadeStatues(BarnGame game)
         {
-            var annex = game.World.Annex;
+            ArcadeAnnex annex = game.World.Annex;
             FirstPerson player = game.Player;
-            ArcadeStatue claw = annex.Statues[0];
-            ArcadeStatue conductor = annex.Statues[1];
             Vector3 playerAt = annex.Point(new Vector3(0, 0.03f, -12));
-            Warp(claw, annex.Point(new Vector3(0, 0, -7)));
-            player.Unhide(playerAt, 145);
-            claw.transform.rotation = Quaternion.LookRotation(playerAt - claw.transform.position);
-            Physics.SyncTransforms();
-            float until = Time.time + 1.3f;
-            while (!claw.Guarding && Time.time < until)
-                yield return null;
-            Require(claw.Guarding && Vector3.Distance(claw.Destination, playerAt) > 2f &&
-                    ArcadeStatue.GuardMemory == 30f, "Claw chased the player directly instead of taking a choke point.");
-            player.Unhide(ArcadeFloor.Start, 0);
-            until = Time.time + 1f;
-            while (!claw.Searching && Time.time < until)
-                yield return null;
-            Require(claw.Searching && ArcadeStatue.SearchSeconds == 10f, "Claw did not search after losing sight.");
-            Debug.Log("CLAW_GUARD_AND_SEARCH_OK");
-
-            for (int turn = 0; turn < 2; turn++)
+            foreach (ArcadeStatue actor in annex.Statues)
             {
-                Warp(conductor, annex.PowerPanel);
-                bool previous = annex.Circuit.On;
-                game.Noise.Emit(conductor.transform.position + Vector3.up * 1.5f, 12, NoiseKind.Footstep);
-                until = Time.time + 2.4f;
-                while (previous == annex.Circuit.On && Time.time < until)
-                    yield return null;
-                Require(previous != annex.Circuit.On && game.World.Power[0].On,
-                    "Switch did not flip only the arcade circuit in response to noise.");
-                if (turn == 0)
+                Warp(actor, annex.Point(new Vector3(0, 0, -7)));
+                player.Unhide(playerAt, 180f);
+                player.AimForTest(actor.FacePosition);
+                actor.transform.rotation = Quaternion.LookRotation(playerAt - actor.transform.position);
+                Physics.SyncTransforms();
+                if (actor.Kind == ArcadeStatueKind.Claw)
                 {
-                    until = Time.time + 3f;
-                    while (Time.time < until)
+                    player.Torch.Toggle();
+                    float until = Time.time + 1f;
+                    while (!actor.RuleTellPlaying && Time.time < until)
                         yield return null;
+                    Require(actor.RuleTellPlaying, "The flashlight did not start Claw's retreat tell.");
+                    player.Torch.Extinguish();
+                    yield return null;
+                    Require(!actor.RuleTellPlaying, "Claw's grind continued after the beam left.");
                 }
+                bool power = annex.Circuit.On;
+                game.Noise.Emit(playerAt, 10f, NoiseKind.Footstep);
+                yield return null;
+                Require(power == annex.Circuit.On, "A mascot pulled the arcade breaker during ordinary pursuit.");
+                actor.CancelPlayerTracking();
+                player.Unhide(ArcadeFloor.Start, 0);
             }
-            Require(conductor.Searching, "Switch did not search after operating the arcade breaker.");
-            Debug.Log("SWITCH_POWER_AND_SEARCH_OK");
         }
 
         private static void Warp(ArcadeStatue actor, Vector3 at)
@@ -979,19 +1043,17 @@ namespace PlayBarn
                     $"{kind} did not inspect the occupied crate. Start {start}, approach {spot.SearchPoint}, " +
                     $"end {actor.transform.position}, obstruction {(obstructed ? obstruction.collider.name : "clear")}, " +
                     $"mode {game.Mode}, captor {game.LastStatue}.");
-                Require(game.ScareFade == 1 && !actor.Voice.Source.isPlaying,
-                    kind + " skipped the silent lead of its scare.");
-
-                string expected = kind == ArcadeStatueKind.Claw ? "sc_barnaby" : "sc_hollow";
-                until = Time.unscaledTime + 4.4f;
-                bool reused = false;
-                while (game.Mode == GameMode.Caught && Time.unscaledTime < until)
-                {
-                    reused |= actor.Voice.Source.clip != null && actor.Voice.Source.clip.name == expected;
+                string scare = kind == ArcadeStatueKind.Claw ? "Claw_Jumpscare" : "Switch_ElectricalScreech";
+                string deathLine = kind == ArcadeStatueKind.Claw ? "Claw_v2_5" : "Switch_v2_4";
+                Require(game.ArcadeVoices.CaptureClip == scare, kind + " did not use the supplied catch sound.");
+                until = Time.unscaledTime + 20f;
+                while ((game.Mode != GameMode.Dead || game.ArcadeVoices.CaptureClip != deathLine) &&
+                    Time.unscaledTime < until)
                     yield return null;
-                }
-                Require(reused && game.Mode == GameMode.Dead,
-                    kind + " did not play its reused scare cue and finish its death report.");
+                Require(game.Mode == GameMode.Dead && game.ArcadeVoices.CaptureClip == deathLine,
+                    kind + " did not finish the scare and play its death line.");
+                while (game.ArcadeVoices.CapturePlaying && Time.unscaledTime < until)
+                    yield return null;
                 Require(game.World.Annex.Recorded == 0 && game.Save.RecordingCount(2) == 3 &&
                         game.Save.ArcadeTestimoniesFiled,
                     "A fresh arcade run inherited old footage or lost its archived testimony.");
@@ -1024,8 +1086,16 @@ namespace PlayBarn
             string file = Path.Combine(Path.GetTempPath(), "barn-speaker-" + Guid.NewGuid() + ".json");
             try
             {
+                Require(game.Save.FileMascotEncounter(Mascot.Hollow, false) &&
+                        !game.Save.FileMascotEncounter(Mascot.Hollow, false) &&
+                        game.Save.FileMascotEncounter(Mascot.Hollow, true),
+                    "Mascot testimony did not distinguish approaches and captures or deduplicate repeated events.");
                 game.Save.Write(file);
-                Require(SaveGame.Load(file).HasFiledEvidence(1, Evidence.Doll), "The speaker log did not survive save/load.");
+                var archived = SaveGame.Load(file);
+                Require(archived.HasFiledEvidence(1, Evidence.Doll) &&
+                        archived.HasMascotEncounter(Mascot.Hollow, false) &&
+                        archived.HasMascotEncounter(Mascot.Hollow, true),
+                    "The speaker log did not survive save/load.");
             }
             finally
             {
@@ -1049,6 +1119,9 @@ namespace PlayBarn
                     actor.enabled = false;
 
                 var wingDoor = arcade ? null : game.World.Doors[0];
+                if (wingDoor != null)
+                    Require(BarnUI.DeathTip(Mascot.Hollow, wingDoor).Contains("6 seconds"),
+                        "Hollow's death tip reported the wrong duration.");
                 var slidingDoor = arcade ? game.World.SlideDoors[0] : null;
                 Interactable door = (Interactable)wingDoor ?? slidingDoor;
                 float began = Time.time;
@@ -1069,7 +1142,6 @@ namespace PlayBarn
                     "The door did not open after the brace released.");
             }
 
-            Require(BarnUI.DeathTip(Mascot.Hollow).Contains("6 seconds"), "Hollow's death tip reported the wrong duration.");
             Debug.Log("MUSE_BRACE_SIX_SECONDS_OK");
         }
 
@@ -1663,7 +1735,7 @@ namespace PlayBarn
             while (game.Mode == GameMode.Caught && Time.realtimeSinceStartup < deadline)
                 yield return null;
             Require(game.Mode == GameMode.Dead, "The scare never advanced to the death screen for " + actor.Id);
-            Require(game.LastMascot == actor.Id && !string.IsNullOrWhiteSpace(BarnUI.DeathTip(actor.Id)),
+            Require(game.LastMascot == actor.Id && !string.IsNullOrWhiteSpace(BarnUI.DeathTip(actor.Id, game.LastBraceDoor)),
                 "The death screen did not have counterplay for " + actor.Id);
             Debug.Log("DEATH_GUIDE_OK " + actor.Id);
             float guideUntil = Time.realtimeSinceStartup +

@@ -6,9 +6,13 @@ namespace PlayBarn
     {
         internal const float Capacity = 120f;
         private const float RechargeRate = 0.35f;
-        public float Charge => remaining / Capacity;
+        public float Charge => remaining / capacity;
         public bool On => beam.enabled;
         private float remaining = Capacity;
+        private float capacity = Capacity;
+        private float recharge = RechargeRate;
+        private float restartFraction;
+        private bool depleted;
         private Light beam;
         private BarnGame game;
         private const float Intensity = 1.5f;
@@ -27,11 +31,18 @@ namespace PlayBarn
             beam.enabled = false;
         }
 
+        internal void ConfigureOffice(ArcadeThreatSettings tuning)
+        {
+            remaining = capacity = tuning.flashlightBatterySeconds;
+            recharge = tuning.flashlightRechargeRate;
+            restartFraction = tuning.flashlightRestartFraction;
+        }
+
         public void Toggle()
         {
             if (beam.enabled)
                 Extinguish();
-            else if (remaining > 0)
+            else if (!depleted && remaining > 0)
             {
                 beam.enabled = true;
                 UpdateBeam();
@@ -69,14 +80,18 @@ namespace PlayBarn
         {
             if (!beam.enabled)
             {
-                remaining = Mathf.Min(Capacity, remaining + seconds * RechargeRate);
+                remaining = Mathf.Min(capacity, remaining + seconds * recharge);
+                if (depleted && Charge >= restartFraction)
+                    depleted = false;
                 return;
             }
 
             remaining = Mathf.Max(0, remaining - seconds);
             if (remaining == 0)
             {
+                depleted = restartFraction > 0;
                 Extinguish();
+                game.Audio.Play("static", transform.position, 0.43f, 0.77f, spatial: false);
                 game.Say("battery.empty", 3.2f);
                 return;
             }

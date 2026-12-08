@@ -26,6 +26,23 @@ namespace PlayBarn
         internal bool LinkArcade { get; }
         public VhsDeck Deck { get; set; }
 
+        internal WingDoor NearestWingDoor(Vector3 location)
+        {
+            WingDoor nearest = null;
+            float distance = float.PositiveInfinity;
+            foreach (WingDoor door in Doors)
+            {
+                if (door == null)
+                    continue;
+                float candidate = (door.transform.position - location).sqrMagnitude;
+                if (candidate >= distance)
+                    continue;
+                nearest = door;
+                distance = candidate;
+            }
+            return nearest;
+        }
+
         private readonly List<NavMeshBuildSource> sources = new List<NavMeshBuildSource>();
         private readonly SceneryBatch scenery = new SceneryBatch();
         private NavMeshData data;

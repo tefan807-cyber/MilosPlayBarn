@@ -70,7 +70,7 @@ namespace PlayBarn
             arcade = enabled;
             color.colorFilter.value = enabled ? BarnArt.Color(0xffe8ce) : Color.white;
             color.postExposure.value = enabled ? -0.22f : -0.10f;
-            vignette.intensity.value = enabled ? 0.48f : 0.25f;
+            vignette.intensity.value = enabled ? 0.32f : 0.25f;
             vignette.smoothness.value = enabled ? 0.57f : 0.53f;
             grain.intensity.value = enabled ? 0.08f : 0.065f;
             bloom.intensity.value = enabled ? 0.035f : 0.065f;

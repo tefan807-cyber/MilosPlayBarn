@@ -33,12 +33,18 @@ namespace PlayBarn
         {
             if (IsBarred || !game.Tools.ConsumeBar())
                 return;
-            barredUntil = Time.time + WingDoor.BarSeconds;
+            barredUntil = Time.time + WingDoor.DefaultBarSeconds;
             lastPry = float.NegativeInfinity;
             door.SetOpen(false);
             game.Audio.Play("bar", transform.position, 0.96f);
             game.Noise.Emit(transform.position + Vector3.up, 20, NoiseKind.Door);
             game.Say("tool.braced", 2.4f);
+        }
+
+        internal void OpenForTest()
+        {
+            barredUntil = 0;
+            door.SetImmediate(true);
         }
 
         internal void AllowMascotThrough(Vector3 position, float braceDelay)
@@ -47,7 +53,7 @@ namespace PlayBarn
                 return;
             if (IsBarred)
             {
-                if (braceDelay >= WingDoor.BarSeconds)
+                if (braceDelay >= WingDoor.DefaultBarSeconds)
                     return;
                 if (Time.time - lastPry > 0.85f)
                     pryStart = Time.time;

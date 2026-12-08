@@ -147,7 +147,14 @@ namespace PlayBarn
                 if (game.TestMode)
                     Patrol();
                 else
+                {
+                    float threatRange = Brain.CatchDistance * 2f;
+                    if (!game.Player.IsHidden &&
+                        (game.Player.transform.position - transform.position).sqrMagnitude <= threatRange * threatRange &&
+                        MascotBrain.Clear(Rig.Face, game.Player.Eyes))
+                        game.FileMascotEncounter(Id, false);
                     Think();
+                }
             }
             if (!game.IsPlaying)
                 return;

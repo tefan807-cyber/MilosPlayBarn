@@ -20,7 +20,7 @@ namespace PlayBarn
         };
 
         private readonly KeyCode[] keys = (KeyCode[])DefaultKeys.Clone();
-        private readonly string prefix;
+        private string prefix;
 
         internal ControlBindings(string prefix)
         {
@@ -38,6 +38,8 @@ namespace PlayBarn
                     return;
             Array.Copy(saved, keys, saved.Length);
         }
+
+        internal void StopPersisting() => prefix = null;
 
         internal KeyCode Key(WatchAction action) => keys[(int)action];
         internal bool Held(WatchAction action) => Input.GetKey(Key(action));

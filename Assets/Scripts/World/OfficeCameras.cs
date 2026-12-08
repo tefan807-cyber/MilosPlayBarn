@@ -14,6 +14,7 @@ namespace PlayBarn
         private readonly RenderTexture picture;
         private readonly Material screen;
         private readonly Light aisleLamp;
+        private readonly Light cameraTorch;
         private readonly Light[] nightVision = new Light[Count];
         private readonly Transform fifth;
         private readonly View[] views;
@@ -41,7 +42,7 @@ namespace PlayBarn
         internal bool HauntArrived { get; private set; }
         internal bool HauntOnScreen => powered && HauntArrived && Channel == HauntChannel;
         internal bool TorchOn { get; private set; }
-        internal bool AisleLit => TorchOn && Channel == Aisle && powered;
+        internal bool AisleLit => live && TorchOn && Channel == Aisle && powered;
         internal Vector3 FifthPosition => views[HauntChannel].Mark;
         internal static string Label(int channel) => Words.Get($"office.camera.{channel}");
 
@@ -99,6 +100,7 @@ namespace PlayBarn
 
             aisleLamp = MakeLamp("Arcade aisle CCTV torch", views[Aisle], 64f, 44f, 13f);
             aisleLamp.range = 13.5f;
+            cameraTorch = MakeLamp("Adjustable CCTV torch", views[0], 76f, 52f, 13f);
             Select(0);
         }
 
@@ -124,6 +126,7 @@ namespace PlayBarn
                 return;
             nightVision[Channel].enabled = true;
             aisleLamp.enabled = AisleLit;
+            cameraTorch.enabled = TorchOn && Channel != Aisle && powered;
         }
 
         private void DisableFeedLamp(ScriptableRenderContext context, Camera activeCamera)
@@ -132,6 +135,7 @@ namespace PlayBarn
                 return;
             nightVision[Channel].enabled = false;
             aisleLamp.enabled = false;
+            cameraTorch.enabled = false;
         }
 
         internal bool CanFilmFifth() => HauntOnScreen && Visible(Channel, FifthPosition + Vector3.up * 1.35f);
@@ -149,10 +153,27 @@ namespace PlayBarn
             Visible(Aisle, point) &&
             Vector3.Dot(aisleLamp.transform.forward, (point - views[Aisle].Eye).normalized) >= 0.848f;
 
+        internal Vector3 FeedMark(int channel) => views[channel].Mark;
+
+        internal Vector3 FeedApproach(Vector3 from)
+        {
+            Vector3 direction = views[Channel].Eye - from;
+            direction.y = 0;
+            return direction.normalized;
+        }
+
+        internal void SetInterference(float amount)
+        {
+            if (screen != null)
+                screen.SetFloat("_Interference", amount);
+        }
+
         internal void Select(int channel)
         {
             Channel = channel;
             View view = views[channel];
+            cameraTorch.transform.SetPositionAndRotation(view.Eye, Quaternion.LookRotation(view.Aim - view.Eye));
+            cameraTorch.range = view.LightRange;
             if (camera != null)
                 camera.transform.SetPositionAndRotation(view.Eye, Quaternion.LookRotation(view.Aim - view.Eye));
             Refresh();
@@ -203,7 +224,7 @@ namespace PlayBarn
                 camera.enabled = live && powered;
             fifth.gameObject.SetActive(HauntOnScreen);
             world.Deck.ShowSecurityChannel(Words.Get(powered ? $"office.camera.{Channel}" : "office.offline"),
-                powered && camera != null);
+                live && powered && camera != null);
         }
 
         public void Dispose()

@@ -17,6 +17,13 @@ namespace PlayBarn
         private float nextThink;
         private float nextMiloWatch = 41f;
         private float nextHollowReaction = 17f;
+        private float nextVent = 58f;
+        private float ventDeadline = float.PositiveInfinity;
+        private const float PipLimit = 125f;
+        private float pipUnwatched;
+
+        internal bool VentThreat => !float.IsInfinity(ventDeadline);
+        internal float PipPressure => Mathf.Clamp01(pipUnwatched / PipLimit);
 
         private enum Intent { Route, CheckLocker, Watch, Approach, Doorstep, Enter }
 
@@ -83,13 +90,37 @@ namespace PlayBarn
         internal bool Threatening(Mascot id) => actors[(int)id].Intent >= Intent.Watch;
         internal bool LoftInspectionSeen { get; private set; }
 
-        internal void Tick(float elapsed)
+        internal void Tick(float elapsed, float advance)
         {
             Actor pip = actors[(int)Mascot.Pip];
+            bool watchingPip = night.TabletUp && night.Powered && night.Cameras.Channel == OfficeCameras.Aisle;
             bool lit = night.Cameras.TorchCovers(pip.Statue.Rig.Face);
             pip.Statue.Rig.SetModelVisible(lit);
-            if (pip.Agent.isOnNavMesh && pip.Agent.isStopped != lit)
-                pip.Agent.isStopped = lit;
+            bool freezePip = game.TestMode ? lit : watchingPip;
+            if (pip.Agent.isOnNavMesh && pip.Agent.isStopped != freezePip)
+                pip.Agent.isStopped = freezePip;
+            if (!game.TestMode)
+            {
+                if (!watchingPip)
+                    pipUnwatched += advance;
+                if (pipUnwatched >= PipLimit)
+                {
+                    game.Caught(pip.Statue);
+                    return;
+                }
+                if (VentThreat && elapsed >= ventDeadline)
+                {
+                    Actor barnaby = actors[(int)Mascot.Barnaby];
+                    barnaby.Agent.Warp(Inside);
+                    game.Caught(barnaby.Statue);
+                    return;
+                }
+                if (!VentThreat && elapsed >= nextVent)
+                {
+                    ventDeadline = elapsed + 9f;
+                    game.Audio.Play(BarnCues.DistantMetal, Inside, 0.82f);
+                }
+            }
 
             if (elapsed < nextThink)
                 return;
@@ -135,9 +166,21 @@ namespace PlayBarn
                     Resume(actor);
                 return;
             }
-            if (game.TestMode || elapsed >= actor.Until)
+            if (game.TestMode)
             {
                 Resume(actor);
+                return;
+            }
+            if (elapsed >= actor.Until)
+            {
+                if (actor.Intent == Intent.Doorstep)
+                {
+                    if (night.DoorClosed)
+                        night.ReleaseDoor();
+                    Begin(actor, Intent.Enter, Inside, 1.76f, elapsed + 5f);
+                }
+                else
+                    Resume(actor);
                 return;
             }
             if (actor.Intent == Intent.Watch && Arrived(actor))
@@ -163,8 +206,13 @@ namespace PlayBarn
             else if (actor.Intent == Intent.Enter)
             {
                 if (night.DoorClosed)
-                    Begin(actor, Intent.Approach, Doorstep, 1.5f, elapsed + 3.5f);
-                else if (actor.Statue.transform.position.z <= -0.48f)
+                {
+                    if (id == Mascot.Milo)
+                        night.ReleaseDoor();
+                    else
+                        Face(actor, Inside);
+                }
+                if (!night.DoorClosed && actor.Statue.transform.position.z <= -0.48f)
                     game.Caught(actor.Statue);
             }
         }
@@ -196,20 +244,41 @@ namespace PlayBarn
         {
             Actor hollow = actors[(int)Mascot.Hollow];
             if (game.TestMode || !game.IsPlaying || night.Elapsed < nextHollowReaction ||
-                hollow.Intent != Intent.Route || !hollow.Agent.isOnNavMesh || sound.Position.z > 0.3f)
+                hollow.Intent != Intent.Route || !hollow.Agent.isOnNavMesh || sound.Position.z > 0.3f ||
+                sound.Kind != NoiseKind.Door || !night.DoorClosed)
                 return;
             Vector3 eye = hollow.Statue.Rig.Face;
             float wallLoss = MascotBrain.Clear(eye, sound.Position) ? 1f : 0.69f;
-            float acuity = sound.Kind == NoiseKind.Door ? 3.6f : 1.08f;
-            if (!NoiseSystem.IsAudible(sound, eye, 28, acuity, wallLoss))
+            if (!NoiseSystem.IsAudible(sound, eye, 28, 3.6f, wallLoss))
                 return;
             nextHollowReaction = night.Elapsed + 20f;
             hollow.Statue.Voice.BeginEncounter();
             Begin(hollow, Intent.Approach, Doorstep, 1.65f, night.Elapsed + 32f);
         }
 
+        internal void ResetTestSchedule(float elapsed)
+        {
+            if (elapsed < nextMiloWatch)
+                return;
+            nextMiloWatch = elapsed + 41f;
+            nextHollowReaction = elapsed;
+            nextVent = elapsed + 30f;
+        }
+
+        internal bool RepelBarnaby()
+        {
+            if (!VentThreat)
+                return false;
+            ventDeadline = float.PositiveInfinity;
+            nextVent = night.Elapsed + 48f;
+            return true;
+        }
+
         internal void ClearThreats()
         {
+            ventDeadline = float.PositiveInfinity;
+            nextVent = night.Elapsed + 30f;
+            pipUnwatched = 0;
             foreach (Actor actor in actors)
                 if (actor.Intent >= Intent.Watch)
                 {

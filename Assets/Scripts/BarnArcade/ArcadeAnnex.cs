@@ -128,7 +128,13 @@ namespace PlayBarn
                 shutter.SetOpen(true);
         }
 
-        internal void OpenExit() => exit.SetOpen(true);
+        internal void OpenExit(bool immediate = false)
+        {
+            if (immediate)
+                exit.SetImmediate(true);
+            else
+                exit.SetOpen(true);
+        }
         internal bool HasRecording(int index) => (recordings & (1 << index)) != 0;
 
         internal bool Record(int index)

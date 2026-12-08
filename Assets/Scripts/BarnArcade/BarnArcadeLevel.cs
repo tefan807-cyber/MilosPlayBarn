@@ -68,9 +68,9 @@ namespace PlayBarn
                 }
 
                 Material surface = materials[box.material];
-                if (IsAnnex && box.group == "Walls" && box.material == "wood")
+                if (box.group == "Walls" && box.material == "wood")
                     surface = Art.ArcadeAtmosphere("Concrete", 0.72f);
-                if (IsAnnex && (box.name == "Barn slab" || box.name == "Arcade carpet"))
+                if (box.name == "Barn slab" || box.name == "Arcade carpet")
                     surface = Art.ArcadeAtmosphere("Checker", 0.27f);
                 if (IsAnnex && box.group == "Fixtures" && box.material == "light")
                     surface = Art.Trim;
@@ -124,7 +124,12 @@ namespace PlayBarn
                 if (surface.name.StartsWith("sign_", StringComparison.Ordinal))
                     continue;
                 var tint = new Color32((byte)surface.rgb[0], (byte)surface.rgb[1], (byte)surface.rgb[2], 255);
-                materials[surface.name] = art.BarnArcadeSurface(surface.name, tint);
+                materials[surface.name] = surface.name switch
+                {
+                    "steel" or "roof" => art.ArcadeAtmosphere("Rust", 0.68f, 0.42f, 0.045f),
+                    "carpet" or "hay" => art.ArcadeAtmosphere("Fabric", 1.4f),
+                    _ => art.BarnArcadeSurface(surface.name, tint)
+                };
             }
 
             return materials;

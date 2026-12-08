@@ -297,6 +297,15 @@ namespace PlayBarn
             body.enabled = true;
         }
 
+        internal void AimForTest(Vector3 point)
+        {
+            Vector3 direction = point - Eyes;
+            yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+            pitch = -Mathf.Atan2(direction.y, new Vector2(direction.x, direction.z).magnitude) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+            head.localRotation = Quaternion.Euler(pitch, 0, 0);
+        }
+
         private float Axis(WatchAction positive, WatchAction negative) =>
             (Controls.Held(positive) ? 1 : 0) - (Controls.Held(negative) ? 1 : 0);
     }

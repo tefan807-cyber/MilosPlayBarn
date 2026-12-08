@@ -19,6 +19,11 @@ namespace PlayBarn
     public sealed class SaveGame
     {
         public int unlockedNight = 1;
+        public bool openingAdvertSeen;
+
+        internal bool CanShowOpeningAdvert => !openingAdvertSeen && unlockedNight == 1 &&
+            (testimonies | tapes | tapesUnlocked | camcorderClues | clearedNights | endings |
+             filedEvidence | reelPins | mascotApproaches | mascotCaptures) == 0;
         public int testimonies;
         public int tapes;
         public int tapesUnlocked;
@@ -27,7 +32,22 @@ namespace PlayBarn
         public int endings;
         public int filedEvidence;
         public int reelPins;
+        public int mascotApproaches;
+        public int mascotCaptures;
         public BarnSettings settings = new BarnSettings();
+
+        internal bool FileMascotEncounter(Mascot mascot, bool caught)
+        {
+            ref int recorded = ref (caught ? ref mascotCaptures : ref mascotApproaches);
+            int bit = 1 << (int)mascot;
+            if ((recorded & bit) != 0)
+                return false;
+            recorded |= bit;
+            return true;
+        }
+
+        internal bool HasMascotEncounter(Mascot mascot, bool caught) =>
+            ((caught ? mascotCaptures : mascotApproaches) & (1 << (int)mascot)) != 0;
 
         internal bool ArcadeReelUnlocked => (reelPins & ReelAnomalies.All) == ReelAnomalies.All;
         internal bool ArcadeTestimoniesFiled => (endings & 1) != 0;

@@ -19,6 +19,7 @@ namespace PlayBarn
         private readonly Material matteMaterial;
         private readonly bool remember;
         private int seen;
+        private float alphaBeforeTestPanel;
         private Action startShift;
         internal float StartedAt { get; private set; }
         internal int Last { get; private set; }
@@ -59,10 +60,10 @@ namespace PlayBarn
             line.raycastTarget = false;
         }
 
-        internal void Show(float now, Action enterShift)
+        internal void Show(float now, Action enterShift, bool persist = true)
         {
             Last = Pick(ref seen, Last);
-            if (remember)
+            if (remember && persist)
             {
                 PlayerPrefs.SetInt(HistoryKey, Last);
                 PlayerPrefs.SetInt(SeenKey, seen);
@@ -90,6 +91,25 @@ namespace PlayBarn
             opacity.alpha = 1f - Mathf.SmoothStep(0f, 1f, (elapsed - ReadTime) / FadeTime);
             if (opacity.alpha <= 0)
                 canvas.enabled = false;
+        }
+
+        internal void Cancel()
+        {
+            startShift = null;
+            canvas.enabled = false;
+        }
+
+        internal void CoverWithTestPanel(bool visible)
+        {
+            if (!Visible)
+                return;
+            if (visible)
+            {
+                alphaBeforeTestPanel = opacity.alpha;
+                opacity.alpha = 0;
+            }
+            else
+                opacity.alpha = alphaBeforeTestPanel;
         }
 
         internal void Dispose() => UnityEngine.Object.Destroy(matteMaterial);

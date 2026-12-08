@@ -17,6 +17,8 @@ namespace PlayBarn
         private BarnArt art;
         private Page page;
         private bool clipboard;
+        private Vector2 testimonyScroll;
+        private Vector2 testPanelScroll;
         private WatchAction? listeningForKey;
         private string controlsStatus;
         private ControlBindings Keys => game.Controls;
@@ -136,7 +138,9 @@ namespace PlayBarn
             GUI.depth = 1;
             GUI.color = Color.white;
 
-            if (page != Page.None)
+            if (game.TestPanelOpen)
+                DrawTestPanel();
+            else if (page != Page.None)
                 DrawPage();
             else
             {
@@ -144,6 +148,9 @@ namespace PlayBarn
                 {
                     case GameMode.Title:
                         Title();
+                        break;
+                    case GameMode.OpeningAdvert:
+                        ShowOpeningAdvert(game.Advert);
                         break;
                     case GameMode.Playing:
                         if (game.Office != null)
@@ -170,7 +177,7 @@ namespace PlayBarn
                 }
             }
 
-            if (game.TestMode)
+            if (!game.TestPanelOpen && (game.TestMode || game.InTestSession))
             {
                 var badge = new Rect(width - 170, 13, 151, 29);
                 Fill(badge, WithAlpha(Ink, 0.94f));
@@ -181,6 +188,117 @@ namespace PlayBarn
             GUI.depth = oldDepth;
             GUI.matrix = oldMatrix;
             GUI.color = oldColor;
+        }
+
+        private void ShowOpeningAdvert(OpeningAdvert advert)
+        {
+            Fill(new Rect(0, 0, width, height), Color.black);
+            if (advert == null)
+                return;
+
+            float pictureWidth = Mathf.Min(width, height * 4f / 3f);
+            float pictureHeight = pictureWidth * 3f / 4f;
+            var frame = new Rect((width - pictureWidth) * 0.5f, (height - pictureHeight) * 0.5f,
+                pictureWidth, pictureHeight);
+            if (advert.ShowPicture)
+                GUI.DrawTexture(frame, advert.Picture, ScaleMode.StretchToFill, alphaBlend: false);
+            if (advert.ShowDate)
+            {
+                var stamp = new Rect(frame.x + 25, frame.yMax - 70, 160, 31);
+                Type(new Rect(stamp.x + 2, stamp.y + 1, stamp.width, stamp.height), "1986", mono, Color.black, 25);
+                Type(stamp, "1986", mono, Ivory, 25);
+            }
+            if (advert.ShowLogo)
+            {
+                float left = frame.x + frame.width * 0.145f;
+                float lineWidth = frame.width * 0.80f;
+                Copy(left, frame.center.y - 117, lineWidth, 110, "title.first", headline, Ivory);
+                Copy(left, frame.center.y - 12, lineWidth, 110, "title.second", headline, Ivory);
+            }
+            if (advert.ShowSkip)
+                Copy(frame.xMax - 225, frame.yMax - 34, 200, 23, "advert.skip", right, Ivory, 13);
+        }
+
+        private void DrawTestPanel()
+        {
+            const float panelWidth = 640;
+            var panel = new Rect((width - panelWidth) / 2, 55, panelWidth, 438);
+            Fill(panel, WithAlpha(Ink, 0.98f));
+            Type(new Rect(panel.x + 18, panel.y + 10, 500, 30), "TEST MODE   /   F9 TO CLOSE", mono, Brass);
+            Type(new Rect(panel.x + 18, panel.y + 41, 600, 24),
+                "Test runs stay in memory until you quit the game.", mono, Ivory, 14);
+
+            const int fixedRows = 20;
+            int rows = fixedRows + ObjectiveTracker.Total + ReelAnomalies.Count +
+                ArcadeAnnex.SiteCount + OfficeShift.EndHour + ObjectiveTracker.Total + 1;
+            var viewport = new Rect(panel.x + 18, panel.y + 77, 604, 292);
+            testPanelScroll = GUI.BeginScrollView(viewport, testPanelScroll, new Rect(0, 0, 584, rows * 32));
+            float y = 0;
+            TestCheckpointButton(ref y, "Opening lore", NightCheckpoint.Lore);
+            for (int count = 0; count < ObjectiveTracker.Total; count++)
+                TestCheckpointButton(ref y, $"Night 1 / evidence {count}/{ObjectiveTracker.Total}",
+                    NightCheckpoint.CollectEvidence, count);
+            TestCheckpointButton(ref y, $"Office VHS / {ObjectiveTracker.Total}/{ObjectiveTracker.Total}, insert tape",
+                NightCheckpoint.InsertReel);
+            TestCheckpointButton(ref y, "Office VHS / playing from the start", NightCheckpoint.PlayReel);
+            for (int cue = 0; cue < ReelAnomalies.Count; cue++)
+                TestCheckpointButton(ref y, $"Office VHS / pin {ReelAnomalies.Clock(ReelAnomalies.Timecode(cue))}",
+                    NightCheckpoint.ReelFrame, cue);
+            TestCheckpointButton(ref y, "Arcade breaker / reel filed", NightCheckpoint.ArcadeBreaker);
+            TestCheckpointButton(ref y, "Arcade passage / shutter open", NightCheckpoint.ArcadePassage);
+            for (int count = 0; count < ArcadeAnnex.SiteCount; count++)
+                TestCheckpointButton(ref y, $"Arcade / recordings {count}/{ArcadeAnnex.SiteCount}",
+                    NightCheckpoint.ArcadeRecordings, count);
+            TestCheckpointButton(ref y, "Arcade / breaker blackout", NightCheckpoint.ArcadeBlackout);
+            TestCheckpointButton(ref y, $"Arcade exit / {ArcadeAnnex.SiteCount}/{ArcadeAnnex.SiteCount}, gate open",
+                NightCheckpoint.ArcadeExit);
+            TestCheckpointButton(ref y, "Arcade clear / testimonies filed", NightCheckpoint.ArcadeReport);
+            for (int hour = 0; hour < OfficeShift.EndHour; hour++)
+            {
+                if (hour * OfficeShift.SecondsPerHour > OfficeShift.HauntStart)
+                    break;
+                TestCheckpointButton(ref y, $"Office shift / {hour:00}:00", NightCheckpoint.OfficeHour, hour);
+            }
+            TestCheckpointButton(ref y, "Office / fifth figure arrives", NightCheckpoint.FifthFigure);
+            TestCheckpointButton(ref y, "Office / recording in progress", NightCheckpoint.OfficeRecording);
+            TestCheckpointButton(ref y, "Office / recording filed", NightCheckpoint.OfficeEvidence);
+            for (int hour = 0; hour < OfficeShift.EndHour; hour++)
+                if (hour * OfficeShift.SecondsPerHour > OfficeShift.HauntStart)
+                    TestCheckpointButton(ref y, $"Office shift / {hour:00}:00", NightCheckpoint.OfficeHour, hour);
+            TestCheckpointButton(ref y, "Office / power failed", NightCheckpoint.OfficeBlackout);
+            TestCheckpointButton(ref y, "6:00 report / evidence filed", NightCheckpoint.OfficeFiledReport);
+            TestCheckpointButton(ref y, "6:00 report / evidence missing", NightCheckpoint.OfficeIncompleteReport);
+            TestCheckpointButton(ref y, "Early exit / incomplete report", NightCheckpoint.EarlyExitReport);
+            TestCheckpointButton(ref y, "Paused night", NightCheckpoint.Paused);
+            TestCheckpointButton(ref y, "Mascot catch / jumpscare", NightCheckpoint.Caught);
+            TestCheckpointButton(ref y, "Mascot catch / death report", NightCheckpoint.Dead);
+            TestCheckpointButton(ref y, "Arcade shortcut / opening lore", NightCheckpoint.ShortcutLore);
+            TestCheckpointButton(ref y, "Arcade shortcut / enter from title", NightCheckpoint.ShortcutArcade);
+            for (int count = 0; count <= ObjectiveTracker.Total; count++)
+                TestCheckpointButton(ref y, $"Standalone arcade / evidence {count}/{ObjectiveTracker.Total}",
+                    NightCheckpoint.StandaloneArcade, count);
+            GUI.EndScrollView();
+
+            bool wasEnabled = GUI.enabled;
+            GUI.enabled = wasEnabled && (game.Mode == GameMode.Playing || game.Mode == GameMode.Paused);
+            TestActionButton(panel, 0, "Give all five items", NightTestAction.GiveItems);
+            TestActionButton(panel, 1, "Unlock all doors", NightTestAction.OpenDoors);
+            TestActionButton(panel, 2, "Kill me now", NightTestAction.Catch);
+            GUI.enabled = wasEnabled;
+            TestActionButton(panel, 3, "Restart night", NightTestAction.Restart);
+        }
+
+        private void TestCheckpointButton(ref float y, string label, NightCheckpoint checkpoint, int step = 0)
+        {
+            if (Button(new Rect(0, y, 584, 28), label))
+                game.QueueTestCheckpoint(checkpoint, step);
+            y += 32;
+        }
+
+        private void TestActionButton(Rect panel, int column, string label, NightTestAction action)
+        {
+            if (Button(new Rect(panel.x + 18 + column * 153, panel.y + 389, 145, 33), label))
+                game.QueueTestAction(action);
         }
 
         private void Title()
@@ -227,6 +345,14 @@ namespace PlayBarn
             Type(new Rect(43, 96, 400, 24), Words.Format("office.power", night.Power), mono, power);
             Fill(new Rect(43, 123, 141, 3), WithAlpha(power, 0.30f));
             Fill(new Rect(43, 123, 141 * night.Power / 100f, 3), power);
+            Flashlight torch = game.Player.Torch;
+            Color torchColor = torch.Charge < 0.18f ? Alarm : Brass;
+            Type(new Rect(202, 96, 330, 24), Words.Format("office.hand_power", torch.Charge), mono, torchColor);
+            Fill(new Rect(202, 123, 135, 3), WithAlpha(torchColor, 0.30f));
+            Fill(new Rect(202, 123, 135 * torch.Charge, 3), torchColor);
+            if (Button(new Rect(43, 175, 260, 38), Words.Format(night.TabletUp ? "office.tablet_down" :
+                "office.tablet_up", Keys.Label(WatchAction.Listen)), night.TabletUp))
+                night.ToggleTablet();
             string door = !night.Powered ? "office.door_failed" : night.DoorClosed ? "office.door_closed" : "office.door_open";
             if (night.Powered)
             {
@@ -240,15 +366,21 @@ namespace PlayBarn
             Type(new Rect(43, 145, 390, 24), Words.Format("phone.seated_replay", Keys.Label(WatchAction.Clipboard)),
                 mono, Dim, 14);
 
-            if (night.Elapsed >= game.World.Phone.Lines * OfficePhone.LineSeconds)
-            {
-                var guide = new Rect(width - 361, 36, 321, 120);
-                Fill(guide, WithAlpha(Ink, 0.89f));
-                Copy(guide.x + 15, guide.y + 8, 292, 20, "office.guide.cameras", mono, Ivory, 14);
-                Copy(guide.x + 15, guide.y + 29, 292, 20, "office.guide.battery", mono, Ivory, 14);
-                Copy(guide.x + 15, guide.y + 50, 292, 20, "office.guide.door", mono, Ivory, 14);
-                Copy(guide.x + 15, guide.y + 78, 292, 31, "office.guide.objective", mono, Green, 14);
-            }
+            var guide = new Rect(width - 434, 36, 394, 144);
+            Fill(guide, WithAlpha(Ink, 0.89f));
+            Copy(guide.x + 15, guide.y + 9, 364, 39, "office.guide.objective", paragraph, Green, 14);
+            Copy(guide.x + 15, guide.y + 53, 364, 19, "office.guide.milo", mono, Ivory, 14);
+            Copy(guide.x + 15, guide.y + 73, 364, 19, "office.guide.barnaby", mono, Ivory, 14);
+            Copy(guide.x + 15, guide.y + 93, 364, 19, "office.guide.hollow", mono, Ivory, 14);
+            Type(new Rect(guide.x + 15, guide.y + 113, 364, 19),
+                Words.Format("office.guide.pip", night.Patrols.PipPressure), mono,
+                night.Patrols.PipPressure >= 0.8f ? Alarm : Ivory, 14);
+            string vent = night.Patrols.VentThreat ? "office.vent.warning" : "office.vent.ready";
+            if (night.Powered && Button(new Rect(width - 292, height - 240, 252, 45),
+                Words.Format(vent, Keys.Label(WatchAction.Brace)), night.Patrols.VentThreat))
+                night.PulseVent();
+            else if (!night.Powered && night.Patrols.VentThreat)
+                Copy(width - 292, height - 240, 252, 45, "office.vent.offline", mono, Alarm, 14);
 
             float panelWidth = 970;
             var panel = new Rect((width - panelWidth) / 2, height - 126, panelWidth, 52);
@@ -256,15 +388,17 @@ namespace PlayBarn
             for (int i = 0; i < OfficeCameras.Count; i++)
             {
                 float left = panel.x + 17 + i * 188;
-                bool selected = night.Powered && night.Cameras.Channel == i;
+                bool selected = night.TabletUp && night.Powered && night.Cameras.Channel == i;
                 if (selected)
                     Fill(new Rect(left, panel.y + 3, 178, 2), Green);
                 Type(new Rect(left, panel.y + 7, 180, 21), Words.Format("office.channel", i + 1, OfficeCameras.Label(i)),
                     mono, selected ? Ivory : Dim, 14);
             }
-            string controls = night.Powered
-                ? Words.Format("office.controls", Keys.Label(WatchAction.Video), Keys.Label(WatchAction.Torch))
-                : Words.Get("office.offline");
+            string controls = !night.TabletUp
+                ? Words.Format("office.hand_control", Keys.Label(WatchAction.Torch))
+                : night.Powered
+                    ? Words.Format("office.controls", Keys.Label(WatchAction.Video), Keys.Label(WatchAction.Torch))
+                    : Words.Get("office.offline");
             Type(new Rect(panel.x + 17, panel.y + 29, 936, 18), controls, mono, night.Powered ? Dim : Alarm, 13);
 
             Camcorder video = game.Player.Video;
@@ -276,6 +410,12 @@ namespace PlayBarn
                 Copy(track.x + 11, track.y + 1, track.width - 22, 26, state, mono, night.Captured ? Green : Alarm, 14);
                 if (video.Recording)
                     Fill(new Rect(track.x + 11, track.yMax - 6, (track.width - 22) * video.Progress, 2), Alarm);
+            }
+            if (!string.IsNullOrEmpty(game.Message))
+            {
+                var caption = new Rect(width / 2 - 440, height - 288, 880, 40);
+                Fill(caption, WithAlpha(Ink, 0.91f));
+                Type(caption, game.Message, center, Ivory);
             }
             PhoneCaption(height - 70);
         }
@@ -461,7 +601,10 @@ namespace PlayBarn
             if (Button(new Rect(x, y + 131, 460, 51), Words.Get("pause.resume"), true))
                 game.Resume();
             if (Button(new Rect(x, y + 193, 460, 49), Words.Get("menu.testimony")))
+            {
+                testimonyScroll = Vector2.zero;
                 page = Page.Testimony;
+            }
             if (Button(new Rect(x, y + 252, 460, 49), Words.Get("menu.settings")))
                 page = Page.Settings;
             if (Button(new Rect(x, y + 311, 460, 49), Words.Get("report.quit")))
@@ -610,7 +753,10 @@ namespace PlayBarn
             int slot = game.World.Annex == null ? game.EvidenceSlot : game.Night;
             Copy(x, y, 740, 28, "testimony.label", mono, Brass);
             Copy(x, y + 25, 740, 72, "menu.testimony", display, Ivory);
-            float row = y + 108;
+            testimonyScroll = GUI.BeginScrollView(new Rect(x, y + 108, 754, 478), testimonyScroll,
+                new Rect(0, 0, 732, 650));
+            x = 0;
+            float row = 0;
             for (int index = 0; index < ObjectiveTracker.Total; index++)
             {
                 var item = (Evidence)index;
@@ -637,13 +783,31 @@ namespace PlayBarn
                     row += 30;
                 }
             }
-            else
-                Copy(x, row + 5, 740, 32, "testimony.empty", paragraph, Dim);
+            if (game.Save.OfficeEvidenceFiled)
+            {
+                Copy(x, row + 5, 730, 26, "office.archive", paragraph, Green, 16);
+                row += 30;
+            }
+            foreach (Mascot mascot in System.Enum.GetValues(typeof(Mascot)))
+            {
+                if (game.Save.HasMascotEncounter(mascot, false))
+                {
+                    Type(new Rect(x, row, 730, 22), Words.Format("testimony.approach", mascot), paragraph, Ivory, 16);
+                    row += 24;
+                }
+                if (game.Save.HasMascotEncounter(mascot, true))
+                {
+                    Type(new Rect(x, row, 730, 22), Words.Format("testimony.capture", mascot), paragraph, Ivory, 16);
+                    row += 24;
+                }
+            }
+            if (row == 0)
+                Copy(x, row + 5, 730, 32, "testimony.empty", paragraph, Dim);
+            GUI.EndScrollView();
+            x = panel.x + 40;
 
             string tape = game.Save.HasTape(slot) ? "testimony.tape.watched" :
                 game.Save.TapeUnlocked(slot) ? "testimony.tape.unfiled" : "testimony.tape.missing";
-            if (game.Save.OfficeEvidenceFiled)
-                Copy(x, row + 5, 740, 26, "office.archive", paragraph, Green, 16);
             Copy(x, y + 594, 740, 28, tape, mono, Green);
             int footageSlot = game.World.Annex?.Open == true ? 2 : game.EvidenceSlot;
             Type(new Rect(x, y + 622, 740, 26), Words.Format("testimony.video", game.Save.RecordingCount(footageSlot)),
@@ -690,7 +854,7 @@ namespace PlayBarn
                 Fill(new Rect(x, y + 216, 2, 99), Brass);
                 Type(new Rect(x + 16, y + 228, 610, 21),
                     Words.Format("report.tip.header", (killer?.ToString() ?? statue.ToString()).ToUpperInvariant()), mono, Brass);
-                string tip = killer is Mascot mascot ? DeathTip(mascot) : Words.Get($"report.tip.{statue}");
+                string tip = killer is Mascot mascot ? DeathTip(mascot, game.LastBraceDoor) : Words.Get($"report.tip.{statue}");
                 Type(new Rect(x + 16, y + 257, 607, 51), tip, paragraph, Ivory);
             }
             string check = game.Office != null
@@ -713,11 +877,11 @@ namespace PlayBarn
                 game.ReturnToTitle();
         }
 
-        internal static string DeathTip(Mascot mascot) => mascot switch
+        internal static string DeathTip(Mascot mascot, WingDoor door) => mascot switch
         {
             Mascot.Barnaby => Words.Get("report.tip.Barnaby"),
             Mascot.Pip => Words.Get("report.tip.Pip"),
-            Mascot.Hollow => Words.Format("report.tip.Hollow", WingDoor.BarSeconds),
+            Mascot.Hollow => Words.Format("report.tip.Hollow", WingDoor.ReadBarSeconds(door)),
             Mascot.Milo => Words.Get("report.tip.Milo"),
             _ => throw new System.ArgumentOutOfRangeException(nameof(mascot))
         };

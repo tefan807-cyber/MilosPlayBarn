@@ -72,7 +72,7 @@ namespace PlayBarn
                         new Vector3(1.57f, 0.035f, 0.067f), art.Material(null, 0xc4b985, 0, glow: 1.45f));
                     circuit.Register(tube.gameObject);
                     Practical(circuit, arcade, "Arcade neon pool", tube.localPosition + Vector3.down * 0.09f,
-                        Vector3.down, 3800f, 6f, 7.8f, 144f);
+                        Vector3.down, 2700f, 6f, 7.8f, 144f);
                 }
                 else
                 {

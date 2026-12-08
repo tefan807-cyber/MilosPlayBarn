@@ -5,9 +5,8 @@ using UnityEngine.AI;
 namespace PlayBarn
 {
     [RequireComponent(typeof(NavMeshAgent))]
-    internal sealed class ArcadeStatue : MonoBehaviour
+    internal sealed partial class ArcadeStatue : MonoBehaviour
     {
-        internal const float GuardMemory = 30f;
         internal const float SearchSeconds = 10f;
         private const float InspectRange = 5.0f;
         private readonly HashSet<HideSpot> checkedHides = new HashSet<HideSpot>();
@@ -16,33 +15,35 @@ namespace PlayBarn
         private Building world;
         private NoiseSystem noise;
         private NavMeshAgent agent;
-        private ArcadeStatueModel model;
+        private ArcadeActorRig model;
+        internal ArcadeThreatSettings Tuning { get; private set; }
+        private AudioSource speech, motor, tell;
+        private readonly Queue<int> pendingLines = new Queue<int>();
+        private int queuedLines;
+        private int footstep;
+        internal float ScareSeconds => Tuning.scareSeconds;
+        internal float SwitchBlackoutSeconds => Tuning.switchBlackoutSeconds;
+        private bool retreating;
+        private bool retreatNotified;
+        private float regainUntil;
+        private Vector3 previousHeading;
         private Vector3[] patrol;
         private Vector3 heardAt;
-        private Vector3 guard;
-        private Vector3 lastGuardChoice;
         private float nextThink;
         private float searchUntil;
-        private float memoryUntil;
         private float stride;
         private float inspectUntil;
         private float inspectStarted;
-        private float nextSwitch;
-        private float switchingUntil;
         private int waypoint;
         private int sweep;
-        private bool atPanel;
         private bool searching;
-        private bool hasGuard;
         private HideSpot inspection;
         private float enteredAt = -1;
-        private bool panelIntroDone;
 
         internal ArcadeStatueKind Kind { get; private set; }
-        internal MascotVoice Voice { get; private set; }
         internal Vector3 Destination => agent.destination;
-        internal bool Guarding => hasGuard && !searching;
-        internal bool Searching => searching;
+        internal bool RuleTellPlaying => tell.isPlaying;
+        internal Vector3 FacePosition => model.Face.position;
 
         internal static ArcadeStatue Place(Building world, ArcadeAnnex annex, ArcadeStatueKind kind, params Vector3[] stops)
         {
@@ -63,6 +64,7 @@ namespace PlayBarn
         private void Install(Building building, ArcadeAnnex arcade, ArcadeStatueKind kind, Vector3[] stops)
         {
             world = building;
+            Tuning = ArcadeThreatSettings.Load();
             annex = arcade;
             Kind = kind;
             patrol = stops;
@@ -71,14 +73,12 @@ namespace PlayBarn
             agent.radius = 0.39f;
             agent.height = 1.93f;
             agent.angularSpeed = 140;
-            agent.speed = 1.16f;
+            agent.speed = Tuning.patrolSpeed;
             agent.stoppingDistance = 0.30f;
             agent.autoRepath = true;
             agent.updateRotation = false;
             agent.avoidancePriority = 67 + (int)kind;
-            model = new ArcadeStatueModel(world.Art, transform, kind);
-            Voice = BarnArt.Node("Statue speaker", model.Face, Vector3.zero).gameObject.AddComponent<MascotVoice>();
-            Voice.Install(world.Game, kind == ArcadeStatueKind.Claw ? Mascot.Barnaby : Mascot.Hollow);
+            BindPresentation();
             noise = world.Game.Noise;
             noise.Heard += Hear;
         }
@@ -87,60 +87,86 @@ namespace PlayBarn
         {
             if (noise != null)
                 noise.Heard -= Hear;
+            Silence();
         }
 
         private void Update()
         {
-            if (!world.Game.IsPlaying || !annex.Open || !agent.isOnNavMesh)
+            if (world.Game.Office != null)
                 return;
+            if (!world.Game.IsPlaying || !annex.Open || !agent.isOnNavMesh)
+            {
+                Silence();
+                return;
+            }
             float now = Time.time;
             FirstPerson player = world.Game.Player;
-            if (enteredAt < 0 && annex.Contains(player.transform.position))
+            bool inside = annex.Contains(player.transform.position);
+            if (enteredAt < 0 && inside)
+            {
                 enteredAt = now;
-            if (Kind == ArcadeStatueKind.Claw)
-                agent.isStopped = !world.Game.TestMode && (enteredAt < 0 || WatchedBy(player));
+                SayOnce(1);
+            }
+            bool lit = Kind == ArcadeStatueKind.Claw && inside && !world.Game.TestMode &&
+                player.Torch.Covers(model.Face.position) && MascotBrain.Clear(player.Eyes, model.Face.position);
+            if (retreating != lit)
+            {
+                nextThink = now;
+                if (!lit)
+                {
+                    regainUntil = now + Tuning.regainSeconds;
+                    retreatNotified = false;
+                }
+            }
+            retreating = lit;
+            SetTell(lit, true, 1);
             if (now >= nextThink)
             {
-                nextThink = now + 0.16f;
-                Think(now, player);
+                nextThink = now + 0.13f;
+                if (retreating)
+                {
+                    Vector3 away = transform.position - player.transform.position;
+                    away.y = 0;
+                    Vector3 offset = away.normalized * Tuning.retreatMetres;
+                    bool canRetreat = Navigate(transform.position + offset, Tuning.retreatSpeed) ||
+                        Navigate(transform.position + Quaternion.Euler(0, 55f, 0) * offset, Tuning.retreatSpeed) ||
+                        Navigate(transform.position + Quaternion.Euler(0, -55f, 0) * offset, Tuning.retreatSpeed);
+                    agent.isStopped = !canRetreat;
+                    if (canRetreat && !retreatNotified)
+                    {
+                        retreatNotified = true;
+                        Cue("claw_hiss", 0.54f);
+                        SayOnce(2);
+                    }
+                }
+                else
+                {
+                    agent.isStopped = false;
+                    Think(now, player);
+                }
             }
             if (!world.Game.IsPlaying)
                 return;
-            Vector3 heading = inspection != null && inspectStarted > 0
-                ? inspection.SearchPoint - transform.position : agent.desiredVelocity;
+
+            Vector3 heading = agent.desiredVelocity;
             heading.y = 0;
-            if (!agent.isStopped && heading.sqrMagnitude > 0.024f)
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(heading), 150f * Time.deltaTime);
-            float speed = agent.velocity.magnitude;
-            float reach = now < switchingUntil ? Mathf.Sin((switchingUntil - now) * Mathf.PI / 0.65f) : 0;
-            model.Animate(speed, Time.deltaTime, searching && speed < 0.3f ? Mathf.Sin(now * 2.4f) * 26f : 0, reach);
-            stride += speed * Time.deltaTime;
-            if (stride >= 0.66f)
+            if (heading.sqrMagnitude > 0.12f)
             {
-                stride -= 0.66f;
-                string clip = Kind == ArcadeStatueKind.Claw ? BarnCues.ClawStep : BarnCues.SwitchStep;
-                Voice.Cue(clip, 0.57f, Random.Range(0.94f, 1.06f), isFootstep: true);
+                heading.Normalize();
+                if (Kind == ArcadeStatueKind.Claw && previousHeading != Vector3.zero &&
+                    Vector3.Dot(previousHeading, heading) < 0.25f)
+                    Cue("claw_creak", 0.38f);
+                previousHeading = heading;
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(heading),
+                    agent.angularSpeed * Time.deltaTime);
             }
+            AnimateAndSound(agent.velocity.magnitude, Time.deltaTime);
         }
 
         private void Think(float now, FirstPerson player)
         {
             foreach (BarnArcadeDoor door in world.SlideDoors)
-                door.AllowMascotThrough(transform.position, WingDoor.BarSeconds);
-
-            if (Kind == ArcadeStatueKind.Switch && !panelIntroDone)
-            {
-                // Start where the watchman can see the route, then head to the actual panel.
-                bool stillAtEntrance = (transform.position - patrol[0]).sqrMagnitude < 2f && !atPanel;
-                if (stillAtEntrance && (enteredAt < 0 || now < enteredAt + 0.65f))
-                    return;
-                panelIntroDone = true;
-                if (stillAtEntrance)
-                {
-                    ContinuePatrol();
-                    return;
-                }
-            }
+                door.AllowMascotThrough(transform.position, WingDoor.DefaultBarSeconds);
 
             if (world.Game.TestMode)
             {
@@ -153,42 +179,33 @@ namespace PlayBarn
                 Inspect(now, player);
                 return;
             }
-            bool close = !player.IsHidden && (transform.position - player.transform.position).sqrMagnitude < 0.93f * 0.93f;
+            float distance = (transform.position - player.transform.position).sqrMagnitude;
+            bool close = annex.Contains(player.transform.position) && !player.IsHidden &&
+                distance < Tuning.catchMetres * Tuning.catchMetres;
             if (close && MascotBrain.Clear(model.Face.position, player.Eyes))
             {
                 world.Game.Caught(this);
                 return;
             }
-            if (Kind == ArcadeStatueKind.Claw && Sees(player))
+            if (Sees(player))
             {
-                TrackSight(now, player);
+                if (distance < Tuning.closeLineMetres * Tuning.closeLineMetres)
+                    SayOnce(Kind == ArcadeStatueKind.Claw ? 3 : 2);
+                heardAt = player.transform.position;
+                searchUntil = now + SearchSeconds;
+                searching = false;
+                inspection = null;
+                Navigate(heardAt, Kind == ArcadeStatueKind.Claw ? Tuning.chaseSpeed * Tuning.clawReengageMultiplier : Tuning.chaseSpeed);
                 return;
             }
             bool arrived = Arrived();
-            if (atPanel)
-            {
-                if (arrived)
-                {
-                    if ((transform.position - annex.PowerPanel).sqrMagnitude <= 2.5f * 2.5f)
-                    {
-                        annex.FlipPower();
-                        switchingUntil = now + 0.65f;
-                    }
-                    atPanel = false;
-                    nextSwitch = now + 2.7f;
-                    searchUntil = now + SearchSeconds;
-                    arrived = !Navigate(heardAt, 1.3f);
-                }
-                else
-                    return;
-            }
             if (now < searchUntil)
             {
-                if (!searching && Kind == ArcadeStatueKind.Claw)
+                if (!searching)
                 {
                     searching = true;
                     sweep = 0;
-                    if (Navigate(heardAt, 1.34f))
+                    if (Navigate(heardAt, Tuning.patrolSpeed))
                         return;
                 }
                 searching = true;
@@ -204,16 +221,8 @@ namespace PlayBarn
             {
                 searching = false;
                 checkedHides.Clear();
-                if (hasGuard && now < memoryUntil)
-                {
-                    Navigate(guard, 1.58f);
-                    return;
-                }
                 arrived = true;
             }
-            if (hasGuard && now < memoryUntil)
-                return;
-            hasGuard = false;
             if (arrived && !FindHiding(now))
                 ContinuePatrol();
         }
@@ -223,21 +232,18 @@ namespace PlayBarn
             waypoint = (waypoint + 1) % patrol.Length;
             if (waypoint == 0)
                 checkedHides.Clear();
-            Navigate(patrol[waypoint], 1.16f);
+            Navigate(patrol[waypoint], Tuning.patrolSpeed);
         }
 
         internal void CancelPlayerTracking()
         {
-            hasGuard = false;
             searching = false;
-            atPanel = false;
             inspection = null;
             inspectStarted = 0;
             searchUntil = 0;
-            memoryUntil = 0;
-            Voice.Silence();
+            Silence();
             if (agent.isOnNavMesh)
-                Navigate(patrol[waypoint], 1.16f);
+                Navigate(patrol[waypoint], Tuning.patrolSpeed);
         }
 
         private void Hear(NoiseEvent sound)
@@ -248,33 +254,10 @@ namespace PlayBarn
             if (!NoiseSystem.IsAudible(sound, ear, 24, 1.2f, MascotBrain.Clear(ear, sound.Position) ? 1 : 0.52f))
                 return;
 
-            if (Kind == ArcadeStatueKind.Switch)
-            {
-                heardAt = sound.Position;
-                searchUntil = Time.time + SearchSeconds;
-                if (!atPanel && Time.time >= nextSwitch && inspection == null &&
-                    Navigate(annex.PowerPanel, 1.74f))
-                {
-                    atPanel = true;
-                    Voice.BeginEncounter();
-                }
-            }
-            else if (sound.Hiding != null && (sound.Hiding.SearchPoint - transform.position).sqrMagnitude < InspectRange * InspectRange)
-            {
-                heardAt = sound.Hiding.SearchPoint;
-                searchUntil = Time.time + SearchSeconds;
+            heardAt = sound.Position;
+            searchUntil = Time.time + SearchSeconds;
+            if (sound.Hiding != null && (sound.Hiding.SearchPoint - transform.position).sqrMagnitude < InspectRange * InspectRange)
                 FindHiding(Time.time);
-            }
-        }
-
-        private bool WatchedBy(FirstPerson player)
-        {
-            if (player.IsHidden || !annex.Contains(player.transform.position))
-                return false;
-            Vector3 offset = model.Face.position - player.Eyes;
-            return offset.sqrMagnitude < 22f * 22f &&
-                Vector3.Dot(player.View.transform.forward, offset.normalized) >= 0.80f &&
-                MascotBrain.Clear(player.Eyes, model.Face.position);
         }
 
         private bool Sees(FirstPerson player)
@@ -282,48 +265,9 @@ namespace PlayBarn
             if (player.IsHidden || !annex.Contains(player.transform.position))
                 return false;
             Vector3 delta = player.Eyes - model.Face.position;
-            return delta.sqrMagnitude <= 225f && Vector3.Dot(model.Face.forward, delta.normalized) >= 0.707f &&
+            return delta.sqrMagnitude <= Tuning.sightMetres * Tuning.sightMetres &&
+                (Time.time < regainUntil || Vector3.Dot(model.Face.forward, delta.normalized) >= 0.707f) &&
                 MascotBrain.Clear(model.Face.position, player.Eyes);
-        }
-
-        private void TrackSight(float now, FirstPerson player)
-        {
-            Vector3 position = player.transform.position;
-            if (now >= memoryUntil)
-            {
-                Voice.BeginEncounter();
-                checkedHides.Clear();
-            }
-            heardAt = position;
-            memoryUntil = now + GuardMemory;
-            searchUntil = now + SearchSeconds;
-            searching = false;
-            if (hasGuard && (lastGuardChoice - position).sqrMagnitude < 9f)
-                return;
-
-            lastGuardChoice = position;
-            Vector3 facing = player.View.transform.forward;
-            facing.y = 0;
-            Vector3 best = default;
-            float bestScore = float.PositiveInfinity;
-            foreach (Vector3 point in annex.GuardPoints())
-            {
-                Vector3 offset = point - position;
-                if (offset.sqrMagnitude < 2.25f || !Route(point, out Vector3 candidate))
-                    continue;
-                float behind = Vector3.Dot(offset.normalized, facing.normalized) < 0.12f ? 15f : 0;
-                float score = offset.magnitude + Vector3.Distance(candidate, transform.position) * 0.35f + behind;
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    best = candidate;
-                }
-            }
-            if (bestScore < float.PositiveInfinity && Navigate(best, 1.58f))
-            {
-                guard = best;
-                hasGuard = true;
-            }
         }
 
         private bool FindHiding(float now)
@@ -373,6 +317,88 @@ namespace PlayBarn
             if (player.Hiding == inspection)
                 world.Game.Caught(this);
             inspection = null;
+        }
+
+        private void BindPresentation()
+        {
+            model = ArcadeActorRig.Place(transform, Kind);
+            speech = BarnAudio.CreateSource(Kind + " voice", model.Face, model.Face.position, true);
+            motor = BarnAudio.CreateSource(Kind + " idle", model.Face, model.Face.position, true);
+            tell = BarnAudio.CreateSource(Kind + " rule tell", model.Face, model.Face.position, true);
+            string name = Kind == ArcadeStatueKind.Claw ? "claw_servo" : "switch_idle";
+            motor.clip = ArcadeVoiceDirector.Clip(name);
+            tell.clip = ArcadeVoiceDirector.Clip(Kind == ArcadeStatueKind.Claw ? "claw_grind" : "switch_hum");
+            motor.loop = tell.loop = true;
+        }
+
+        internal void Silence()
+        {
+            speech?.Stop();
+            motor?.Stop();
+            tell?.Stop();
+        }
+
+        private void SayOnce(int line)
+        {
+            int bit = 1 << line;
+            if ((queuedLines & bit) != 0 || !world.Game.ArcadeVoices.Available(Kind, line))
+                return;
+            queuedLines |= bit;
+            pendingLines.Enqueue(line);
+        }
+
+        internal void OfficeEntry()
+        {
+            if (Kind != ArcadeStatueKind.Switch)
+                return;
+            SayOnce(5);
+            if (pendingLines.Count > 0 && !speech.isPlaying)
+                world.Game.ArcadeVoices.Speak(speech, Kind, pendingLines.Dequeue());
+        }
+
+        private void AnimateAndSound(float speed, float seconds, bool idleAudible = true)
+        {
+            model.Walk(speed, seconds);
+            motor.volume = Tuning.idleGain * world.Game.Save.settings.effects;
+            if (!idleAudible)
+                motor.Stop();
+            else if (!motor.isPlaying)
+                BarnAudio.PlayConfigured(motor);
+            if (!speech.isPlaying && pendingLines.Count > 0)
+                world.Game.ArcadeVoices.Speak(speech, Kind, pendingLines.Dequeue());
+            stride += speed * seconds;
+            if (stride >= Tuning.stepMetres)
+            {
+                stride %= Tuning.stepMetres;
+                PlayStep();
+            }
+        }
+
+        private void PlayStep()
+        {
+            bool claw = Kind == ArcadeStatueKind.Claw;
+            world.Game.Audio.Play(BarnCues.ArcadeFootstep(claw, footstep++ % (claw ? 3 : 2)),
+                transform.position, Tuning.stepGain);
+        }
+
+        private void SetTell(bool active, bool claw, float emphasis)
+        {
+            if (!active)
+            {
+                tell.Stop();
+                return;
+            }
+            tell.pitch = claw ? 1 : Mathf.Lerp(0.86f, 1.58f, emphasis);
+            tell.volume = Tuning.tellGain * Mathf.Lerp(0.4f, 1, emphasis) * world.Game.Save.settings.effects;
+            if (!tell.isPlaying)
+                BarnAudio.PlayConfigured(tell);
+        }
+
+        private void Cue(string key, float gain)
+        {
+            AudioClip clip = ArcadeVoiceDirector.Clip(key);
+            world.Game.Audio.Register(clip);
+            world.Game.Audio.Play(key, transform.position, gain);
         }
 
         private bool Arrived() => !agent.pathPending && (!agent.hasPath ||

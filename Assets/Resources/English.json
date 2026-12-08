@@ -1,5 +1,8 @@
 {
   "text": [
+    { "key": "advert.name", "value": "MILO'S PLAY BARN" },
+    { "key": "advert.hours", "value": "OPEN EVERY DAY, NINE TO NINE." },
+    { "key": "advert.skip", "value": "ANY KEY TO SKIP" },
     {
       "key": "title.first",
       "value": "MILO’S"
@@ -99,6 +102,14 @@
     {
       "key": "testimony.label",
       "value": "WATCHMAN’S OFFICE  /  SPEAKER LOG"
+    },
+    {
+      "key": "testimony.approach",
+      "value": "{0} came within threat range."
+    },
+    {
+      "key": "testimony.capture",
+      "value": "{0} caught me during the night shift."
     },
     {
       "key": "testimony.empty",
@@ -725,6 +736,15 @@
     { "key": "report.tip.Claw", "value": "Claw guards the route you were taking. Break line of sight and use a different route." },
     { "key": "report.tip.Switch", "value": "Switch listens for movement. Let it reach the panel, then take a quiet route past it." },
     { "key": "office.start", "value": "FINAL OFFICE SHIFT" },
+    { "key": "office.hand_power", "value": "FLASHLIGHT {0:0%}" },
+    { "key": "office.tablet_down", "value": "{0}  LOWER TABLET" },
+    { "key": "office.tablet_up", "value": "{0}  RAISE TABLET" },
+    { "key": "office.hand_control", "value": "{0}  HANDHELD FLASHLIGHT" },
+    { "key": "office.teach.claw", "value": "Claw backs off from light. At the door, lower the tablet and use your torch." },
+    { "key": "office.teach.switch", "value": "Switch moves while you watch him. Change feeds to stop him." },
+    { "key": "office.first_two.power", "value": "Switch and Claw were the first two. For twenty-two years, Switch kept the current on." },
+    { "key": "office.first_two.repair", "value": "Claw put back whatever fell, broke, or got dragged out of place. Even the four." },
+    { "key": "office.first_two.testimony", "value": "The four are puppets. Their testimonies are rehearsed. These two keep the night running." },
     { "key": "office.hud", "value": "SECURITY / FINAL SHIFT" },
     { "key": "office.clock", "value": "{0:00}:00 / 06:00" },
     { "key": "office.power", "value": "BATTERY {0:0.00}%" },
@@ -737,7 +757,7 @@
     { "key": "office.camera.3", "value": "BACKSTAGE" },
     { "key": "office.camera.4", "value": "OFFICE DOOR" },
     { "key": "office.channel", "value": "{0}  {1}" },
-    { "key": "office.controls", "value": "1–5 / LEFT–RIGHT  CAMERAS     {0}  CAMCORDER     {1}  AISLE TORCH" },
+    { "key": "office.controls", "value": "1–5 / LEFT–RIGHT  CAMERAS     {0}  CAMCORDER     {1}  CAMERA LIGHT" },
     { "key": "office.offline", "value": "CAMERAS OFFLINE / NO POWER" },
     { "key": "office.record_ready", "value": "CAMCORDER / STANDBY" },
     { "key": "office.recording", "value": "REC / HOLD FOR 3 SECONDS" },
@@ -760,7 +780,14 @@
     { "key": "office.guide.cameras", "value": "CAMERAS 1-5" },
     { "key": "office.guide.battery", "value": "BATTERY" },
     { "key": "office.guide.door", "value": "DOOR" },
-    { "key": "office.guide.objective", "value": "FIND AND RECORD THE FIFTH FIGURE" },
+    { "key": "office.guide.objective", "value": "Survive until 6:00. In the last 90 seconds, find and record the fifth figure." },
+    { "key": "office.guide.milo", "value": "MILO / The door only buys time." },
+    { "key": "office.guide.barnaby", "value": "BARNABY / Pulse the vent when warned." },
+    { "key": "office.guide.hollow", "value": "HOLLOW / Closing the door draws him." },
+    { "key": "office.guide.pip", "value": "PIP / CAM 2 freezes him. Threat {0:0%}." },
+    { "key": "office.vent.ready", "value": "{0}  VENT PULSE" },
+    { "key": "office.vent.warning", "value": "{0}  BARNABY IN VENT" },
+    { "key": "office.vent.offline", "value": "VENT WARNING / NO POWER" },
     { "key": "ending.office.filed.first", "value": "EVIDENCE FILED — COUNTY RECORDS, 11/86." },
     { "key": "ending.office.filed.second", "value": "The recording places a fifth figure in the building." },
     { "key": "ending.office.incomplete.first", "value": "SHIFT COMPLETE — INVENTORY INCOMPLETE." },
@@ -780,13 +807,13 @@
     { "key": "phone.call.1.2", "value": "Pip only exists in your beam. If you see him, look away." },
     { "key": "phone.call.1.3", "value": "Barnaby checks the hiding places. Don't hide where he's standing." },
     { "key": "phone.call.1.4", "value": "Hollow is blind. He hears you. Walk slow. Don't run." },
-    { "key": "phone.call.1.5", "value": "The brace on the door buys you six seconds. Use them." },
+    { "key": "phone.call.1.5", "value": "A door brace buys you {0:0} seconds. Use them." },
     { "key": "phone.call.1.6", "value": "Five items on the clipboard. Same list every night. Nobody has finished it." },
     { "key": "phone.call.1.7", "value": "Good luck." },
     { "key": "phone.call.2.0", "value": "Still there? Good." },
     { "key": "phone.call.2.1", "value": "You can't walk now. You watch." },
     { "key": "phone.call.2.2", "value": "The cameras drain the battery. The door drains it faster." },
-    { "key": "phone.call.2.3", "value": "Milo works the show floor. Barnaby takes the hayloft. Pip is in the arcade aisle when the light finds him. Hollow follows the door." },
+    { "key": "phone.call.2.3", "value": "The door only stalls Milo, and the sound draws Hollow. Pulse the vent for Barnaby. Keep camera two up to stop Pip." },
     { "key": "phone.call.2.4", "value": "In the last ninety seconds, look for the fifth one. Record it. That is the whole job." },
     { "key": "phone.call.2.5", "value": "If the battery dies, the door opens." }
   ]
