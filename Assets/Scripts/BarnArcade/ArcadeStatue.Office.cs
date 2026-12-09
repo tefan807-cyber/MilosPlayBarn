@@ -19,6 +19,7 @@ namespace PlayBarn
         private bool breached;
         private Vector3 officeDestination;
         private Vector3 feedOrigin;
+        internal float SwitchPressure => Mathf.Clamp01(pressure / Tuning.switchWatchSeconds);
         internal bool AtOfficeDoor => Kind == ArcadeStatueKind.Claw && breached;
 
         internal static ArcadeStatue PlaceOffice(Building world, ArcadeStatueKind kind)
@@ -148,7 +149,7 @@ namespace PlayBarn
                 return;
             }
             pressure += seconds;
-            float fraction = Mathf.Clamp01(pressure / Tuning.switchWatchSeconds);
+            float fraction = SwitchPressure;
             SetTell(true, false, fraction);
             officeDestination = feedOrigin + office.Cameras.FeedApproach(feedOrigin) * (fraction * Tuning.watchedStepMetres);
             if (pressure < Tuning.switchWatchSeconds)

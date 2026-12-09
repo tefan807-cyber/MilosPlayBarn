@@ -536,7 +536,8 @@ namespace PlayBarn
             office.Advance(0.02f);
             Require(office.Power == 98, "The closed door did not drain one battery point in two and a half seconds.");
             office.Cycle(-1);
-            Require(office.Cameras.Channel == 4 && office.Power == 97.75f, "Left did not wrap one channel at a quarter of a battery point.");
+            Require(office.Cameras.Channel == OfficeCameras.Count - 1 && office.Power == 97.75f,
+                "Left did not wrap to the last channel at a quarter of a battery point.");
             office.Cycle(1);
             Require(office.Cameras.Channel == 0 && office.Power == 97.5f, "Right did not wrap one channel and charge once.");
             game.PracticeDigit('3');
@@ -552,7 +553,7 @@ namespace PlayBarn
             Debug.Log("OFFICE_POWER_AND_SWITCHING_OK");
 
             bool graphical = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
-            for (int channel = 0; channel < OfficeCameras.Count; channel++)
+            for (int channel = 0; channel < OfficeCameras.HauntFeedCount; channel++)
             {
                 game.StartOffice(channel);
                 office = game.Office;

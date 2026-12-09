@@ -190,7 +190,7 @@ namespace PlayBarn
                 }
             if (gotDigit)
                 return;
-            for (int digit = 0; digit <= 5; digit++)
+            for (int digit = 0; digit <= OfficeCameras.Count; digit++)
                 if (Input.GetKeyDown(KeyCode.Alpha0 + digit) || Input.GetKeyDown(KeyCode.Keypad0 + digit))
                     PracticeDigit((char)('0' + digit));
         }
@@ -199,7 +199,7 @@ namespace PlayBarn
         {
             if (!Debug.isDebugBuild)
             {
-                if (key >= '1' && key <= '5')
+                if (key >= '1' && key <= '0' + OfficeCameras.Count)
                     SelectOfficeNumber(key - '0');
                 return;
             }
@@ -297,7 +297,7 @@ namespace PlayBarn
             SetMode(GameMode.Playing);
             CreateShift(finalOffice: true);
             Office = new OfficeShift(this, World.SecurityDoor, World.LoftLocker,
-                testChannel ?? UnityEngine.Random.Range(0, OfficeCameras.Count));
+                testChannel ?? UnityEngine.Random.Range(0, OfficeCameras.HauntFeedCount));
             roomtone.transform.position = Player.Eyes - Vector3.right * 3f;
             foreach (PowerCircuit circuit in World.Power)
                 circuit.StartSpeakers();

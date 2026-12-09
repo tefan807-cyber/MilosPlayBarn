@@ -366,15 +366,14 @@ namespace PlayBarn
             Type(new Rect(43, 145, 390, 24), Words.Format("phone.seated_replay", Keys.Label(WatchAction.Clipboard)),
                 mono, Dim, 14);
 
-            var guide = new Rect(width - 434, 36, 394, 144);
+            var guide = new Rect(width - 434, 36, 394, 164);
             Fill(guide, WithAlpha(Ink, 0.89f));
             Copy(guide.x + 15, guide.y + 9, 364, 39, "office.guide.objective", paragraph, Green, 14);
             Copy(guide.x + 15, guide.y + 53, 364, 19, "office.guide.milo", mono, Ivory, 14);
             Copy(guide.x + 15, guide.y + 73, 364, 19, "office.guide.barnaby", mono, Ivory, 14);
             Copy(guide.x + 15, guide.y + 93, 364, 19, "office.guide.hollow", mono, Ivory, 14);
-            Type(new Rect(guide.x + 15, guide.y + 113, 364, 19),
-                Words.Format("office.guide.pip", night.Patrols.PipPressure), mono,
-                night.Patrols.PipPressure >= 0.8f ? Alarm : Ivory, 14);
+            OfficePressureRow(guide, 113, "office.guide.pip", night.Patrols.PipPressure);
+            OfficePressureRow(guide, 133, "office.guide.switch", night.SwitchPressure);
             string vent = night.Patrols.VentThreat ? "office.vent.warning" : "office.vent.ready";
             if (night.Powered && Button(new Rect(width - 292, height - 240, 252, 45),
                 Words.Format(vent, Keys.Label(WatchAction.Brace)), night.Patrols.VentThreat))
@@ -382,7 +381,7 @@ namespace PlayBarn
             else if (!night.Powered && night.Patrols.VentThreat)
                 Copy(width - 292, height - 240, 252, 45, "office.vent.offline", mono, Alarm, 14);
 
-            float panelWidth = 970;
+            float panelWidth = 30 + 188 * OfficeCameras.Count;
             var panel = new Rect((width - panelWidth) / 2, height - 126, panelWidth, 52);
             Fill(panel, WithAlpha(Ink, 0.94f));
             for (int i = 0; i < OfficeCameras.Count; i++)
@@ -399,7 +398,7 @@ namespace PlayBarn
                 : night.Powered
                     ? Words.Format("office.controls", Keys.Label(WatchAction.Video), Keys.Label(WatchAction.Torch))
                     : Words.Get("office.offline");
-            Type(new Rect(panel.x + 17, panel.y + 29, 936, 18), controls, mono, night.Powered ? Dim : Alarm, 13);
+            Type(new Rect(panel.x + 17, panel.y + 29, panel.width - 34, 18), controls, mono, night.Powered ? Dim : Alarm, 13);
 
             Camcorder video = game.Player.Video;
             if (video.On || night.Captured)
@@ -418,6 +417,12 @@ namespace PlayBarn
                 Type(caption, game.Message, center, Ivory);
             }
             PhoneCaption(height - 70);
+        }
+
+        private void OfficePressureRow(Rect guide, float top, string key, float pressure)
+        {
+            Type(new Rect(guide.x + 15, guide.y + top, 364, 19),
+                Words.Format(key, pressure), mono, pressure >= 0.8f ? Alarm : Ivory, 14);
         }
 
         private void Hud()

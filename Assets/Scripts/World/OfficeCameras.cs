@@ -6,7 +6,8 @@ namespace PlayBarn
 {
     internal sealed class OfficeCameras : IDisposable
     {
-        internal const int Count = 5;
+        internal const int HauntFeedCount = 5;
+        internal const int Count = HauntFeedCount + 1;
         internal const int Aisle = 1;
         internal const int FigureLayer = 13;
         private readonly Building world;
@@ -57,7 +58,9 @@ namespace PlayBarn
                 ArcadeView(new Vector3(0, 2.74f, -17.4f), new Vector3(0, 1.25f, -9.1f), new Vector3(0, 0, -10.8f), 19f),
                 ArcadeView(new Vector3(10.9f, 6.12f, 8.65f), new Vector3(-0.65f, 4.35f, 9.70f), new Vector3(0.3f, 3.5f, 9.60f), 24f),
                 new View(new Vector3(18.35f, 3.03f, 28.05f), new Vector3(12.4f, 1.18f, 27.45f), new Vector3(13.55f, 0, 27.65f), 17f),
-                new View(new Vector3(5.65f, 2.94f, 3.72f), new Vector3(4.47f, 1.16f, 0.2f), new Vector3(4.80f, 0, 1.20f), 12f)
+                new View(new Vector3(5.65f, 2.94f, 3.72f), new Vector3(4.47f, 1.16f, 0.2f), new Vector3(4.80f, 0, 1.20f), 12f),
+                // Inside the crawl, looking toward the first grille and Barnaby's approach.
+                new View(new Vector3(26.6f, 0.83f, 25f), new Vector3(26.6f, 0.75f, 21.24f), new Vector3(26.6f, 0, 21.24f), 8f)
             };
 
             View ArcadeView(Vector3 eye, Vector3 aim, Vector3 mark, float lightRange) =>

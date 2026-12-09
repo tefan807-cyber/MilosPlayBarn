@@ -37,7 +37,7 @@ namespace PlayBarn
                 matched = 1;
                 deadline = now + 0.68f;
             }
-            if (digit >= '1' && digit <= '5' && digit != '2')
+            if (digit >= '1' && digit <= '0' + OfficeCameras.Count && digit != '2')
                 return digit - '0';
             return failed != 0 ? 2 : 0;
         }

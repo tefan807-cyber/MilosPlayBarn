@@ -17,6 +17,7 @@ namespace PlayBarn
         private readonly Camcorder camcorder;
         private readonly ArcadeStatue claw, switchMascot;
         private readonly Light hallLamp, roomLamp, deskLamp;
+        internal float SwitchPressure => switchMascot.SwitchPressure;
         internal bool TabletUp { get; private set; } = true;
         private double drain;
         private double elapsed;
