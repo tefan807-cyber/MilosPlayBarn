@@ -81,6 +81,35 @@ namespace PlayBarn
                 }
             }
 
+            // Suspended ceiling: a rod from every panel corner up to the sloped roof underside.
+            float ridgeX = 2.06f;
+            float ridgeY = 11.2793f;
+            float roofFall = (ridgeY - 10.1401f) / 10.85f;
+            float panelTop = 3.215f;
+            for (int row = 0; row < 3; row++)
+            {
+                float z = -18f + row * 4.3f;
+                foreach (int side in new[] { -1, 1 })
+                {
+                    float x = side * 10.73f;
+                    float worldX = arcade.TransformPoint(new Vector3(x, panelTop, z)).x;
+                    float roof = ridgeY - roofFall * Mathf.Abs(worldX - ridgeX);
+                    foreach (int end in new[] { -1, 1 })
+                        art.Box("Ceiling hanger rod", arcade,
+                            new Vector3(x, (panelTop + roof) * 0.5f, z + end * 2.015f),
+                            new Vector3(0.05f, roof - panelTop, 0.05f), art.Trim);
+                }
+            }
+
+            // The outer edge reads as a designed soffit instead of a cut slab.
+            foreach (int side in new[] { -1, 1 })
+            {
+                art.Box("Soffit fascia", arcade, new Vector3(0, 3.065f, -13.7f + side * 6.365f),
+                    new Vector3(21.7f, 0.30f, 0.14f), concrete);
+                art.Box("Soffit fascia", arcade, new Vector3(side * 10.78f, 3.065f, -13.7f),
+                    new Vector3(0.14f, 0.30f, 12.59f), concrete);
+            }
+
             // The lobby is the first sightline for both arcade statues.
             var entranceBulb = new Vector3(0, 3.05f, -23.4f);
             art.Shape("Arcade entrance pendant shade", arcade, PrimitiveType.Cylinder, entranceBulb + Vector3.up * 0.093f,
