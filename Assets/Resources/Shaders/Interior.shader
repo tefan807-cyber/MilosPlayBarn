@@ -11,7 +11,7 @@ Shader "PlayBarn/Interior"
         _VertexColors ("Use vertex color", Float) = 0
         _NormalRoughnessMap ("Normal RGB / Roughness A", 2D) = "bump" {}
         _SurfaceDetail ("Use surface detail map", Float) = 0
-        _Smoothness ("Smoothness", Range(0.2,0.4)) = 0.28
+        _Smoothness ("Smoothness", Range(0,1)) = 0.28
         _Metallic ("Metallic", Range(0,1)) = 0
         [HideInInspector] _AlertEmission ("Alert eye emission", Vector) = (0,0,0,0)
         [HideInInspector] _SrcBlend ("Source blend", Float) = 1
@@ -168,7 +168,7 @@ Shader "PlayBarn/Interior"
                 {
                     half4 material = SAMPLE_TEXTURE2D(_NormalRoughnessMap, sampler_NormalRoughnessMap, uv);
                     normal = DetailedNormal(input.positionWS, normal, uv, material.rgb * 2 - 1);
-                    smoothness = clamp(1 - material.a, 0.20h, 0.40h);
+                    smoothness = clamp(1 - material.a, 0.02h, 0.94h);
                 }
                 BRDFData response;
                 half alpha = vertexTint.a;
@@ -194,7 +194,7 @@ Shader "PlayBarn/Interior"
                     input.positionWS.z < -19 && input.positionWS.z > -36 && input.positionWS.y < 3.18;
                 bool practicalOnly = narrowHall || arcadeAisle;
                 half3 ambient = practicalOnly ? half3(0, 0, 0) : _BarnAmbient.rgb;
-                half bakedGain = practicalOnly ? 0.0h : 0.025h;
+                half bakedGain = practicalOnly ? 0.0h : 0.32h;
                 half3 light = (ambient + baked * power * bakedGain) * facing * contact;
                 half3 specular = 0;
                 half3 viewDirection = normalize(GetWorldSpaceViewDir(input.positionWS));

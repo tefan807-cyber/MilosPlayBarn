@@ -9,39 +9,18 @@ namespace PlayBarn
 {
     public sealed class RetroScreen : MonoBehaviour
     {
-        private const float InternalHeight = 240;
-        private UniversalRenderPipelineAsset pipeline;
-        private float originalScale;
-        private UpscalingFilterSelection originalFilter;
-        private int windowHeight;
         private Material material;
         private QuantizePass pass;
 
         public void Install()
         {
             var shader = Resources.Load<Shader>("Shaders/Retro");
-            if (shader == null || GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset urp)
+            if (shader == null || GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset)
                 throw new InvalidOperationException("The retro screen needs its shader and the URP asset.");
-
-            pipeline = urp;
-            originalScale = pipeline.renderScale;
-            originalFilter = pipeline.upscalingFilter;
-            pipeline.upscalingFilter = UpscalingFilterSelection.Point;
-            Update();
 
             material = CoreUtils.CreateEngineMaterial(shader);
             pass = new QuantizePass(material);
             RenderPipelineManager.beginCameraRendering += EnqueuePass;
-        }
-
-        private void Update()
-        {
-            if (pipeline == null || windowHeight == Screen.height)
-                return;
-
-            windowHeight = Screen.height;
-            // URP truncates the scaled target dimensions to whole pixels.
-            pipeline.renderScale = Mathf.Min(1, (InternalHeight + 0.001f) / Mathf.Max(1, windowHeight));
         }
 
         private void EnqueuePass(ScriptableRenderContext context, Camera camera)
@@ -55,11 +34,6 @@ namespace PlayBarn
         {
             RenderPipelineManager.beginCameraRendering -= EnqueuePass;
             CoreUtils.Destroy(material);
-            if (pipeline != null)
-            {
-                pipeline.renderScale = originalScale;
-                pipeline.upscalingFilter = originalFilter;
-            }
         }
 
         private sealed class QuantizePass : ScriptableRenderPass
@@ -83,8 +57,7 @@ namespace PlayBarn
                 descriptor.filterMode = FilterMode.Point;
                 TextureHandle destination = graph.CreateTexture(descriptor);
                 var parameters = new RenderGraphUtils.BlitMaterialParameters(source, destination, material, 0);
-                graph.AddBlitPass(parameters, "Five-bit color and Bayer dither");
-                // URP's final post pass upscales this texture with the asset's point filter.
+                graph.AddBlitPass(parameters, "Retro display dither");
                 resources.cameraColor = destination;
             }
         }

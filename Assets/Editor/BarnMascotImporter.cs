@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using UnityEditor;
 using UnityEditor.AssetImporters;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -7,9 +8,13 @@ using UnityEngine.Rendering;
 namespace PlayBarn
 {
     // The supplied GLBs use translation-only joint nodes and tightly packed mesh attributes.
-    [ScriptedImporter(3, "glb")]
+    [ScriptedImporter(5, "glb")]
     internal sealed class BarnMascotImporter : ScriptedImporter
     {
+        private const string SurfaceShader = "Assets/Resources/Shaders/Interior.shader";
+
+        private static string[] GatherDependenciesFromSourceFile(string path) => new[] { SurfaceShader };
+
         [Serializable] private class Model
         {
             public Node[] nodes;
@@ -42,7 +47,7 @@ namespace PlayBarn
             public PbrDef pbrMetallicRoughness;
             public TextureRef normalTexture;
         }
-        [Serializable] private class PbrDef { public TextureRef baseColorTexture, metallicRoughnessTexture; }
+        [Serializable] private class PbrDef { public TextureRef baseColorTexture, metallicRoughnessTexture; public float metallicFactor = 1, roughnessFactor = 1; }
         [Serializable] private class TextureRef { public int index; public float scale = 1; }
         [Serializable] private class TextureDef { public int source; }
         [Serializable] private class ImageDef { public int bufferView; }
@@ -63,8 +68,9 @@ namespace PlayBarn
                 throw new InvalidDataException("Missing GLB mesh data.");
             long binaryStart = file.BaseStream.Position;
 
-            var shader = Shader.Find("PlayBarn/Interior");
-            context.DependsOnSourceAsset("Assets/Resources/Shaders/Interior.shader");
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(SurfaceShader);
+            if (shader == null)
+                throw new InvalidDataException("Missing mascot surface shader at " + SurfaceShader);
             var materials = new Material[model.materials.Length];
             for (int i = 0; i < materials.Length; i++)
             {
@@ -72,6 +78,11 @@ namespace PlayBarn
                 var material = new Material(shader) { name = surface.name };
                 material.SetFloat("_VertexColors", 1);
                 material.SetFloat("_Shine", 0.14f);
+                if (surface.pbrMetallicRoughness is PbrDef finish)
+                {
+                    material.SetFloat("_Metallic", finish.metallicFactor);
+                    material.SetFloat("_Smoothness", 1 - finish.roughnessFactor);
+                }
                 // The older articulated exports have vertex colors and no embedded images.
                 if (model.textures?.Length > 0 && model.images?.Length > 0 &&
                     surface.pbrMetallicRoughness?.baseColorTexture != null)

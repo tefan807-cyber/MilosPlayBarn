@@ -20,7 +20,7 @@ namespace PlayBarn
         {
             Transform arcade = BarnArt.Node("Arcade floor", building.Root, Vector3.zero);
             building.Floor(arcade, V(15, -0.145f, 11), V(30, 0.29f, 22), Art.Tile, Surface.Tile);
-            building.Ceiling(arcade, V(15, 3.50f, 11), V(30.3f, 0.28f, 22.3f));
+            building.Ceiling(arcade, V(15, 3.50f, 11), V(30, 0.28f, 22));
             building.LongWall(arcade, 0, 0, 3.30f, Art.Green);
             building.LongWall(arcade, 0, 5.65f, 30, Art.Green);
             building.LongWall(arcade, 22, 0, 19.5f, Art.Red);
@@ -36,6 +36,7 @@ namespace PlayBarn
             building.LockedGate(arcade, V(0, 0, 14.30f), -90, 3f, "sign.ballpit", "gate.ballpit");
 
             building.DoorFrame(arcade, V(4.48f, 0, 0), 0, 2.34f);
+            building.FixedBox("Entry header", arcade, V(4.475f, 2.9875f, 0), V(2.35f, 0.745f, 0.24f), Art.Wall);
             building.CrossWall(arcade, 8.30f, 2.15f, 5.1f, Art.Green);
             building.CrossWall(arcade, 8.30f, 7.22f, 9.3f, Art.Green);
             building.DoorFrame(arcade, V(8.30f, 0, 6.16f), 90, 2.12f);
@@ -130,7 +131,7 @@ namespace PlayBarn
             Art.Box("Proscenium", stage, V(0, 3.01f, -0.38f), V(8.9f, 0.39f, 0.21f), Art.Trim);
             building.Sign(stage, "sign.stage", V(0, 2.96f, -0.53f), 0, 3.95f, 0.31f);
             Art.Box("Printed mascot lithograph", stage, V(-2.25f, 1.45f, 1.58f),
-                V(1.71f, 2.14f, 0.055f), Art.Poster);
+                V(1.71f, 2.14f, 0.055f), Art.Poster).localRotation = Quaternion.Euler(0, 0, 180);
             building.Speaker(stage, V(3.88f, 2.71f, 1.53f), 0, 0.51f);
             building.Lamp(stage, V(0.1f, 3.23f, -1.2f), new Color(0.99f, 0.61f, 0.29f), 8.5f, 0, false);
             building.Pools.Add(stage.TransformPoint(V(2.2f, 0.51f, -1.88f)), new Color(0.51f, 0.22f, 0.086f), 4.8f);
@@ -166,7 +167,7 @@ namespace PlayBarn
         {
             Transform office = BarnArt.Node("Security office", building.Root, Vector3.zero);
             building.Floor(office, V(4, -0.145f, -3.5f), V(8, 0.29f, 7), Art.Carpet, Surface.Carpet);
-            building.Ceiling(office, V(4, 3.5f, -3.5f), V(8.2f, 0.28f, 7));
+            building.Ceiling(office, V(4, 3.5f, -3.5f), V(8, 0.28f, 7));
             building.CrossWall(office, 0, -7, 0, Art.Green);
             building.CrossWall(office, 8, -7, 0, Art.Green);
             if (building.LinkArcade)

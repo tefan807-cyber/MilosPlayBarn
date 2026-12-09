@@ -15,7 +15,7 @@ namespace PlayBarn
             foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>())
             {
                 var filter = renderer.GetComponent<MeshFilter>();
-                if (filter == null || filter.sharedMesh == null || !filter.sharedMesh.isReadable ||
+                if (!renderer.enabled || filter == null || filter.sharedMesh == null || !filter.sharedMesh.isReadable ||
                     renderer.GetComponentInParent<Interactable>() != null ||
                     renderer.GetComponentInParent<LODGroup>() != null ||
                     renderer.GetComponentInParent<SwitchableFixture>() != null)
