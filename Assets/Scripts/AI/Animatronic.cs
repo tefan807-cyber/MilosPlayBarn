@@ -610,6 +610,15 @@ namespace PlayBarn
                 agent.speed = Brain.Walk * Difficulty;
         }
 
+        internal void ClearTestArrival(Vector3 arrival, float clearance)
+        {
+            if (!isActiveAndEnabled || !agent.isOnNavMesh || Vector3.Distance(transform.position, arrival) >= clearance)
+                return;
+            foreach (Vector3 stop in tuning.Stops)
+                if (Vector3.Distance(stop, arrival) > clearance + 1 && TryReposition(stop, 0.55f))
+                    return;
+        }
+
         internal bool TryReposition(Vector3 goal, float tolerance, Func<Vector3, bool> allowed = null)
         {
             if (!NavMesh.SamplePosition(goal, out NavMeshHit hit, tolerance, NavMesh.AllAreas) ||

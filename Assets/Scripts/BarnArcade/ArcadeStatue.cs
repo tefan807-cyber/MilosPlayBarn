@@ -107,8 +107,7 @@ namespace PlayBarn
                 enteredAt = now;
                 SayOnce(1);
             }
-            bool lit = Kind == ArcadeStatueKind.Claw && inside && !world.Game.TestMode &&
-                player.Torch.Covers(model.Face.position) && MascotBrain.Clear(player.Eyes, model.Face.position);
+            bool lit = Kind == ArcadeStatueKind.Claw && inside && !world.Game.TestMode && LitByTorch(player);
             if (retreating != lit)
             {
                 nextThink = now;
@@ -235,6 +234,19 @@ namespace PlayBarn
             Navigate(patrol[waypoint], Tuning.patrolSpeed);
         }
 
+        internal void ClearTestArrival(Vector3 arrival, float clearance)
+        {
+            if (!agent.isOnNavMesh || Vector3.Distance(transform.position, arrival) >= clearance)
+                return;
+            for (int i = 0; i < patrol.Length; i++)
+                if (Vector3.Distance(patrol[i], arrival) > clearance && agent.Warp(patrol[i]))
+                {
+                    waypoint = i;
+                    ContinuePatrol();
+                    return;
+                }
+        }
+
         internal void CancelPlayerTracking()
         {
             searching = false;
@@ -268,6 +280,14 @@ namespace PlayBarn
             return delta.sqrMagnitude <= Tuning.sightMetres * Tuning.sightMetres &&
                 (Time.time < regainUntil || Vector3.Dot(model.Face.forward, delta.normalized) >= 0.707f) &&
                 MascotBrain.Clear(model.Face.position, player.Eyes);
+        }
+
+        internal bool LitByTorch(FirstPerson player)
+        {
+            return Illuminated(model.Face.position) || Illuminated(transform.position + Vector3.up * 1.05f);
+
+            bool Illuminated(Vector3 point) =>
+                player.Torch.Covers(point) && MascotBrain.Clear(player.Eyes, point);
         }
 
         private bool FindHiding(float now)

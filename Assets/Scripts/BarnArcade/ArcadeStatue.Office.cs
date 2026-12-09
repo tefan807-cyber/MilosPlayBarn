@@ -39,7 +39,7 @@ namespace PlayBarn
         internal void TickOffice(OfficeShift office, float seconds)
         {
             bool active = office.Elapsed >= nextAppearance;
-            if (!active || world.Game.TestMode)
+            if (!active || world.Game.HoldOfficeThreats)
             {
                 model.Show(false, OfficeCameras.FigureLayer);
                 SetTell(false, false, 0);
@@ -80,8 +80,7 @@ namespace PlayBarn
 
         private void TickOfficeClaw(OfficeShift office, float seconds, bool watching)
         {
-            bool handheld = officeStop == ClawFeeds.Length - 1 && !office.TabletUp && world.Game.Player.Torch.Covers(model.Face.position) &&
-                MascotBrain.Clear(world.Game.Player.Eyes, model.Face.position);
+            bool handheld = officeStop == ClawFeeds.Length - 1 && !office.TabletUp && LitByTorch(world.Game.Player);
             bool lit = handheld || watching && office.Cameras.TorchOn;
             SetTell(lit, true, 1);
             if (handheld)

@@ -46,6 +46,38 @@ namespace PlayBarn
 
         private static IEnumerator Run(BarnGame game)
         {
+            if (Debug.isDebugBuild && Array.IndexOf(Environment.GetCommandLineArgs(), "-barnVisualSmoke") >= 0)
+            {
+                game.StartNight(1);
+                game.ToggleTestPanel();
+                game.QueueTestCheckpoint(NightCheckpoint.CollectEvidence);
+                yield return null;
+                game.Player.Unhide(new Vector3(5.5f, 0.03f, 10.5f), 0);
+                game.Player.AimForTest(new Vector3(6.5f, 1.6f, 20));
+                game.Player.Torch.Toggle();
+                yield return null;
+                foreach (object frame in CaptureView(game, "show-floor"))
+                    yield return frame;
+
+                game.ToggleTestPanel();
+                game.QueueTestCheckpoint(NightCheckpoint.ArcadeRecordings);
+                yield return null;
+                foreach (ArcadeStatue statue in game.World.Annex.Statues)
+                    Require(Vector3.Distance(statue.transform.position, game.Player.transform.position) >= 8,
+                        "Arcade checkpoint placed a mascot inside the arrival area.");
+                game.Player.Video.Stop();
+                game.Player.Torch.Toggle();
+                foreach (object frame in CaptureView(game, "arcade-entry"))
+                    yield return frame;
+
+                game.ToggleTestPanel();
+                game.QueueTestCheckpoint(NightCheckpoint.OfficeHour);
+                yield return null;
+                foreach (object frame in CaptureView(game, "office"))
+                    yield return frame;
+                yield break;
+            }
+
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-barnCheckpointSmoke") >= 0)
             {
                 foreach (object frame in VerifyTestCheckpoints(game))
@@ -661,6 +693,34 @@ namespace PlayBarn
             Physics.SyncTransforms();
         }
 
+        private static IEnumerable CaptureView(BarnGame game, string name)
+        {
+            yield return null;
+            Camera camera = game.Player.View;
+            var target = RenderTexture.GetTemporary(1280, 720, 24, RenderTextureFormat.ARGB32);
+            RenderTexture previous = RenderTexture.active;
+            var frame = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            try
+            {
+                var request = new UnityEngine.Rendering.RenderPipeline.StandardRequest { destination = target };
+                UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera, request);
+                RenderTexture.active = target;
+                frame.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                var pixels = frame.GetPixels32();
+                Require(Array.Exists(pixels, color => color.r > 25 || color.g > 25 || color.b > 25),
+                    "Empty render of " + name);
+                File.WriteAllBytes(Path.Combine(Application.temporaryCachePath, "barn-" + name + ".png"),
+                    frame.EncodeToPNG());
+                Debug.Log("Captured " + name + " in " + Application.temporaryCachePath);
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                Destroy(frame);
+            }
+        }
+
         private static IEnumerable VerifyTestCheckpoints(BarnGame game)
         {
             game.StartNight(1);
@@ -694,6 +754,11 @@ namespace PlayBarn
             Require(game.IsAnnex && game.World.Annex.PassageClear && game.World.Annex.ExitClear &&
                     game.World.Annex.Recorded == ArcadeAnnex.SiteCount && game.World.Annex.Statues.Length == 2,
                 "The arcade exit checkpoint did not restore the linked area, statues and footage.");
+            foreach (ArcadeStatue statue in game.World.Annex.Statues)
+            {
+                game.Caught(statue);
+                Require(game.IsPlaying, "An arcade mascot killed the player at an F9 checkpoint.");
+            }
             game.EndFromExit();
             Require(game.ContinueToOffice && game.Save.ArcadeTestimoniesFiled && !original.ArcadeTestimoniesFiled,
                 "The arcade exit did not file testimony in the test session.");
@@ -718,6 +783,8 @@ namespace PlayBarn
             Require(game.IsPlaying && game.Office == null && game.Objectives.Count == 0 &&
                     game.Save.reelPins == 0 && !game.Save.OfficeEvidenceFiled,
                 "Restart left unrelated checkpoint progress in Night 1.");
+            game.Caught(game.World.Root.GetComponentInChildren<Animatronic>());
+            Require(game.IsPlaying && game.TestMode, "A normal mascot catch bypassed F9 protection.");
             game.ToggleTestPanel();
             game.QueueTestAction(NightTestAction.Catch);
             yield return null;
@@ -981,17 +1048,21 @@ namespace PlayBarn
         {
             ArcadeAnnex annex = game.World.Annex;
             FirstPerson player = game.Player;
-            Vector3 playerAt = annex.Point(new Vector3(0, 0.03f, -12));
+            Vector3 playerAt = annex.Point(new Vector3(0, 0.03f, -25.6f));
             foreach (ArcadeStatue actor in annex.Statues)
             {
-                Warp(actor, annex.Point(new Vector3(0, 0, -7)));
+                Warp(actor, annex.Point(new Vector3(0, 0, -22.58f)));
+                actor.GetComponent<NavMeshAgent>().ResetPath();
                 player.Unhide(playerAt, 180f);
-                player.AimForTest(actor.FacePosition);
                 actor.transform.rotation = Quaternion.LookRotation(playerAt - actor.transform.position);
+                player.AimForTest(actor.transform.position + Vector3.up * 1.05f);
                 Physics.SyncTransforms();
                 if (actor.Kind == ArcadeStatueKind.Claw)
                 {
+                    player.Torch.Extinguish();
                     player.Torch.Toggle();
+                    Require(actor.LitByTorch(player),
+                        $"The retreat test has no clear beam from {player.Eyes} to Claw at {actor.transform.position}.");
                     float until = Time.time + 1f;
                     while (!actor.RuleTellPlaying && Time.time < until)
                         yield return null;

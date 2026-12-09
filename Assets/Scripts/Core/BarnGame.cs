@@ -44,7 +44,8 @@ namespace PlayBarn
         internal LoreCard Lore { get; private set; }
         internal OpeningAdvert Advert { get; private set; }
         internal OfficeShift Office { get; private set; }
-        internal bool TestMode { get; private set; }
+        private bool practiceEnabled;
+        internal bool TestMode => practiceEnabled || checkpointProtection;
         internal bool ContinueToOffice { get; private set; }
         private readonly PracticeCode practiceCode = new PracticeCode();
 
@@ -219,7 +220,12 @@ namespace PlayBarn
 
         private void TogglePractice()
         {
-            TestMode = !TestMode;
+            practiceEnabled = !practiceEnabled;
+            ClearPracticeThreats();
+        }
+
+        private void ClearPracticeThreats()
+        {
             if (!TestMode || World == null || Mode == GameMode.Caught)
                 return;
             Office?.Patrols.ClearThreats();

@@ -19,6 +19,10 @@ namespace PlayBarn
     {
         internal bool TestPanelOpen { get; private set; }
         internal bool InTestSession { get; private set; }
+        private bool checkpointProtection;
+        private float officeThreatsResumeAt;
+        internal bool HoldOfficeThreats => practiceEnabled || checkpointProtection && Time.time < officeThreatsResumeAt;
+        private const float CheckpointClearance = 8f;
         private Action pendingTestAction;
         private bool refreshTestCursor;
 
@@ -39,7 +43,19 @@ namespace PlayBarn
                 pendingTestAction = null;
                 EnterTestSession();
                 SetTestPanel(false);
+                checkpointProtection = true;
+                ClearPracticeThreats();
+                officeThreatsResumeAt = Time.time + 8f;
                 action();
+                if (IsPlaying && Office == null)
+                {
+                    Vector3 arrival = Player.transform.position;
+                    foreach (Animatronic actor in World.Root.GetComponentsInChildren<Animatronic>())
+                        actor.ClearTestArrival(arrival, CheckpointClearance);
+                    if (World.Annex?.Statues is ArcadeStatue[] statues)
+                        foreach (ArcadeStatue actor in statues)
+                            actor.ClearTestArrival(arrival, CheckpointClearance);
+                }
                 refreshTestCursor = true;
                 return true;
             }
@@ -100,7 +116,6 @@ namespace PlayBarn
             // Existing audio systems retain the settings reference for live volume changes.
             Save = new SaveGame { settings = Save.settings };
             Lore.Cancel();
-            TestMode = false;
 
             if (checkpoint == NightCheckpoint.Lore || checkpoint == NightCheckpoint.ShortcutLore)
             {

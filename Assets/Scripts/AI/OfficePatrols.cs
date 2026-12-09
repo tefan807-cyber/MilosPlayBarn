@@ -105,10 +105,10 @@ namespace PlayBarn
             bool watchingPip = night.TabletUp && night.Powered && night.Cameras.Channel == OfficeCameras.Aisle;
             bool lit = night.Cameras.TorchCovers(pip.Statue.Rig.Face);
             pip.Statue.Rig.SetModelVisible(lit);
-            bool freezePip = game.TestMode ? lit : watchingPip;
+            bool freezePip = game.HoldOfficeThreats ? lit : watchingPip;
             if (pip.Agent.isOnNavMesh && pip.Agent.isStopped != freezePip)
                 pip.Agent.isStopped = freezePip;
-            if (!game.TestMode)
+            if (!game.HoldOfficeThreats)
             {
                 if (!watchingPip)
                     pipUnwatched += advance;
@@ -153,7 +153,7 @@ namespace PlayBarn
         private void Think(Actor actor, float elapsed)
         {
             Mascot id = actor.Statue.Id;
-            if (!game.TestMode && id == Mascot.Milo && actor.Intent == Intent.Route && elapsed >= nextMiloWatch)
+            if (!game.HoldOfficeThreats && id == Mascot.Milo && actor.Intent == Intent.Route && elapsed >= nextMiloWatch)
             {
                 nextMiloWatch = elapsed + (night.Powered ? 63f : 26f);
                 Begin(actor, Intent.Watch, WatchPoint, 1.12f, elapsed + 26f);
@@ -182,7 +182,7 @@ namespace PlayBarn
                     Resume(actor);
                 return;
             }
-            if (game.TestMode)
+            if (game.HoldOfficeThreats)
             {
                 Resume(actor);
                 return;
@@ -259,7 +259,7 @@ namespace PlayBarn
         private void Hear(NoiseEvent sound)
         {
             Actor hollow = actors[(int)Mascot.Hollow];
-            if (game.TestMode || !game.IsPlaying || night.Elapsed < nextHollowReaction ||
+            if (game.HoldOfficeThreats || !game.IsPlaying || night.Elapsed < nextHollowReaction ||
                 hollow.Intent != Intent.Route || !hollow.Agent.isOnNavMesh || sound.Position.z > 0.3f ||
                 sound.Kind != NoiseKind.Door || !night.DoorClosed)
                 return;
