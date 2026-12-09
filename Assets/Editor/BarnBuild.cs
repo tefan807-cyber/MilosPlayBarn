@@ -94,17 +94,32 @@ namespace PlayBarn
         }
 
         [MenuItem("Play Barn/Build Windows x64")]
-        public static void Windows()
+        public static void Windows() => BuildWindows("Windows", BuildOptions.StrictMode);
+
+        [MenuItem("Play Barn/Build Windows x64 Development")]
+        public static void WindowsDevelopment() =>
+            BuildWindows("WindowsDevelopment", BuildOptions.StrictMode | BuildOptions.Development);
+
+        private static void BuildWindows(string folder, BuildOptions options)
         {
             Prepare();
-            const string output = "Builds/Windows/MilosPlayBarn.exe";
+            const string mascots = "Assets/Resources/BarnArcade/Mascots/";
+            foreach (string model in new[] { "Barnaby.glb", "Pip.glb", "Hollow.glb", "Milo.glb", "Switch/Switch.glb", "Claw/Claw.fbx" })
+            {
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(mascots + model) == null)
+                    throw new InvalidOperationException("Mascot asset did not import: " + model);
+            }
+            foreach (string print in new[] { "BarnabyPoster", "ChildDrawing", "ArchiveFrame01" })
+                if (AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Art/" + print + ".png") == null)
+                    throw new InvalidOperationException("Printed artwork did not import as a 2D texture: " + print);
+            string output = Path.Combine("Builds", folder, "MilosPlayBarn.exe");
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
                 locationPathName = output,
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.StrictMode
+                options = options
             });
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException("Windows build returned " + report.summary.result);
